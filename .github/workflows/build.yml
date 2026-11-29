@@ -18,7 +18,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.8
+        default: 0.0.9
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -31,7 +31,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.8' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.9' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
   # The key that signs SHA256SUMS of every cantainer release (cantainer README, Install).
   CANTAINER_KEY: 93B111A25A4873A32AFAEF6DDEC03DB83F0D540B
