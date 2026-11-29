@@ -1,0 +1,162 @@
+name: build
+
+# Builds every recipe (recipes/<name>/Canfile) with `cant build` on amd64 and arm64, merges the
+# two builds into one can with `cant merge`, pushes it to ghcr.io/cantainer/<name>:<version> and
+# runs the Canfile's [test] against it on both architectures, from an empty store.
+#
+# Pull requests build, merge and test, but push nothing. Pushes to main and manual runs also
+# push. The packages stay PRIVATE until the cans are signed (Sigstore, added to this workflow)
+# and the sources of the programs inside are published with them (cantainer docs/CANS.md §8).
+
+on:
+  pull_request:
+    paths: [recipes/**, ci/**, .github/workflows/build.yml]
+  push:
+    branches: [main]
+    paths: [recipes/**, ci/**, .github/workflows/build.yml]
+  workflow_dispatch:
+    inputs:
+      cant_version:
+        description: released cant to build with (a version, without the v)
+        default: 0.0.7
+      cantainer_ref:
+        description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.7' }}
+  CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
+  # The key that signs SHA256SUMS of every cantainer release (cantainer README, Install).
+  CANTAINER_KEY: 93B111A25A4873A32AFAEF6DDEC03DB83F0D540B
+
+jobs:
+  recipes:
+    runs-on: ubuntu-24.04
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          names=$(find recipes -mindepth 2 -maxdepth 2 -name Canfile -printf '%h\n' \
+            | xargs -n1 basename | sort | jq -Rnc '[inputs]')
+          echo "recipes: $names"
+          echo "names=$names" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: recipes
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: `cant build` dates the can by the Canfile's last commit
+          # (SOURCE_DATE_EPOCH), which a shallow clone gets wrong.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Get cant
+        run: ci/get-cant.sh
+      - name: Build
+        run: |
+          cant build --explain "recipes/${{ matrix.recipe }}/Canfile"
+          cant build "recipes/${{ matrix.recipe }}/Canfile" -o "${{ matrix.recipe }}-${{ matrix.arch }}.can"
+          tar -cf can.tar "${{ matrix.recipe }}-${{ matrix.arch }}.can"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.recipe }}-${{ matrix.arch }}
+          path: can.tar
+          retention-days: 7
+
+  merge:
+    needs: [recipes, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get cant
+        run: ci/get-cant.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ matrix.recipe }}-*
+      - name: Merge
+        id: merge
+        run: |
+          for a in amd64 arm64; do tar -xf "${{ matrix.recipe }}-$a/can.tar"; done
+          cant merge "${{ matrix.recipe }}-amd64.can" "${{ matrix.recipe }}-arm64.can" -o "${{ matrix.recipe }}.can"
+          version=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["version"])' \
+            "recipes/${{ matrix.recipe }}/Canfile")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          tar -cf can.tar "${{ matrix.recipe }}.can"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.recipe }}
+          path: can.tar
+          retention-days: 7
+      - name: Push (private)
+        if: github.event_name != 'pull_request'
+        env:
+          CANT_REGISTRY_USER: ${{ github.actor }}
+          CANT_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: cant push "${{ matrix.recipe }}.can" "ghcr.io/cantainer/${{ matrix.recipe }}:${{ steps.merge.outputs.version }}"
+
+  test:
+    needs: [recipes, merge]
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get cant
+        run: ci/get-cant.sh
+      - name: Download the merged can (pull requests push nothing)
+        if: github.event_name == 'pull_request'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.recipe }}
+      - name: Test
+        env:
+          CANT_REGISTRY_USER: ${{ github.actor }}
+          CANT_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          canfile="recipes/${{ matrix.recipe }}/Canfile"
+          export XDG_DATA_HOME=$(mktemp -d)
+          if [ "$EVENT" = pull_request ]; then
+            tar -xf can.tar
+            can="$PWD/${{ matrix.recipe }}.can"
+          else
+            version=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["version"])' "$canfile")
+            can="ghcr.io/cantainer/${{ matrix.recipe }}:$version"
+            cant pull "$can"
+          fi
+          cant inspect "$can"
+          python3 -I ci/can-test.py "$canfile" "$can"

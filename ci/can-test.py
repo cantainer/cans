@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Runs a Canfile's [test] against a can: `can-test.py CANFILE CAN_OR_REF`.
+
+`cant` must be on PATH. The can runs as `cant run CAN_OR_REF`, so run this with an empty store
+(XDG_DATA_HOME set to an empty directory) to test what a user would get.
+
+[test] (cantainer docs/CANFILE.md section 3.4):
+  mcp = true   send MCP `initialize` and `tools/list` over stdio; both must be answered, with at
+               least one tool
+  run = [...]  run with these arguments instead; must exit 0
+  env = {...}  variables for the test run only
+"""
+
+import json
+import os
+import queue
+import subprocess
+import sys
+import threading
+import tomllib
+
+TIMEOUT = 60  # seconds, per answer
+
+
+def fail(msg):
+    print(f"can-test: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def lines(stream, q):
+    for line in stream:
+        q.put(line)
+    q.put(None)
+
+
+def answer(q, want_id, proc):
+    """The JSON-RPC response with id `want_id`; notifications and log lines are skipped."""
+    while True:
+        try:
+            line = q.get(timeout=TIMEOUT)
+        except queue.Empty:
+            fail(f"no answer to request {want_id} within {TIMEOUT} s")
+        if line is None:
+            fail(f"the server exited (status {proc.wait()}) before answering request {want_id}")
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            print(f"(not JSON) {line.rstrip()}", file=sys.stderr)
+            continue
+        if msg.get("id") == want_id:
+            if "error" in msg:
+                fail(f"request {want_id} failed: {msg['error']}")
+            return msg["result"]
+
+
+def send(proc, msg):
+    proc.stdin.write(json.dumps(msg) + "\n")
+    proc.stdin.flush()
+
+
+def mcp(cmd, env):
+    proc = subprocess.Popen(
+        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env
+    )
+    q = queue.Queue()
+    threading.Thread(target=lines, args=(proc.stdout, q), daemon=True).start()
+    try:
+        send(proc, {
+            "jsonrpc": "2.0", "id": 1, "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "cans-ci", "version": "0"},
+            },
+        })
+        init = answer(q, 1, proc)
+        server = init.get("serverInfo", {})
+        print(f"initialize: {server.get('name')} {server.get('version')}, "
+              f"protocol {init.get('protocolVersion')}")
+        send(proc, {"jsonrpc": "2.0", "method": "notifications/initialized"})
+        send(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        tools = answer(q, 2, proc).get("tools", [])
+        if not tools:
+            fail("tools/list answered with no tools")
+        print(f"tools/list: {len(tools)} tools: {', '.join(t['name'] for t in tools)}")
+    finally:
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+def main():
+    if len(sys.argv) != 3:
+        fail("usage: can-test.py CANFILE CAN_OR_REF")
+    canfile, can = sys.argv[1], sys.argv[2]
+    with open(canfile, "rb") as f:
+        test = tomllib.load(f).get("test")
+    if not test:
+        fail(f"{canfile} has no [test]")
+    env = dict(os.environ)
+    env.update({k: str(v) for k, v in test.get("env", {}).items()})
+    if test.get("mcp"):
+        mcp(["cant", "run", can], env)
+    elif "run" in test:
+        status = subprocess.run(["cant", "run", can, *test["run"]], env=env).returncode
+        if status != 0:
+            fail(f"`cant run {can} {' '.join(test['run'])}` exited with {status}")
+    else:
+        fail(f"{canfile}: [test] needs `mcp = true` or `run = [...]`")
+    print("can-test: passed")
+
+
+main()
