@@ -7,6 +7,8 @@
 [test] (cantainer docs/CANFILE.md section 3.4):
   mcp = true   send MCP `initialize` and `tools/list` over stdio; both must be answered, with at
                least one tool
+  args = [...] with mcp: arguments to start the can with; it runs in a new empty directory,
+               so ["."] gives it that directory and nothing else
   run = [...]  run with these arguments instead; must exit 0
   env = {...}  variables for the test run only
 """
@@ -16,6 +18,7 @@ import os
 import queue
 import subprocess
 import sys
+import tempfile
 import threading
 import tomllib
 
@@ -58,9 +61,9 @@ def send(proc, msg):
     proc.stdin.flush()
 
 
-def mcp(cmd, env):
+def mcp(cmd, env, cwd):
     proc = subprocess.Popen(
-        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env
+        cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env, cwd=cwd
     )
     q = queue.Queue()
     threading.Thread(target=lines, args=(proc.stdout, q), daemon=True).start()
@@ -102,7 +105,9 @@ def main():
     env = dict(os.environ)
     env.update({k: str(v) for k, v in test.get("env", {}).items()})
     if test.get("mcp"):
-        mcp(["cant", "run", can], env)
+        can = os.path.abspath(can) if os.path.exists(can) else can
+        with tempfile.TemporaryDirectory() as empty:
+            mcp(["cant", "run", can, *test.get("args", [])], env, empty)
     elif "run" in test:
         status = subprocess.run(["cant", "run", can, *test["run"]], env=env).returncode
         if status != 0:
