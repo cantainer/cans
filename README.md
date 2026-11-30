@@ -28,6 +28,13 @@ that workflow in this repository.
 | `server-sequential-thinking` | [recipes/server-sequential-thinking/Canfile](recipes/server-sequential-thinking/Canfile): the MCP sequential-thinking server on Node 24. No network, no files: it thinks in memory. |
 | `github-mcp-server` | [recipes/github-mcp-server/Canfile](recipes/github-mcp-server/Canfile): GitHub's MCP server (Go, static). The network (unrestricted: Landlock limits ports, not hosts) and your token, no files. |
 | `mcp-server-fetch` | [recipes/mcp-server-fetch/Canfile](recipes/mcp-server-fetch/Canfile): the MCP fetch server on CPython 3.12 (python preset). The network, no files. |
+| `context7` | [recipes/context7/Canfile](recipes/context7/Canfile): Context7's MCP server (current library docs for coding agents) on Node 24. The network, no files; `CONTEXT7_API_KEY` optional. |
+| `brave-search-mcp-server` | [recipes/brave-search-mcp-server/Canfile](recipes/brave-search-mcp-server/Canfile): Brave Search's MCP server on Node 24. The network and `BRAVE_API_KEY`, no files. |
+| `firecrawl-mcp` | [recipes/firecrawl-mcp/Canfile](recipes/firecrawl-mcp/Canfile): Firecrawl's MCP server (web scraping) on Node 24. The network and `FIRECRAWL_API_KEY`, no files. |
+| `exa-mcp-server` | [recipes/exa-mcp-server/Canfile](recipes/exa-mcp-server/Canfile): Exa's MCP server (web search) on Node 24. The network and `EXA_API_KEY`, no files. |
+| `notion-mcp-server` | [recipes/notion-mcp-server/Canfile](recipes/notion-mcp-server/Canfile): Notion's MCP server on Node 24. The network and `NOTION_TOKEN`, no files. |
+| `stripe-mcp` | [recipes/stripe-mcp/Canfile](recipes/stripe-mcp/Canfile): Stripe's MCP server on Node 24. The network and `STRIPE_SECRET_KEY` (a restricted key limits the tools), no files. |
+| `supabase-mcp-server` | [recipes/supabase-mcp-server/Canfile](recipes/supabase-mcp-server/Canfile): Supabase's MCP server on Node 24. The network and `SUPABASE_ACCESS_TOKEN`, no files; `--project-ref=REF` and `--read-only` work as usual. |
 
 ## Recipes
 
