@@ -25,6 +25,7 @@ that workflow in this repository.
 | `git` | git on the workflow's Ubuntu runner |
 | `server-memory` | [recipes/server-memory/Canfile](recipes/server-memory/Canfile): the MCP memory server on Node 24. No network; its own data directory only. Built for amd64 and arm64 by [the build workflow](.github/workflows/build.yml). |
 | `server-filesystem` | [recipes/server-filesystem/Canfile](recipes/server-filesystem/Canfile): the MCP filesystem server on Node 24. No network and no files of its own: only the directories named on its command line (`--read-only-dir` ones read-only). Built the same way. |
+| `server-sequential-thinking` | [recipes/server-sequential-thinking/Canfile](recipes/server-sequential-thinking/Canfile): the MCP sequential-thinking server on Node 24. No network, no files: it thinks in memory. |
 | `github-mcp-server` | [recipes/github-mcp-server/Canfile](recipes/github-mcp-server/Canfile): GitHub's MCP server (Go, static). The network (unrestricted: Landlock limits ports, not hosts) and your token, no files. |
 | `mcp-server-fetch` | [recipes/mcp-server-fetch/Canfile](recipes/mcp-server-fetch/Canfile): the MCP fetch server on CPython 3.12 (python preset). The network, no files. |
 
