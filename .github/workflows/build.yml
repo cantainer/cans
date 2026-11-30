@@ -86,6 +86,8 @@ jobs:
     needs: [recipes, build]
     strategy:
       fail-fast: false
+      # One push at a time: GHCR answers 429 when several cans upload hundreds of blobs at once.
+      max-parallel: 1
       matrix:
         recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
     runs-on: ubuntu-24.04
