@@ -33,7 +33,6 @@ that workflow in this repository.
 | `firecrawl-mcp` | [recipes/firecrawl-mcp/Canfile](recipes/firecrawl-mcp/Canfile): Firecrawl's MCP server (web scraping) on Node 24. The network and `FIRECRAWL_API_KEY`, no files. |
 | `exa-mcp-server` | [recipes/exa-mcp-server/Canfile](recipes/exa-mcp-server/Canfile): Exa's MCP server (web search) on Node 24. The network and `EXA_API_KEY`, no files. |
 | `notion-mcp-server` | [recipes/notion-mcp-server/Canfile](recipes/notion-mcp-server/Canfile): Notion's MCP server on Node 24. The network and `NOTION_TOKEN`, no files. |
-| `stripe-mcp` | [recipes/stripe-mcp/Canfile](recipes/stripe-mcp/Canfile): Stripe's MCP server on Node 24. The network and `STRIPE_SECRET_KEY` (a restricted key limits the tools), no files. |
 | `supabase-mcp-server` | [recipes/supabase-mcp-server/Canfile](recipes/supabase-mcp-server/Canfile): Supabase's MCP server on Node 24. The network and `SUPABASE_ACCESS_TOKEN`, no files; `--project-ref=REF` and `--read-only` work as usual. |
 
 ## Recipes
