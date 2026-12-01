@@ -27,9 +27,9 @@ else
     base="https://github.com/cantainer/cantainer/releases/download/v$CANT_VERSION"
     tarball="cant-v$CANT_VERSION-$target.tar.gz"
     for f in "$tarball" SHA256SUMS SHA256SUMS.asc; do
-        curl -fsSLo "$f" "$base/$f"
+        curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$f" "$base/$f"
     done
-    curl -fsSLo signing-key.asc https://cantainer.github.io/packages/signing-key.asc
+    curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o signing-key.asc https://cantainer.github.io/packages/signing-key.asc
     export GNUPGHOME="$dl/gnupg"
     mkdir -m 0700 "$GNUPGHOME"
     gpg --quiet --import signing-key.asc
