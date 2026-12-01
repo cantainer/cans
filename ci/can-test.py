@@ -11,6 +11,11 @@
                so ["."] gives it that directory and nothing else
   run = [...]  run with these arguments instead; must exit 0
   env = {...}  variables for the test run only
+  home = {...} files for a throwaway home directory (HOME points at it): relative path ->
+               contents, e.g. { ".kube/config" = "..." }
+  grant = [...] `cant run --grant` options, as a user would give them (a protected path such
+               as ~/.kube/config is never granted by the manifest alone); `~/` is the test's
+               home, expanded here as a shell would
 """
 
 import json
@@ -104,16 +109,27 @@ def main():
         fail(f"{canfile} has no [test]")
     env = dict(os.environ)
     env.update({k: str(v) for k, v in test.get("env", {}).items()})
-    if test.get("mcp"):
-        can = os.path.abspath(can) if os.path.exists(can) else can
-        with tempfile.TemporaryDirectory() as empty:
-            mcp(["cant", "run", can, *test.get("args", [])], env, empty)
-    elif "run" in test:
-        status = subprocess.run(["cant", "run", can, *test["run"]], env=env).returncode
-        if status != 0:
-            fail(f"`cant run {can} {' '.join(test['run'])}` exited with {status}")
-    else:
-        fail(f"{canfile}: [test] needs `mcp = true` or `run = [...]`")
+    can = os.path.abspath(can) if os.path.exists(can) else can
+    with tempfile.TemporaryDirectory() as home:
+        if test.get("home"):
+            # `cant build` checked that every path stays inside the directory.
+            for rel, text in test["home"].items():
+                path = os.path.join(home, rel)
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w") as f:
+                    f.write(text)
+            env["HOME"] = home
+        grants = [env["HOME"] + g[1:] if g.startswith("~/") else g for g in test.get("grant", [])]
+        run = ["cant", "run", *(f"--grant={g}" for g in grants), can]
+        if test.get("mcp"):
+            with tempfile.TemporaryDirectory() as empty:
+                mcp([*run, *test.get("args", [])], env, empty)
+        elif "run" in test:
+            status = subprocess.run([*run, *test["run"]], env=env).returncode
+            if status != 0:
+                fail(f"`cant run {can} {' '.join(test['run'])}` exited with {status}")
+        else:
+            fail(f"{canfile}: [test] needs `mcp = true` or `run = [...]`")
     print("can-test: passed")
 
 
