@@ -2,8 +2,9 @@ name: build
 
 # Builds every recipe (recipes/<name>/Canfile) with `cant build` on amd64 and arm64, merges the
 # two builds into one can with `cant merge`, pushes it to ghcr.io/cantainer/<name>:<version> and
-# runs the Canfile's [test] against it on both architectures, from an empty store. Builds and
-# merges run all in parallel; pushes run three at a time (max-parallel in the push job).
+# runs the Canfile's [test] against it on both architectures, from an empty store. Each
+# recipe builds and merges on its own (can.yml), all in parallel; pushes run three at a time
+# (max-parallel in the push job) once every can is merged.
 #
 # Pull requests build, merge and test, but push nothing. Pushes to main and manual runs also
 # push. The packages stay PRIVATE until the cans are signed (Sigstore, added to this workflow)
@@ -11,10 +12,10 @@ name: build
 
 on:
   pull_request:
-    paths: [recipes/**, ci/**, .github/workflows/build.yml]
+    paths: [recipes/**, ci/**, .github/workflows/build.yml, .github/workflows/can.yml]
   push:
     branches: [main]
-    paths: [recipes/**, ci/**, .github/workflows/build.yml]
+    paths: [recipes/**, ci/**, .github/workflows/build.yml, .github/workflows/can.yml]
   workflow_dispatch:
     inputs:
       cant_version:
@@ -42,6 +43,10 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       names: ${{ steps.list.outputs.names }}
+      # For can.yml, which doesn't see this workflow's env.
+      cant_version: ${{ env.CANT_VERSION }}
+      cantainer_ref: ${{ env.CANTAINER_REF }}
+      cantainer_key: ${{ env.CANTAINER_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,66 +60,25 @@ jobs:
           echo "recipes: $names"
           echo "names=$names" >> "$GITHUB_OUTPUT"
 
-  build:
+  can:
+    # build + merge for one recipe (can.yml): each recipe merges as soon as its own builds
+    # are done.
     needs: recipes
     strategy:
       fail-fast: false
       matrix:
         recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
-        arch: [amd64, arm64]
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          # Full history: `cant build` dates the can by the Canfile's last commit
-          # (SOURCE_DATE_EPOCH), which a shallow clone gets wrong.
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Get cant
-        run: ci/get-cant.sh
-      - name: Build
-        run: |
-          cant build --explain "recipes/${{ matrix.recipe }}/Canfile"
-          cant build "recipes/${{ matrix.recipe }}/Canfile" -o "${{ matrix.recipe }}-${{ matrix.arch }}.can"
-          tar -cf can.tar "${{ matrix.recipe }}-${{ matrix.arch }}.can"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.recipe }}-${{ matrix.arch }}
-          path: can.tar
-          retention-days: 7
-
-  merge:
-    needs: [recipes, build]
-    strategy:
-      fail-fast: false
-      matrix:
-        recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
-    runs-on: ubuntu-24.04
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Get cant
-        run: ci/get-cant.sh
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: ${{ matrix.recipe }}-*
-      - name: Merge
-        id: merge
-        run: |
-          for a in amd64 arm64; do tar -xf "${{ matrix.recipe }}-$a/can.tar"; done
-          cant merge "${{ matrix.recipe }}-amd64.can" "${{ matrix.recipe }}-arm64.can" -o "${{ matrix.recipe }}.can"
-          tar -cf can.tar "${{ matrix.recipe }}.can"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.recipe }}
-          path: can.tar
-          retention-days: 7
+    uses: ./.github/workflows/can.yml
+    with:
+      recipe: ${{ matrix.recipe }}
+      cant_version: ${{ needs.recipes.outputs.cant_version }}
+      cantainer_ref: ${{ needs.recipes.outputs.cantainer_ref }}
+      cantainer_key: ${{ needs.recipes.outputs.cantainer_key }}
 
   push:
-    needs: [recipes, merge]
+    needs: [recipes, can]
     strategy:
       fail-fast: false
       # A few pushes at a time: GHCR answers 429 when many cans upload hundreds of blobs at

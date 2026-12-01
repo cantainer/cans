@@ -1,0 +1,82 @@
+name: can
+
+# One recipe's pipeline, called by build.yml once per recipe: build on amd64 and arm64, then
+# merge the two into one can (artifact `<recipe>`). A recipe merges as soon as its own two
+# builds are done, without waiting for the other recipes.
+
+on:
+  workflow_call:
+    inputs:
+      recipe:
+        type: string
+        required: true
+      cant_version:
+        type: string
+        required: true
+      cantainer_ref:
+        type: string
+        default: ""
+      cantainer_key:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CANT_VERSION: ${{ inputs.cant_version }}
+  CANTAINER_REF: ${{ inputs.cantainer_ref }}
+  CANTAINER_KEY: ${{ inputs.cantainer_key }}
+  RECIPE: ${{ inputs.recipe }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: `cant build` dates the can by the Canfile's last commit
+          # (SOURCE_DATE_EPOCH), which a shallow clone gets wrong.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Get cant
+        run: ci/get-cant.sh
+      - name: Build
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          cant build --explain "recipes/$RECIPE/Canfile"
+          cant build "recipes/$RECIPE/Canfile" -o "$RECIPE-$ARCH.can"
+          tar -cf can.tar "$RECIPE-$ARCH.can"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.recipe }}-${{ matrix.arch }}
+          path: can.tar
+          retention-days: 7
+
+  merge:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get cant
+        run: ci/get-cant.sh
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ inputs.recipe }}-*
+      - name: Merge
+        run: |
+          for a in amd64 arm64; do tar -xf "$RECIPE-$a/can.tar"; done
+          cant merge "$RECIPE-amd64.can" "$RECIPE-arm64.can" -o "$RECIPE.can"
+          tar -cf can.tar "$RECIPE.can"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.recipe }}
+          path: can.tar
+          retention-days: 7
