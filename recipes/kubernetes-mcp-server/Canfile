@@ -13,9 +13,9 @@ license = "https://raw.githubusercontent.com/containers/kubernetes-mcp-server/fd
 
 # The label: the network (unrestricted: Landlock limits ports, not hosts) and ~/.kube/config,
 # read-only. ~/.kube is a protected path: cant grants it only when you say so,
-#   cant run --grant ~/.kube/config kubernetes-mcp-server.can A kubeconfig whose users run a credential plugin (`exec:`, as for EKS and GKE)
-# doesn't work: the can may not run other programs. Tokens and client certificates in the
-# file do. The server's --read-only is its own promise, not the kernel's.
+#   cant run --grant ~/.kube/config kubernetes-mcp-server.can
+# A kubeconfig whose users run a credential plugin (`exec:`, as for EKS and GKE) doesn't work:
+# the can may not run other programs. Tokens and client certificates in the file do. The server's --read-only is its own promise, not the kernel's.
 [capabilities]
 network = true
 fs.ro = ["~/.kube/config"]

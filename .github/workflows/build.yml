@@ -1,10 +1,11 @@
 name: build
 
 # Builds every recipe (recipes/<name>/Canfile) with `cant build` on amd64 and arm64, merges the
-# two builds into one can with `cant merge`, pushes it to ghcr.io/cantainer/<name>:<version> and
-# runs the Canfile's [test] against it on both architectures, from an empty store. Each
-# recipe builds and merges on its own (can.yml), all in parallel; pushes run three at a time
-# (max-parallel in the push job) once every can is merged.
+# two builds into one can with `cant merge`, runs the Canfile's [test] against the merged can on
+# both architectures, from an empty store, and only then pushes it to
+# ghcr.io/cantainer/<name>:<version> and its moving tags. Each recipe builds and merges on its
+# own (can.yml), all in parallel; pushes run three at a time (max-parallel in the push job) once
+# every can has passed its tests, so a failing test pushes nothing.
 #
 # Pull requests build, merge and test, but push nothing. Pushes to main and manual runs also
 # push. The packages stay PRIVATE until the cans are signed (Sigstore, added to this workflow)
@@ -77,8 +78,36 @@ jobs:
       cantainer_ref: ${{ needs.recipes.outputs.cantainer_ref }}
       cantainer_key: ${{ needs.recipes.outputs.cantainer_key }}
 
-  push:
+  test:
     needs: [recipes, can]
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get cant
+        run: ci/get-cant.sh
+      - name: Download the merged can
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.recipe }}
+      - name: Test
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d)
+          tar -xf can.tar
+          can="$PWD/${{ matrix.recipe }}.can"
+          cant inspect "$can"
+          python3 -I ci/can-test.py "recipes/${{ matrix.recipe }}/Canfile" "$can"
+
+  push:
+    needs: [recipes, test]
     strategy:
       fail-fast: false
       # A few pushes at a time: GHCR answers 429 when many cans upload hundreds of blobs at
@@ -143,44 +172,3 @@ jobs:
           extra=()
           for tag in "$@"; do extra+=(--tag "$tag"); done
           cant push "$NAME.can" "ghcr.io/cantainer/$NAME:$version" "${extra[@]}"
-
-  test:
-    needs: [recipes, push]
-    strategy:
-      fail-fast: false
-      matrix:
-        recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
-        arch: [amd64, arm64]
-    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    permissions:
-      contents: read
-      packages: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Get cant
-        run: ci/get-cant.sh
-      - name: Download the merged can (pull requests push nothing)
-        if: github.event_name == 'pull_request'
-        uses: actions/download-artifact@v4
-        with:
-          name: ${{ matrix.recipe }}
-      - name: Test
-        env:
-          CANT_REGISTRY_USER: ${{ github.actor }}
-          CANT_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EVENT: ${{ github.event_name }}
-        run: |
-          canfile="recipes/${{ matrix.recipe }}/Canfile"
-          export XDG_DATA_HOME=$(mktemp -d)
-          if [ "$EVENT" = pull_request ]; then
-            tar -xf can.tar
-            can="$PWD/${{ matrix.recipe }}.can"
-          else
-            version=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["version"])' "$canfile")
-            can="ghcr.io/cantainer/${{ matrix.recipe }}:$version"
-            cant pull "$can"
-          fi
-          cant inspect "$can"
-          python3 -I ci/can-test.py "$canfile" "$can"
