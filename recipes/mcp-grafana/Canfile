@@ -1,7 +1,7 @@
 canfile_version = 0
 name = "mcp-grafana"
 version = "2.4.0"
-description = "Grafana's MCP server (stdio): the network and your Grafana token, none of your files"
+description = "Grafana's MCP server (stdio): your Grafana only, with your Grafana token; none of your files"
 
 [build]
 runtime = "binary"
@@ -10,16 +10,17 @@ arch = { amd64 = "x86_64", arm64 = "arm64" }
 checksums = "https://github.com/grafana/mcp-grafana/releases/download/v{version}/mcp-grafana_{version}_checksums.txt"
 run = "mcp-grafana"
 
-# The label: the network (unrestricted: Landlock limits ports, not hosts), no files. The
+# The label: the Grafana that GRAFANA_URL names (it may be on your private network; one on this
+# machine also needs `cant run --allow-loopback`), nothing else on the network; no files. The
 # server's own --disable-write makes it read-only towards Grafana; that is the server's
 # promise, not the kernel's (a read-only service account token is). The server reports
-# anonymous usage statistics to Grafana Labs unless GRAFANA_USAGE_STATS=disabled or
-# DO_NOT_TRACK=1 is set; both pass through.
+# anonymous usage statistics to stats.grafana.org, which the allow list refuses (set
+# GRAFANA_USAGE_STATS=disabled or DO_NOT_TRACK=1 to stop it trying).
 [capabilities]
-network = true
+network = { allow = [], allow_env = ["GRAFANA_URL"] }
 
 [env]
-pass = ["GRAFANA_*", "DO_NOT_TRACK", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"]
+pass = ["GRAFANA_*", "DO_NOT_TRACK"]
 
 [test]
 mcp = true

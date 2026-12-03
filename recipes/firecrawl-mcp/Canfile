@@ -1,18 +1,18 @@
 canfile_version = 0
 name = "firecrawl-mcp"
 version = "3.42.0"
-description = "Firecrawl's MCP server (stdio): web scraping through Firecrawl's API. The network and your API key, no files"
+description = "Firecrawl's MCP server (stdio): web scraping through Firecrawl's API. Firecrawl's API (or yours) only, with your API key; no files"
 
 [build]
 runtime = "node@24.22.3"
 npm = "firecrawl-mcp@3.42.0"
 run = "dist/index.js"
 
-# The label: the network (unrestricted: Landlock limits ports, not hosts), no files. The CA
-# certificates and the resolver files come with every cant that has the network.
+# The label: HTTPS to api.firecrawl.dev (or the host FIRECRAWL_API_URL names), nothing else on the network; no files. The CA certificates come with
+# every cant that has the network.
 # FIRECRAWL_API_URL points it at a self-hosted Firecrawl instead.
 [capabilities]
-network = true
+network = { allow = ["api.firecrawl.dev"], allow_env = ["FIRECRAWL_API_URL"] }
 
 [env]
 pass = ["FIRECRAWL_API_KEY", "FIRECRAWL_API_URL"]

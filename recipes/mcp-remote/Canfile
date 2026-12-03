@@ -1,7 +1,7 @@
 canfile_version = 0
 name = "mcp-remote"
 version = "0.17.2"
-description = "Bridges stdio to a hosted MCP server: the network and its own token cache, none of your files"
+description = "Bridges stdio to a hosted MCP server: only the server you name, and its own token cache; none of your files"
 
 [build]
 runtime = "node@24.22.3"
@@ -10,17 +10,19 @@ run = "dist/proxy.js"
 
 # The label: the network, and ~/.local/state/mcp-remote (OAuth client details and tokens; the
 # server's own default, ~/.mcp-auth, isn't a directory a can may create), read and write. None
-# of your other files. The network is unrestricted (Landlock limits ports, not hosts): the
-# can may reach any server, not only the one named on its command line (a host allowlist is
-# backlogged, cantainer docs/CANS.md Decision A).
+# of your other files. On the network, only the server whose URL is on its command line (an
+# OAuth server on another host needs `cant run --allow-host`):
 #   cant run mcp-remote.can https://mcp.example.com/mcp
 [capabilities]
-network = true
+network = { allow = [] }
 fs.ensure_dirs = ["~/.local/state/mcp-remote"]
+
+# A URL argument adds its host and port to the allow list.
+[args]
+operands = "url"
 
 [env]
 set = { MCP_REMOTE_CONFIG_DIR = "~/.local/state/mcp-remote" }
-pass = ["HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"]
 
 # DeepWiki's public server needs no account: initialize and tools/list cross the bridge.
 [test]

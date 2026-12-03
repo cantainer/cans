@@ -1,17 +1,18 @@
 canfile_version = 0
 name = "exa-mcp-server"
 version = "3.5.1"
-description = "Exa's MCP server (stdio): web search through Exa's API. The network and your API key, no files"
+description = "Exa's MCP server (stdio): web search through Exa's API. Exa's API only, with your API key; no files"
 
 [build]
 runtime = "node@24.22.3"
 npm = "exa-mcp-server@3.5.1"
 run = "dist/stdio.cjs"
 
-# The label: the network (unrestricted: Landlock limits ports, not hosts), no files. The CA
-# certificates and the resolver files come with every cant that has the network.
+# The label: HTTPS to api.exa.ai, nothing else on the network; no files. The CA certificates come with
+# every cant that has the network.
+# Its usage analytics (api.agnost.ai) are refused; the tools don't need them.
 [capabilities]
-network = true
+network = { allow = ["api.exa.ai"] }
 
 [env]
 pass = ["EXA_API_KEY"]

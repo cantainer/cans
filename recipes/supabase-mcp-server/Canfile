@@ -1,18 +1,19 @@
 canfile_version = 0
 name = "supabase-mcp-server"
 version = "0.21.0"
-description = "Supabase's MCP server (stdio): the network and your access token, no files"
+description = "Supabase's MCP server (stdio): Supabase's API only, with your access token; no files"
 
 [build]
 runtime = "node@24.22.3"
 npm = "@supabase/mcp-server-supabase@0.21.0"
 run = "dist/cli.js"
 
-# The label: the network (unrestricted: Landlock limits ports, not hosts), no files. The CA
-# certificates and the resolver files come with every cant that has the network.
+# The label: HTTPS to Supabase's Management API and docs (supabase.com), and the
+# project its submit_feedback tool writes to, nothing else on the network; no files. The CA certificates come with
+# every cant that has the network.
 # Flags (`--project-ref=REF`, `--read-only`, `--features=...`) are values, not files.
 [capabilities]
-network = true
+network = { allow = ["api.supabase.com", "supabase.com", "xguihxuzqibwxjnimxev.supabase.co"] }
 
 [env]
 pass = ["SUPABASE_ACCESS_TOKEN"]
