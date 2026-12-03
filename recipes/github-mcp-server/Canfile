@@ -1,7 +1,7 @@
 canfile_version = 0
 name = "github-mcp-server"
 version = "2.3.0"
-description = "GitHub's MCP server (stdio): the network, but none of your files"
+description = "GitHub's MCP server (stdio): GitHub's API (or your GitHub Enterprise) only, and none of your files"
 
 [build]
 runtime = "binary"
@@ -11,10 +11,12 @@ checksums = "https://github.com/github/github-mcp-server/releases/download/v{ver
 run = "github-mcp-server"
 args = ["stdio"]
 
-# The label: the network (unrestricted: Landlock limits ports, not hosts), no files. The CA
-# certificates and the resolver files come with every cant that has the network.
+# The label: HTTPS to GitHub's API, uploads and raw-file hosts, nothing else on the network; no files. The CA certificates come with
+# every cant that has the network.
+# GITHUB_HOST adds a GitHub Enterprise Server host; GitHub Enterprise Cloud tenants live under
+# *.ghe.com (api., uploads. and raw. of the tenant).
 [capabilities]
-network = true
+network = { allow = ["api.github.com", "uploads.github.com", "raw.githubusercontent.com", "*.ghe.com"], allow_env = ["GITHUB_HOST"] }
 
 [env]
 pass = ["GITHUB_PERSONAL_ACCESS_TOKEN", "GITHUB_HOST", "GITHUB_TOOLSETS", "GITHUB_MCP_*"]

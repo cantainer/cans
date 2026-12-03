@@ -1,19 +1,19 @@
 canfile_version = 0
 name = "brave-search-mcp-server"
 version = "2.2.0"
-description = "Brave Search's MCP server (stdio): the network and your API key, no files"
+description = "Brave Search's MCP server (stdio): Brave Search's API only, with your API key; no files"
 
 [build]
 runtime = "node@24.22.3"
 npm = "@brave/brave-search-mcp-server@2.2.0"
 run = "dist/index.js"
 
-# The label: the network (unrestricted: Landlock limits ports, not hosts), no files. The CA
-# certificates and the resolver files come with every cant that has the network.
+# The label: HTTPS to api.search.brave.com, nothing else on the network; no files. The CA certificates come with
+# every cant that has the network.
 # BRAVE_API_KEY_FILE isn't passed: the can reads no files, so the key comes in the environment.
 # Its HTTP transport (`--transport http`) would listen on a port; this can is for stdio.
 [capabilities]
-network = true
+network = { allow = ["api.search.brave.com"] }
 
 [env]
 pass = ["BRAVE_API_KEY", "BRAVE_MCP_ENABLED_TOOLS", "BRAVE_MCP_DISABLED_TOOLS", "BRAVE_MCP_LOG_LEVEL"]

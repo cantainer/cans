@@ -1,7 +1,7 @@
 canfile_version = 0
 name = "terraform-mcp-server"
 version = "1.4.1"
-description = "HashiCorp's Terraform MCP server (stdio): the network and your HCP Terraform token, none of your files"
+description = "HashiCorp's Terraform MCP server (stdio): the Terraform Registry and HCP Terraform (or your Terraform Enterprise) only, with your token; none of your files"
 
 [build]
 runtime = "binary"
@@ -11,14 +11,14 @@ checksums = "https://releases.hashicorp.com/terraform-mcp-server/{version}/terra
 run = "terraform-mcp-server"
 args = ["stdio"]
 
-# The label: the network (the Terraform Registry, and HCP Terraform or Terraform Enterprise with
-# a token; unrestricted, as Landlock limits ports, not hosts), no files. Its HCP Terraform tools
+# The label: HTTPS to the Terraform Registry, HCP Terraform (or the Terraform Enterprise host
+# TFE_ADDRESS names) and raw.githubusercontent.com (its language guides); no files. Its HCP Terraform tools
 # need TFE_TOKEN: the token file it would otherwise read (~/.terraform.d) isn't granted.
 [capabilities]
-network = true
+network = { allow = ["registry.terraform.io", "app.terraform.io", "raw.githubusercontent.com"], allow_env = ["TFE_ADDRESS"] }
 
 [env]
-pass = ["TFE_*", "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY"]
+pass = ["TFE_*"]
 
 [test]
 mcp = true
