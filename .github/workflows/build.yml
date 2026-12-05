@@ -34,7 +34,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.20' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.21' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
   # The key that signs SHA256SUMS of every cantainer release (cantainer docs/INSTALL.md).
   CANTAINER_KEY: 93B111A25A4873A32AFAEF6DDEC03DB83F0D540B
