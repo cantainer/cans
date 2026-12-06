@@ -8,8 +8,11 @@ name: build
 # every can has passed its tests, so a failing test pushes nothing.
 #
 # Pull requests build, merge and test, but push nothing. Pushes to main and manual runs also
-# push. The packages stay PRIVATE until the cans are signed (Sigstore, added to this workflow)
-# and the sources of the programs inside are published with them (cantainer docs/CANS.md §8).
+# push, and sign each can by digest with cosign, keyless: the signature names this workflow on
+# main (https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main), which
+# is what `cant pull` requires for ghcr.io/cantainer/* (cantainer docs/USING-CANS.md, "Trust
+# policy"). The packages stay PRIVATE until the sources of the programs inside are published
+# with them (cantainer docs/CANS.md §8).
 
 on:
   pull_request:
@@ -21,7 +24,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.23
+        default: 0.0.24
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -34,7 +37,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.23' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.24' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
   # The key that signs SHA256SUMS of every cantainer release (cantainer docs/INSTALL.md).
   CANTAINER_KEY: 93B111A25A4873A32AFAEF6DDEC03DB83F0D540B
@@ -106,10 +109,14 @@ jobs:
           cant inspect "$can"
           python3 -I ci/can-test.py "recipes/${{ matrix.recipe }}/Canfile" "$can"
       - name: The same through canx, pulled from a registry
-        # A throwaway local registry (plain HTTP on localhost); canx runs only pulled cans
-        # until cans are signed, and everything it says must stay off the MCP stdout.
+        # A throwaway local registry (plain HTTP on localhost), trusted for unsigned cans by a
+        # policy entry; canx runs only pulled cans, and everything it says must stay off the
+        # MCP stdout.
         run: |
-          export XDG_DATA_HOME=$(mktemp -d)
+          export XDG_DATA_HOME=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d)
+          mkdir -p "$XDG_CONFIG_HOME/cantainer"
+          printf '[[trust]]\nmatch = "localhost:5000/*"\nsignature = "none"\n' \
+            > "$XDG_CONFIG_HOME/cantainer/policy.toml"
           docker run -d --rm -p 127.0.0.1:5000:5000 --name registry \
             registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
           ref="localhost:5000/cans/${{ matrix.recipe }}:test"
@@ -131,6 +138,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write # keyless signing: GitHub's OIDC token names this workflow
     steps:
       - uses: actions/checkout@v4
         with:
@@ -183,4 +191,36 @@ jobs:
           version=$1; shift
           extra=()
           for tag in "$@"; do extra+=(--tag "$tag"); done
-          cant push "$NAME.can" "ghcr.io/cantainer/$NAME:$version" "${extra[@]}"
+          cant push "$NAME.can" "ghcr.io/cantainer/$NAME:$version" "${extra[@]}" | tee pushed.txt
+          digest=$(sed -n 's/^pushed .* (\(sha256:[0-9a-f]\{64\}\)).*/\1/p' pushed.txt)
+          test -n "$digest"
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        if: github.event_name != 'pull_request'
+      - name: Sign (keyless, by digest)
+        if: github.event_name != 'pull_request'
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ matrix.recipe }}
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/build.yml@${{ github.ref }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | cosign login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          signed="ghcr.io/cantainer/$NAME@$DIGEST"
+          # A re-run (or an unchanged can pushed again) is signed already: don't stack signatures.
+          if cosign verify "$signed" --certificate-identity "$IDENTITY" \
+              --certificate-oidc-issuer https://token.actions.githubusercontent.com >/dev/null 2>&1; then
+            echo "$signed is signed by $IDENTITY already"
+          else
+            cosign sign --yes "$signed"
+          fi
+      - name: Pull it as a user would (checks the signature)
+        if: github.event_name != 'pull_request'
+        env:
+          CANT_REGISTRY_USER: ${{ github.actor }}
+          CANT_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ matrix.recipe }}
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d)
+          cant pull --quiet "ghcr.io/cantainer/$NAME@$DIGEST" | tee pulled.txt
+          grep -q "^signature: signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main " pulled.txt
