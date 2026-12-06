@@ -120,14 +120,16 @@ def main():
                     f.write(text)
             env["HOME"] = home
         grants = [env["HOME"] + g[1:] if g.startswith("~/") else g for g in test.get("grant", [])]
-        run = ["cant", "run", *(f"--grant={g}" for g in grants), can]
+        # CAN_TEST_RUNNER=canx: the same test through `canx REF` (a pulled registry reference).
+        runner = ["canx"] if os.environ.get("CAN_TEST_RUNNER") == "canx" else ["cant", "run"]
+        run = [*runner, *(f"--grant={g}" for g in grants), can]
         if test.get("mcp"):
             with tempfile.TemporaryDirectory() as empty:
                 mcp([*run, *test.get("args", [])], env, empty)
         elif "run" in test:
             status = subprocess.run([*run, *test["run"]], env=env).returncode
             if status != 0:
-                fail(f"`cant run {can} {' '.join(test['run'])}` exited with {status}")
+                fail(f"`{' '.join(runner)} {can} {' '.join(test['run'])}` exited with {status}")
         else:
             fail(f"{canfile}: [test] needs `mcp = true` or `run = [...]`")
     print("can-test: passed")
