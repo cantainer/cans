@@ -13,11 +13,12 @@ cant pull ghcr.io/cantainer/grep:3.11
 cant run ghcr.io/cantainer/grep:3.11 TODO notes.txt
 ```
 
-**Status: experimental. The packages are private** until the cans are signed and the sources of
-the GPL/LGPL programs inside them are published alongside (CANS.md §8). `cant run` runs a can
-from a registry only after you `cant pull` it yourself. Signing (Sigstore, keyless) will be added to
-[the pack workflow](.github/workflows/pack.yml); the signer identity of every can will then be
-that workflow in this repository.
+**Status: experimental. The packages are private** until the sources of the GPL/LGPL programs
+inside them are published alongside (CANS.md §8). Every can is signed by digest, keyless
+(cosign, Sigstore), by [the build workflow](.github/workflows/build.yml) on `main`:
+`https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main`. `cant` (0.0.24
+or later) trusts exactly that signer for `ghcr.io/cantainer/*`, and `cant pull` refuses a can it
+didn't sign. `cant run` runs a can from a registry only after you `cant pull` it.
 
 | Can | Built from |
 |---|---|
