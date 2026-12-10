@@ -10,9 +10,9 @@ name: build
 # Pull requests build, merge and test, but push nothing. Pushes to main and manual runs also
 # push, and sign each can by digest with cosign, keyless: the signature names this workflow on
 # main (https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main), which
-# is what `cant pull` requires for ghcr.io/cantainer/* (cantainer docs/USING-CANS.md, "Trust
+# is what `cant pull` requires for ghcr.io/cantainer/* (cantainer docs/guides/using-cans.md, "Trust
 # policy"). The packages stay PRIVATE until the sources of the programs inside are published
-# with them (cantainer docs/CANS.md §8).
+# with them (cantainer design/CANS.md §8).
 
 on:
   pull_request:
@@ -39,7 +39,7 @@ concurrency:
 env:
   CANT_VERSION: ${{ inputs.cant_version || '0.0.27' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
-  # The key that signs SHA256SUMS of every cantainer release (cantainer docs/INSTALL.md).
+  # The key that signs SHA256SUMS of every cantainer release (cantainer docs/getting-started/install.md).
   CANTAINER_KEY: 93B111A25A4873A32AFAEF6DDEC03DB83F0D540B
 
 jobs:

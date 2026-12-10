@@ -4,7 +4,7 @@
 `cant` must be on PATH. The can runs as `cant run CAN_OR_REF`, so run this with an empty store
 (XDG_DATA_HOME set to an empty directory) to test what a user would get.
 
-[test] (cantainer docs/CANFILE.md section 3.4):
+[test] (cantainer docs/reference/canfile.md section 3.4):
   mcp = true   send MCP `initialize` and `tools/list` over stdio; both must be answered, with at
                least one tool
   args = [...] with mcp: arguments to start the can with; it runs in a new empty directory,

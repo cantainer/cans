@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Which tags a build of VERSION should be pushed as (cantainer docs/CANFILE.md section 3.5).
+"""Which tags a build of VERSION should be pushed as (cantainer docs/reference/canfile.md section 3.5).
 
     tags.py VERSION [EXISTING_TAG...]   prints one tag per line
     tags.py --self-test
