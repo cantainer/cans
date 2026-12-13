@@ -75,6 +75,14 @@ can digest every time.
 A `binary` recipe also names the program's license and source: `spdx = "MPL-2.0"` and
 `source_url = "https://github.com/OWNER/REPO/archive/refs/tags/v{version}.tar.gz"`.
 
+## Contributing and tracking
+
+Work on these recipes and their CI is managed with Cantainer's, in the GitHub project
+[Cantainer](https://github.com/orgs/cantainer/projects/1): every piece of work is an issue here
+or in [cantainer/cantainer](https://github.com/cantainer/cantainer) (phases there carry the
+`phase` label). Open an issue for a can you'd like, or a pull request with its Canfile that
+names the issue it closes.
+
 ## Licenses and sources
 
 The programs inside each can keep their own licenses. Each can's SBOM lists every package with
