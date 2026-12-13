@@ -75,9 +75,9 @@ sha256 = "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
 license = "BSD-3-Clause"
 
 [lock.pypi.amd64.cryptography]
-version = "50.0.2"
-url = "https://files.pythonhosted.org/packages/21/69/64cef1f702bf6657e0cc186ed1a2891d50d29fb41586b254e1c07adea261/cryptography-50.0.2-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
-sha256 = "630ebfea3bf689d075f82316324ff7433dc447fe6bc1bfc76524b74b4a9567d2"
+version = "51.0.1"
+url = "https://files.pythonhosted.org/packages/58/f5/f32332f6ed7c4938c234a69c8a67bb6392fc9923374a7ebc05a405f96d4b/cryptography-51.0.1-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl"
+sha256 = "aed7bd2c5880af4e8dca50e56433c2f796a024fd6320f6eec904e228fccecae9"
 license = "Apache-2.0 OR BSD-3-Clause"
 
 [lock.pypi.amd64.h11]
@@ -87,21 +87,21 @@ sha256 = "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
 license = "MIT"
 
 [lock.pypi.amd64.httpcore2]
-version = "2.17.0"
-url = "https://files.pythonhosted.org/packages/ec/0b/617a09b1d9c80717d1ab0c48184504504fa39ec784ee070b0f4aa2107f0a/httpcore2-2.17.0-py3-none-any.whl"
-sha256 = "72e3674317e5d6bdfc4ca5ea52e4b05302b0b185f95eecfb7dd9399230c51a6f"
+version = "2.18.1"
+url = "https://files.pythonhosted.org/packages/3a/99/f09b0debe5548a1c72bda118309d664b281d463670d7afc54094e21784ab/httpcore2-2.18.1-py3-none-any.whl"
+sha256 = "7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252"
 license = "BSD-3-Clause"
 
 [lock.pypi.amd64.httpx2]
-version = "2.17.0"
-url = "https://files.pythonhosted.org/packages/a6/3c/6112b7c372a84a332db85f208ba31fccf9287d6ca67d6107c454e00ba4f3/httpx2-2.17.0-py3-none-any.whl"
-sha256 = "4345a932391496a082b65929f72260dbc9ce5cd2d21bcb28d00f0569935a6eb1"
+version = "2.18.1"
+url = "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl"
+sha256 = "72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372"
 license = "BSD-3-Clause"
 
 [lock.pypi.amd64.idna]
-version = "3.20"
-url = "https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl"
-sha256 = "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c"
+version = "3.22"
+url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl"
+sha256 = "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
 license = "BSD-3-Clause"
 
 [lock.pypi.amd64.jsonschema]
@@ -135,9 +135,9 @@ sha256 = "968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d"
 license = "MIT"
 
 [lock.pypi.amd64.opentelemetry-api]
-version = "1.45.3"
-url = "https://files.pythonhosted.org/packages/47/20/9cae605f31522831fdda12161c543b011295177d5179dcf48b3f3d89913c/opentelemetry_api-1.45.3-py3-none-any.whl"
-sha256 = "7b9fcabfdfda5167446caa86641f085915fc1eb7ea9cbd23038c861f6a3c02bf"
+version = "1.46.1"
+url = "https://files.pythonhosted.org/packages/f1/f0/20152aa78eaed1f3546b5ab5694084370244c562f930f74c4ad8a31170dd/opentelemetry_api-1.46.1-py3-none-any.whl"
+sha256 = "d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5"
 license = "Apache-2.0"
 
 [lock.pypi.amd64.pycparser]
@@ -177,9 +177,9 @@ sha256 = "addeda51556dac7c1a2f14cda62db8b621cd12afba3091d03a96c72932387eab"
 license = "MIT"
 
 [lock.pypi.amd64.sse-starlette]
-version = "3.7.1"
-url = "https://files.pythonhosted.org/packages/78/4d/6b0380b7dbb965b84c3368c0bfd85aa6ba1b9b825e9b8f42b8643efbab11/sse_starlette-3.7.1-py3-none-any.whl"
-sha256 = "c1bb3af0508c6c24cd4ab6257047654bbec01456a424bed36b36e8020cd7a37f"
+version = "3.7.2"
+url = "https://files.pythonhosted.org/packages/d7/b8/6d2b3cb3f73697b86ff2605d99448ba5edfab74f72cd462f2ab8dbe11741/sse_starlette-3.7.2-py3-none-any.whl"
+sha256 = "f5a4e7cce37f2ed317662dfd67c839b1f8091650ae95b69ca9fcb024e2df5557"
 license = "BSD-3-Clause"
 
 [lock.pypi.amd64.starlette]
@@ -219,9 +219,9 @@ sha256 = "ecab534f6d65d9deb4c4ea52c121ab6dd5958e9b878e71dcb102578269752454"
 license = "MIT"
 
 [lock.pypi.amd64.uvicorn]
-version = "0.55.0"
-url = "https://files.pythonhosted.org/packages/d2/05/3f8e143f2180eb21ed5e28b3c319143960c797c68852744c4d9116480928/uvicorn-0.55.0-py3-none-any.whl"
-sha256 = "bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d"
+version = "0.56.0"
+url = "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl"
+sha256 = "978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.PyJWT]
@@ -261,9 +261,9 @@ sha256 = "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.cryptography]
-version = "50.0.2"
-url = "https://files.pythonhosted.org/packages/d9/69/c9bd862c3bf43d6399c433caf002df16e2dffd4be49bdf515cda38038711/cryptography-50.0.2-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
-sha256 = "79def8d059362e7831389ed3be0ecdf58a89386e1271e35dd9f5af84e81bffd0"
+version = "51.0.1"
+url = "https://files.pythonhosted.org/packages/a7/73/6be5b6f06254e4fbd438a809033da3b59d32211dad3a59b2f7745e7b9fe3/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl"
+sha256 = "51cc4746ce08b4c6eb6d923e2951e020f4caf4f42a9859a9e24a6fa9ca448536"
 license = "Apache-2.0 OR BSD-3-Clause"
 
 [lock.pypi.arm64.h11]
@@ -273,21 +273,21 @@ sha256 = "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
 license = "MIT"
 
 [lock.pypi.arm64.httpcore2]
-version = "2.17.0"
-url = "https://files.pythonhosted.org/packages/ec/0b/617a09b1d9c80717d1ab0c48184504504fa39ec784ee070b0f4aa2107f0a/httpcore2-2.17.0-py3-none-any.whl"
-sha256 = "72e3674317e5d6bdfc4ca5ea52e4b05302b0b185f95eecfb7dd9399230c51a6f"
+version = "2.18.1"
+url = "https://files.pythonhosted.org/packages/3a/99/f09b0debe5548a1c72bda118309d664b281d463670d7afc54094e21784ab/httpcore2-2.18.1-py3-none-any.whl"
+sha256 = "7efa2a2bb6ee1c499859276252e65083b7ac434f9781a96c9a6d7178b9eec252"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.httpx2]
-version = "2.17.0"
-url = "https://files.pythonhosted.org/packages/a6/3c/6112b7c372a84a332db85f208ba31fccf9287d6ca67d6107c454e00ba4f3/httpx2-2.17.0-py3-none-any.whl"
-sha256 = "4345a932391496a082b65929f72260dbc9ce5cd2d21bcb28d00f0569935a6eb1"
+version = "2.18.1"
+url = "https://files.pythonhosted.org/packages/ec/bc/be583006efe6a5bd50d64d3bbbea90d2bd42a5541868eda4d13359e17d18/httpx2-2.18.1-py3-none-any.whl"
+sha256 = "72412b3d2491b60287ed0d261b197e3b1b884212a2054925cc486a8f3d878372"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.idna]
-version = "3.20"
-url = "https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl"
-sha256 = "ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c"
+version = "3.22"
+url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl"
+sha256 = "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.jsonschema]
@@ -321,9 +321,9 @@ sha256 = "968efdbdaedfab06adae40d378a34395f1090c5921d4be3c9cde283aaf76d91d"
 license = "MIT"
 
 [lock.pypi.arm64.opentelemetry-api]
-version = "1.45.3"
-url = "https://files.pythonhosted.org/packages/47/20/9cae605f31522831fdda12161c543b011295177d5179dcf48b3f3d89913c/opentelemetry_api-1.45.3-py3-none-any.whl"
-sha256 = "7b9fcabfdfda5167446caa86641f085915fc1eb7ea9cbd23038c861f6a3c02bf"
+version = "1.46.1"
+url = "https://files.pythonhosted.org/packages/f1/f0/20152aa78eaed1f3546b5ab5694084370244c562f930f74c4ad8a31170dd/opentelemetry_api-1.46.1-py3-none-any.whl"
+sha256 = "d1250d198381c8e55dc42239e073a9c413cd4149281419971ab766f9e8e2e4b5"
 license = "Apache-2.0"
 
 [lock.pypi.arm64.pycparser]
@@ -363,9 +363,9 @@ sha256 = "2693b2728bbcc48d09a981a356954b0c47c53ff25b545856f28a889ea619f69a"
 license = "MIT"
 
 [lock.pypi.arm64.sse-starlette]
-version = "3.7.1"
-url = "https://files.pythonhosted.org/packages/78/4d/6b0380b7dbb965b84c3368c0bfd85aa6ba1b9b825e9b8f42b8643efbab11/sse_starlette-3.7.1-py3-none-any.whl"
-sha256 = "c1bb3af0508c6c24cd4ab6257047654bbec01456a424bed36b36e8020cd7a37f"
+version = "3.7.2"
+url = "https://files.pythonhosted.org/packages/d7/b8/6d2b3cb3f73697b86ff2605d99448ba5edfab74f72cd462f2ab8dbe11741/sse_starlette-3.7.2-py3-none-any.whl"
+sha256 = "f5a4e7cce37f2ed317662dfd67c839b1f8091650ae95b69ca9fcb024e2df5557"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.starlette]
@@ -405,97 +405,365 @@ sha256 = "ecab534f6d65d9deb4c4ea52c121ab6dd5958e9b878e71dcb102578269752454"
 license = "MIT"
 
 [lock.pypi.arm64.uvicorn]
-version = "0.55.0"
-url = "https://files.pythonhosted.org/packages/d2/05/3f8e143f2180eb21ed5e28b3c319143960c797c68852744c4d9116480928/uvicorn-0.55.0-py3-none-any.whl"
-sha256 = "bee604c5af6e15fb0584913c632b222c09db1048c26fc05053203207c4b9e37d"
+version = "0.56.0"
+url = "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl"
+sha256 = "978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d"
 license = "BSD-3-Clause"
 
 [lock.libs.amd64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_amd64.deb"
 sha256 = "967aa62605721081c3eb2a17650611a792aa802d76a6511d1840242623d204c9"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.libs.amd64.libcrypt1]
 version = "1:4.4.38-1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libx/libxcrypt/libcrypt1_4.4.38-1_amd64.deb"
 sha256 = "0ebc144d662e3197982d1bf3a7b8b35ca845e54c68811de0328b1f0d7c67585c"
+source = "libxcrypt_1:4.4.38-1"
 
 [lock.libs.amd64.libgcc-s1]
 version = "14.2.0-19"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb"
 sha256 = "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150"
+source = "gcc-14_14.2.0-19"
 
 [lock.libs.arm64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_arm64.deb"
 sha256 = "8784eda966b189c777a384dac5ce009e8fc9b52d006926c5a013e7fa8aa688cc"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.libs.arm64.libcrypt1]
 version = "1:4.4.38-1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libx/libxcrypt/libcrypt1_4.4.38-1_arm64.deb"
 sha256 = "b9aaa808aa3812b3de3e54eb5dfb16762c1779db032604abef2354c02fdc29b8"
+source = "libxcrypt_1:4.4.38-1"
 
 [lock.libs.arm64.libgcc-s1]
 version = "14.2.0-19"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_arm64.deb"
 sha256 = "1108bc87879833d6d9a145f22a4a15cddb34e065b4b5f4b97bee586adbac2851"
+source = "gcc-14_14.2.0-19"
 
 [lock.tools.amd64.binutils-x86-64-linux-gnu]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/binutils-x86-64-linux-gnu_2.44-3_amd64.deb"
 sha256 = "e6741ce95ff0f7a131c8d9faa3528ccbbc453078bbc62a97da81340ed7462c53"
+source = "binutils_2.44-3"
 
 [lock.tools.amd64.libbinutils]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libbinutils_2.44-3_amd64.deb"
 sha256 = "4f4664c8a8f0ad0c8631c39fab02e3d8d86ccc6f4436a1d59f059dbcb0492679"
+source = "binutils_2.44-3"
 
 [lock.tools.amd64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_amd64.deb"
 sha256 = "967aa62605721081c3eb2a17650611a792aa802d76a6511d1840242623d204c9"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.tools.amd64.libsframe1]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libsframe1_2.44-3_amd64.deb"
 sha256 = "38f625dfdc582717029ac3a3e97c51d994ec2e7a0e9b230c6b44e40d1276311f"
+source = "binutils_2.44-3"
 
 [lock.tools.amd64.libzstd1]
 version = "1.5.7+dfsg-1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_amd64.deb"
 sha256 = "2f6a2aeacfc925eba8b00ac9139bc4bfccf8cacb09eb93de067074b26948eef9"
+source = "libzstd_1.5.7+dfsg-1"
 
 [lock.tools.amd64.zlib1g]
 version = "1:1.3.dfsg+really1.3.1-1+b1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+b1_amd64.deb"
 sha256 = "015be740d6236ad114582dea500c1d907f29e16d6db00566ca32fb68d71ac90d"
+source = "zlib_1:1.3.dfsg+really1.3.1-1"
 
 [lock.tools.arm64.binutils-aarch64-linux-gnu]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/binutils-aarch64-linux-gnu_2.44-3_arm64.deb"
 sha256 = "79cbf1459118bce3535133ffbf1fd2adbd57af65271f95c829af5cfa7f474168"
+source = "binutils_2.44-3"
 
 [lock.tools.arm64.libbinutils]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libbinutils_2.44-3_arm64.deb"
 sha256 = "c51c0cc0272202d00fc3e6da8b96bfed2a428c239b689363abddd3bac6bd7a02"
+source = "binutils_2.44-3"
 
 [lock.tools.arm64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_arm64.deb"
 sha256 = "8784eda966b189c777a384dac5ce009e8fc9b52d006926c5a013e7fa8aa688cc"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.tools.arm64.libsframe1]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libsframe1_2.44-3_arm64.deb"
 sha256 = "d4a90764fa79858347aaa3197bc4489404f005d9cdbea9b2ec75a607ea5ff518"
+source = "binutils_2.44-3"
 
 [lock.tools.arm64.libzstd1]
 version = "1.5.7+dfsg-1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_arm64.deb"
 sha256 = "924540bd59fdbfa77a0604360efdaca54411a43daf11c7e002a3c64791b67448"
+source = "libzstd_1.5.7+dfsg-1"
 
 [lock.tools.arm64.zlib1g]
 version = "1:1.3.dfsg+really1.3.1-1+b1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+b1_arm64.deb"
 sha256 = "209aa5cf671e97b9eb0410844fa6df4cae2e75b0c72e7802ab6c8ece13e6ddef"
+source = "zlib_1:1.3.dfsg+really1.3.1-1"
+
+[lock.bundled.amd64.bdb]
+version = "6.0.19"
+url = "https://ftp.osuosl.org/pub/blfs/conglomeration/db/db-6.0.19.tar.gz"
+sha256 = "2917c28f60903908c2ca4587ded1363b812c4e830a5326aaa77c9879d13ae18e"
+license = "Sleepycat"
+
+[lock.bundled.amd64.bzip2]
+version = "1.0.8"
+url = "https://astral-sh.github.io/mirror/files/bzip2-1.0.8.tar.gz"
+sha256 = "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+license = "bzip2-1.0.6"
+
+[lock.bundled.amd64.cpython]
+version = "3.12.16"
+url = "https://www.python.org/ftp/python/3.12.16/Python-3.12.16.tar.xz"
+sha256 = "b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c"
+license = "Python-2.0 AND CNRI-Python"
+
+[lock.bundled.amd64.expat]
+version = "2.11.0"
+url = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz"
+sha256 = "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+license = "MIT"
+
+[lock.bundled.amd64.libX11]
+version = "1.8.14"
+url = "https://www.x.org/releases/individual/lib/libX11-1.8.14.tar.gz"
+sha256 = "ebb8a58549ddde50aa2e742b3b256557f451053d173be8dbfc2e8ac078eee1d6"
+license = "MIT AND X11"
+
+[lock.bundled.amd64.libXau]
+version = "1.0.12"
+url = "https://www.x.org/releases/individual/lib/libXau-1.0.12.tar.gz"
+sha256 = "2402dd938da4d0a332349ab3d3586606175e19cb32cb9fe013c19f1dc922dcee"
+license = "MIT"
+
+[lock.bundled.amd64.libedit]
+version = "20260512-3.1"
+url = "https://thrysoee.dk/editline/libedit-20260512-3.1.tar.gz"
+sha256 = "432d5e7ea8b0116dd39f2eca7bc11d0eed77faa6b77ea526ace89907c23ea4a0"
+license = "BSD-3-Clause"
+
+[lock.bundled.amd64.libffi]
+version = "3.8.1"
+url = "https://github.com/libffi/libffi/releases/download/v3.8.1/libffi-3.8.1.tar.gz"
+sha256 = "81e879c094cc5ec3186c48510c6385ac6b3e866192e8bc71a35245703757ee40"
+license = "MIT"
+
+[lock.bundled.amd64.libxcb]
+version = "1.17.0"
+url = "https://xcb.freedesktop.org/dist/libxcb-1.17.0.tar.gz"
+sha256 = "2c69287424c9e2128cb47ffe92171e10417041ec2963bceafb65cb3fcf8f0b85"
+license = "MIT"
+
+[lock.bundled.amd64.mpdecimal]
+version = "4.0.0"
+url = "https://astral-sh.github.io/mirror/files/mpdecimal-4.0.0.tar.gz"
+sha256 = "942445c3245b22730fd41a67a7c5c231d11cb1b9936b9c0f76334fb7d0b4468c"
+license = "BSD-2-Clause"
+
+[lock.bundled.amd64.ncurses]
+version = "6.5"
+url = "https://astral-sh.github.io/mirror/files/ncurses-6.5.tar.gz"
+sha256 = "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
+license = "X11"
+
+[lock.bundled.amd64."openssl-3.5"]
+version = "3.5.9"
+url = "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz"
+sha256 = "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+license = "Apache-2.0"
+
+[lock.bundled.amd64.sqlite]
+version = "3540100"
+url = "https://www.sqlite.org/2026/sqlite-autoconf-3540100.tar.gz"
+sha256 = "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e"
+
+[lock.bundled.amd64.tcl]
+version = "9.0.4"
+url = "https://prdownloads.sourceforge.net/tcl/tcl9.0.4-src.tar.gz"
+sha256 = "d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f32573b467f7551ea"
+license = "TCL"
+
+[lock.bundled.amd64.uuid]
+version = "1.0.3"
+url = "https://sourceforge.net/projects/libuuid/files/libuuid-1.0.3.tar.gz"
+sha256 = "46af3275291091009ad7f1b899de3d0cea0252737550e7919d17237997db5644"
+license = "BSD-3-Clause"
+
+[lock.bundled.amd64.xz]
+version = "5.8.4"
+url = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz"
+sha256 = "0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9"
+license = "0BSD"
+
+[lock.bundled.amd64.zlib]
+version = "1.4"
+url = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz"
+sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+license = "Zlib"
+
+[lock.bundled.amd64.zlib-ng]
+version = "2.2.4"
+url = "https://github.com/python/cpython-source-deps/archive/refs/tags/zlib-ng-2.2.4.tar.gz"
+sha256 = "00bbd88709bc416cb96160ab61d3e1c8f76e106799af7328d0fe434dc7dd5004"
+license = "Zlib"
+
+[lock.bundled.arm64.bdb]
+version = "6.0.19"
+url = "https://ftp.osuosl.org/pub/blfs/conglomeration/db/db-6.0.19.tar.gz"
+sha256 = "2917c28f60903908c2ca4587ded1363b812c4e830a5326aaa77c9879d13ae18e"
+license = "Sleepycat"
+
+[lock.bundled.arm64.bzip2]
+version = "1.0.8"
+url = "https://astral-sh.github.io/mirror/files/bzip2-1.0.8.tar.gz"
+sha256 = "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+license = "bzip2-1.0.6"
+
+[lock.bundled.arm64.cpython]
+version = "3.12.16"
+url = "https://www.python.org/ftp/python/3.12.16/Python-3.12.16.tar.xz"
+sha256 = "b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c"
+license = "Python-2.0 AND CNRI-Python"
+
+[lock.bundled.arm64.expat]
+version = "2.11.0"
+url = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz"
+sha256 = "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+license = "MIT"
+
+[lock.bundled.arm64.libX11]
+version = "1.8.14"
+url = "https://www.x.org/releases/individual/lib/libX11-1.8.14.tar.gz"
+sha256 = "ebb8a58549ddde50aa2e742b3b256557f451053d173be8dbfc2e8ac078eee1d6"
+license = "MIT AND X11"
+
+[lock.bundled.arm64.libXau]
+version = "1.0.12"
+url = "https://www.x.org/releases/individual/lib/libXau-1.0.12.tar.gz"
+sha256 = "2402dd938da4d0a332349ab3d3586606175e19cb32cb9fe013c19f1dc922dcee"
+license = "MIT"
+
+[lock.bundled.arm64.libedit]
+version = "20260512-3.1"
+url = "https://thrysoee.dk/editline/libedit-20260512-3.1.tar.gz"
+sha256 = "432d5e7ea8b0116dd39f2eca7bc11d0eed77faa6b77ea526ace89907c23ea4a0"
+license = "BSD-3-Clause"
+
+[lock.bundled.arm64.libffi]
+version = "3.8.1"
+url = "https://github.com/libffi/libffi/releases/download/v3.8.1/libffi-3.8.1.tar.gz"
+sha256 = "81e879c094cc5ec3186c48510c6385ac6b3e866192e8bc71a35245703757ee40"
+license = "MIT"
+
+[lock.bundled.arm64.libxcb]
+version = "1.17.0"
+url = "https://xcb.freedesktop.org/dist/libxcb-1.17.0.tar.gz"
+sha256 = "2c69287424c9e2128cb47ffe92171e10417041ec2963bceafb65cb3fcf8f0b85"
+license = "MIT"
+
+[lock.bundled.arm64.mpdecimal]
+version = "4.0.0"
+url = "https://astral-sh.github.io/mirror/files/mpdecimal-4.0.0.tar.gz"
+sha256 = "942445c3245b22730fd41a67a7c5c231d11cb1b9936b9c0f76334fb7d0b4468c"
+license = "BSD-2-Clause"
+
+[lock.bundled.arm64.ncurses]
+version = "6.5"
+url = "https://astral-sh.github.io/mirror/files/ncurses-6.5.tar.gz"
+sha256 = "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
+license = "X11"
+
+[lock.bundled.arm64."openssl-3.5"]
+version = "3.5.9"
+url = "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz"
+sha256 = "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+license = "Apache-2.0"
+
+[lock.bundled.arm64.sqlite]
+version = "3540100"
+url = "https://www.sqlite.org/2026/sqlite-autoconf-3540100.tar.gz"
+sha256 = "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e"
+
+[lock.bundled.arm64.tcl]
+version = "9.0.4"
+url = "https://prdownloads.sourceforge.net/tcl/tcl9.0.4-src.tar.gz"
+sha256 = "d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f32573b467f7551ea"
+license = "TCL"
+
+[lock.bundled.arm64.uuid]
+version = "1.0.3"
+url = "https://sourceforge.net/projects/libuuid/files/libuuid-1.0.3.tar.gz"
+sha256 = "46af3275291091009ad7f1b899de3d0cea0252737550e7919d17237997db5644"
+license = "BSD-3-Clause"
+
+[lock.bundled.arm64.xz]
+version = "5.8.4"
+url = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz"
+sha256 = "0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9"
+license = "0BSD"
+
+[lock.bundled.arm64.zlib]
+version = "1.4"
+url = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz"
+sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+license = "Zlib"
+
+[lock.bundled.arm64.zlib-ng]
+version = "2.2.4"
+url = "https://github.com/python/cpython-source-deps/archive/refs/tags/zlib-ng-2.2.4.tar.gz"
+sha256 = "00bbd88709bc416cb96160ab61d3e1c8f76e106799af7328d0fe434dc7dd5004"
+license = "Zlib"
+
+[[lock.sources."gcc-14_14.2.0-19".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.dsc"
+sha256 = "7db1e202cce66617e9134a662c877a3a773de5b612fd52179815877e0ecfb847"
+
+[[lock.sources."gcc-14_14.2.0-19".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0.orig.tar.gz"
+sha256 = "e162a5ef3f0077ecae598c6556908d2ab80841532df3398072a96a6df6e6aa29"
+
+[[lock.sources."gcc-14_14.2.0-19".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.debian.tar.xz"
+sha256 = "31cbab4bafa48aa1c540497bd8098cbcf98e673778f927651ed944709f687781"
+
+[[lock.sources."glibc_2.41-12+deb13u4".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u4.dsc"
+sha256 = "0915324aa646bb99abfaa9aa6ecb734b30babd28454a3e51f3152912370fbd3e"
+
+[[lock.sources."glibc_2.41-12+deb13u4".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41.orig.tar.xz"
+sha256 = "f24aa441021121a79266f0d75242706cab8843a47901fefe74527491807f1998"
+
+[[lock.sources."glibc_2.41-12+deb13u4".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u4.debian.tar.xz"
+sha256 = "dda4153511bfd543502d18e5bc9323110996fe9c531f14ae3fad6eb17f027c7d"
+
+[[lock.sources."libxcrypt_1:4.4.38-1".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libx/libxcrypt/libxcrypt_4.4.38-1.dsc"
+sha256 = "feba1874a84616791c1c17f9a290c9e97562b2904b3b0200edc82a2db54f3f07"
+
+[[lock.sources."libxcrypt_1:4.4.38-1".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libx/libxcrypt/libxcrypt_4.4.38.orig.tar.xz"
+sha256 = "6a275a356622c64ba9f693892215dbb399c003a7a4afeed9c4c74070eaab20f4"
+
+[[lock.sources."libxcrypt_1:4.4.38-1".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libx/libxcrypt/libxcrypt_4.4.38-1.debian.tar.xz"
+sha256 = "6b87bcb5325e417ab3f4c01c364233444b4c9008a69ec1d6fababb3f6e693a5e"

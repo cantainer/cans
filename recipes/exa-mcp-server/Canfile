@@ -207,16 +207,15 @@ integrity = "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjr
 license = "MIT"
 
 [lock.npm."node_modules/axios"]
-version = "1.21.1"
-resolved = "https://registry.npmjs.org/axios/-/axios-1.21.1.tgz"
-integrity = "sha512-6eI5Q/Y4u/Um9dDlsRoq5pY2rxnUTv+L4PpLitnbk/i4jb3MxLZ5CsN5Ih3IysbeRYK4pR+P7qfMsOQl9fwwFQ=="
+version = "1.22.0"
+resolved = "https://registry.npmjs.org/axios/-/axios-1.22.0.tgz"
+integrity = "sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g=="
 license = "MIT"
 
 [lock.npm."node_modules/axios".dependencies]
 follow-redirects = "^1.16.2"
 form-data = "^4.0.6"
 https-proxy-agent = "^5.0.1"
-proxy-from-env = "^2.1.0"
 
 [lock.npm."node_modules/body-parser"]
 version = "2.4.0"
@@ -462,9 +461,9 @@ integrity = "sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8M
 license = "MIT"
 
 [lock.npm."node_modules/exa-js"]
-version = "2.29.0"
-resolved = "https://registry.npmjs.org/exa-js/-/exa-js-2.29.0.tgz"
-integrity = "sha512-pTPJnvlrpiG+kQyIq5HMRJIyE7D5g9x3mpifCjdP+8XMgflHEzp+MFfnofiRIVgxEOQTwQ8VOF4tDZ6xX982zQ=="
+version = "2.30.0"
+resolved = "https://registry.npmjs.org/exa-js/-/exa-js-2.30.0.tgz"
+integrity = "sha512-nugq70/0bzFoVtDBomueHrlB8ZrT7mWUf1ZtgqjvmnQPoXvR1NIrV5kGZLBgKJvkVejnl1wDxPY1cG7ZINENmg=="
 license = "MIT"
 
 [lock.npm."node_modules/exa-js".dependencies]
@@ -526,9 +525,9 @@ type-is = "^2.1.0"
 vary = "^1.1.2"
 
 [lock.npm."node_modules/express-rate-limit"]
-version = "8.7.5"
-resolved = "https://registry.npmjs.org/express-rate-limit/-/express-rate-limit-8.7.5.tgz"
-integrity = "sha512-wi+v38cx2EqD0JnhE/e74o5tFqKWUOAPFJIgyEiqJ8v2MNpoOAA3kI2hXYOI+YM+HE5yqbdAlVxm2GqOIeYOgA=="
+version = "8.7.6"
+resolved = "https://registry.npmjs.org/express-rate-limit/-/express-rate-limit-8.7.6.tgz"
+integrity = "sha512-dJhOEVq65pkGdDvM1sw/w8FbZTC+zvbfK53sW/7wXLnIaNw6p9lD9R5jz87T1XAyOKrxU8ICDlibW9VvlZ9p4Q=="
 license = "MIT"
 
 [lock.npm."node_modules/express-rate-limit".dependencies]
@@ -580,9 +579,9 @@ license = "MIT"
 optional = true
 
 [lock.npm."node_modules/form-data"]
-version = "4.0.6"
-resolved = "https://registry.npmjs.org/form-data/-/form-data-4.0.6.tgz"
-integrity = "sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ=="
+version = "4.0.7"
+resolved = "https://registry.npmjs.org/form-data/-/form-data-4.0.7.tgz"
+integrity = "sha512-ih1mhUKO67ZUiadFzRnVmvt++G5h/Cvz2+NBUrxB9ll8z89J3sTnvxRWFXPNttCUE0+XYUnWm8zrBx2xJ89J5g=="
 license = "MIT"
 
 [lock.npm."node_modules/form-data".dependencies]
@@ -690,9 +689,9 @@ license = "MIT"
 function-bind = "^1.1.2"
 
 [lock.npm."node_modules/hono"]
-version = "4.13.23"
-resolved = "https://registry.npmjs.org/hono/-/hono-4.13.23.tgz"
-integrity = "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="
+version = "4.13.26"
+resolved = "https://registry.npmjs.org/hono/-/hono-4.13.26.tgz"
+integrity = "sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ=="
 license = "MIT"
 
 [lock.npm."node_modules/http-errors"]
@@ -758,9 +757,9 @@ integrity = "sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq
 license = "ISC"
 
 [lock.npm."node_modules/jose"]
-version = "6.2.18"
-resolved = "https://registry.npmjs.org/jose/-/jose-6.2.18.tgz"
-integrity = "sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg=="
+version = "6.3.1"
+resolved = "https://registry.npmjs.org/jose/-/jose-6.3.1.tgz"
+integrity = "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="
 license = "MIT"
 
 [lock.npm."node_modules/json-schema-traverse"]
@@ -934,16 +933,10 @@ license = "MIT"
 forwarded = "0.2.0"
 "ipaddr.js" = "1.9.1"
 
-[lock.npm."node_modules/proxy-from-env"]
-version = "2.1.0"
-resolved = "https://registry.npmjs.org/proxy-from-env/-/proxy-from-env-2.1.0.tgz"
-integrity = "sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA=="
-license = "MIT"
-
 [lock.npm."node_modules/qs"]
-version = "6.17.1"
-resolved = "https://registry.npmjs.org/qs/-/qs-6.17.1.tgz"
-integrity = "sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA=="
+version = "6.17.2"
+resolved = "https://registry.npmjs.org/qs/-/qs-6.17.2.tgz"
+integrity = "sha512-bvpC1/FAyCs9N4zOou5SfKHfyzEnDadNuspMmBKFU7enxU6Mx2DMtDhXavBs2G3SC1SpyDhJkOk5InIIMMEksw=="
 license = "BSD-3-Clause"
 
 [lock.npm."node_modules/qs".dependencies]
@@ -1222,88 +1215,130 @@ zod = "^3.25.28 || ^4"
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_amd64.deb"
 sha256 = "967aa62605721081c3eb2a17650611a792aa802d76a6511d1840242623d204c9"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.libs.amd64.libgcc-s1]
 version = "14.2.0-19"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb"
 sha256 = "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150"
+source = "gcc-14_14.2.0-19"
 
 [lock.libs.amd64."libstdc++6"]
 version = "14.2.0-19"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_amd64.deb"
 sha256 = "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0"
+source = "gcc-14_14.2.0-19"
 
 [lock.libs.arm64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_arm64.deb"
 sha256 = "8784eda966b189c777a384dac5ce009e8fc9b52d006926c5a013e7fa8aa688cc"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.libs.arm64.libgcc-s1]
 version = "14.2.0-19"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_arm64.deb"
 sha256 = "1108bc87879833d6d9a145f22a4a15cddb34e065b4b5f4b97bee586adbac2851"
+source = "gcc-14_14.2.0-19"
 
 [lock.libs.arm64."libstdc++6"]
 version = "14.2.0-19"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_arm64.deb"
 sha256 = "6669b0c52a2e7c6af9adfdabce3ff6e286065cdfbc7b85280862b5f799daebee"
+source = "gcc-14_14.2.0-19"
 
 [lock.tools.amd64.binutils-x86-64-linux-gnu]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/binutils-x86-64-linux-gnu_2.44-3_amd64.deb"
 sha256 = "e6741ce95ff0f7a131c8d9faa3528ccbbc453078bbc62a97da81340ed7462c53"
+source = "binutils_2.44-3"
 
 [lock.tools.amd64.libbinutils]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libbinutils_2.44-3_amd64.deb"
 sha256 = "4f4664c8a8f0ad0c8631c39fab02e3d8d86ccc6f4436a1d59f059dbcb0492679"
+source = "binutils_2.44-3"
 
 [lock.tools.amd64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_amd64.deb"
 sha256 = "967aa62605721081c3eb2a17650611a792aa802d76a6511d1840242623d204c9"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.tools.amd64.libsframe1]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libsframe1_2.44-3_amd64.deb"
 sha256 = "38f625dfdc582717029ac3a3e97c51d994ec2e7a0e9b230c6b44e40d1276311f"
+source = "binutils_2.44-3"
 
 [lock.tools.amd64.libzstd1]
 version = "1.5.7+dfsg-1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_amd64.deb"
 sha256 = "2f6a2aeacfc925eba8b00ac9139bc4bfccf8cacb09eb93de067074b26948eef9"
+source = "libzstd_1.5.7+dfsg-1"
 
 [lock.tools.amd64.zlib1g]
 version = "1:1.3.dfsg+really1.3.1-1+b1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+b1_amd64.deb"
 sha256 = "015be740d6236ad114582dea500c1d907f29e16d6db00566ca32fb68d71ac90d"
+source = "zlib_1:1.3.dfsg+really1.3.1-1"
 
 [lock.tools.arm64.binutils-aarch64-linux-gnu]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/binutils-aarch64-linux-gnu_2.44-3_arm64.deb"
 sha256 = "79cbf1459118bce3535133ffbf1fd2adbd57af65271f95c829af5cfa7f474168"
+source = "binutils_2.44-3"
 
 [lock.tools.arm64.libbinutils]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libbinutils_2.44-3_arm64.deb"
 sha256 = "c51c0cc0272202d00fc3e6da8b96bfed2a428c239b689363abddd3bac6bd7a02"
+source = "binutils_2.44-3"
 
 [lock.tools.arm64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_arm64.deb"
 sha256 = "8784eda966b189c777a384dac5ce009e8fc9b52d006926c5a013e7fa8aa688cc"
+source = "glibc_2.41-12+deb13u4"
 
 [lock.tools.arm64.libsframe1]
 version = "2.44-3"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libsframe1_2.44-3_arm64.deb"
 sha256 = "d4a90764fa79858347aaa3197bc4489404f005d9cdbea9b2ec75a607ea5ff518"
+source = "binutils_2.44-3"
 
 [lock.tools.arm64.libzstd1]
 version = "1.5.7+dfsg-1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_arm64.deb"
 sha256 = "924540bd59fdbfa77a0604360efdaca54411a43daf11c7e002a3c64791b67448"
+source = "libzstd_1.5.7+dfsg-1"
 
 [lock.tools.arm64.zlib1g]
 version = "1:1.3.dfsg+really1.3.1-1+b1"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+b1_arm64.deb"
 sha256 = "209aa5cf671e97b9eb0410844fa6df4cae2e75b0c72e7802ab6c8ece13e6ddef"
+source = "zlib_1:1.3.dfsg+really1.3.1-1"
+
+[[lock.sources."gcc-14_14.2.0-19".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.dsc"
+sha256 = "7db1e202cce66617e9134a662c877a3a773de5b612fd52179815877e0ecfb847"
+
+[[lock.sources."gcc-14_14.2.0-19".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0.orig.tar.gz"
+sha256 = "e162a5ef3f0077ecae598c6556908d2ab80841532df3398072a96a6df6e6aa29"
+
+[[lock.sources."gcc-14_14.2.0-19".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.debian.tar.xz"
+sha256 = "31cbab4bafa48aa1c540497bd8098cbcf98e673778f927651ed944709f687781"
+
+[[lock.sources."glibc_2.41-12+deb13u4".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u4.dsc"
+sha256 = "0915324aa646bb99abfaa9aa6ecb734b30babd28454a3e51f3152912370fbd3e"
+
+[[lock.sources."glibc_2.41-12+deb13u4".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41.orig.tar.xz"
+sha256 = "f24aa441021121a79266f0d75242706cab8843a47901fefe74527491807f1998"
+
+[[lock.sources."glibc_2.41-12+deb13u4".files]]
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u4.debian.tar.xz"
+sha256 = "dda4153511bfd543502d18e5bc9323110996fe9c531f14ae3fad6eb17f027c7d"
