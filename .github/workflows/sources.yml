@@ -1,0 +1,27 @@
+name: sources
+
+# Checks that every source the recipes' locks point to still answers (ci/sources.py): the
+# Debian source packages on snapshot.debian.org, copyleft Go modules on proxy.golang.org, what
+# CPython was built from, and binary programs' own sources. The cans point to these instead of
+# carrying them (cantainer design/CANS.md §8), so a pointer that stops working is a license
+# problem: this runs every week, and on changes to the recipes.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays, 06:17 UTC
+  pull_request:
+    paths: [recipes/**, ci/sources.py, .github/workflows/sources.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Every source answers
+        run: python3 -I ci/sources.py --self-test recipes/*/Canfile
