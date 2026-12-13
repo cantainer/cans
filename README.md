@@ -9,11 +9,12 @@ included), its manifest (what the program may do) and an SBOM, as an OCI artifac
 [format spec](https://github.com/cantainer/cantainer/blob/main/spec/can-format.md).
 
 ```sh
-canx grep:3.11 TODO notes.txt     # = cant run ghcr.io/cantainer/grep:3.11 TODO notes.txt
+canx server-memory                # = cant run ghcr.io/cantainer/server-memory:latest
 ```
 
-**Status: experimental. The packages are private** until the sources of the GPL/LGPL programs
-inside them are published alongside (CANS.md §8). Every can is signed by digest, keyless
+**Status: experimental.** The recipes' cans are public: anyone can pull them, no token needed.
+Their licenses and the sources of their copyleft parts are in each can's SBOM (see
+[Licenses and sources](#licenses-and-sources)). Every can is signed by digest, keyless
 (cosign, Sigstore), by [the build workflow](.github/workflows/build.yml) on `main`:
 `https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main`. `cant` (0.0.24
 or later) trusts exactly that signer for `ghcr.io/cantainer/*`, and `cant pull` refuses a can it
@@ -23,8 +24,8 @@ or ahead of time with `cant approve REF`.
 
 | Can | Built from |
 |---|---|
-| `grep` | GNU grep on the workflow's Ubuntu runner |
-| `git` | git on the workflow's Ubuntu runner |
+| `grep` | GNU grep on the workflow's Ubuntu runner; packed by hand in 2026-11, **private** and not refreshed (no recipe can build it yet) |
+| `git` | git on the workflow's Ubuntu runner; packed by hand in 2026-11, **private** and not refreshed |
 | `server-memory` | [recipes/server-memory/Canfile](recipes/server-memory/Canfile): the MCP memory server on Node 24. No network; its own data directory only. Built for amd64 and arm64 by [the build workflow](.github/workflows/build.yml). |
 | `server-filesystem` | [recipes/server-filesystem/Canfile](recipes/server-filesystem/Canfile): the MCP filesystem server on Node 24. No network and no files of its own: only the directories named on its command line (`--read-only-dir` ones read-only). Built the same way. |
 | `server-sequential-thinking` | [recipes/server-sequential-thinking/Canfile](recipes/server-sequential-thinking/Canfile): the MCP sequential-thinking server on Node 24. No network, no files: it thinks in memory. |

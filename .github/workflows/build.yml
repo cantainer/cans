@@ -11,8 +11,9 @@ name: build
 # push, and sign each can by digest with cosign, keyless: the signature names this workflow on
 # main (https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main), which
 # is what `cant pull` requires for ghcr.io/cantainer/* (cantainer docs/USING-CANS.md, "Trust
-# policy"). The packages stay PRIVATE until the sources of the programs inside are published
-# with them (cantainer docs/CANS.md §8).
+# policy"). The packages are public (since 2026-12-13, once their licenses and sources were in
+# their SBOMs, cantainer design/CANS.md §8): after pushing, each can is pulled and run without
+# a token, as anyone would.
 
 on:
   pull_request:
@@ -182,7 +183,7 @@ jobs:
         with:
           name: ${{ matrix.recipe }}
           path: ${{ matrix.recipe }}
-      - name: Push (private)
+      - name: Push
         if: github.event_name != 'pull_request'
         env:
           CANT_REGISTRY_USER: ${{ github.actor }}
@@ -220,13 +221,15 @@ jobs:
           else
             cosign sign --yes "$signed"
           fi
-      - name: Pull it as a user would (checks the signature)
+      - name: Pull and run it as anyone would (no token; checks the signature)
         if: github.event_name != 'pull_request'
         env:
-          CANT_REGISTRY_USER: ${{ github.actor }}
-          CANT_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NAME: ${{ matrix.recipe }}
         run: |
           export XDG_DATA_HOME=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d)
-          cant pull --quiet "ghcr.io/cantainer/$NAME@$DIGEST" | tee pulled.txt
+          unset CANT_REGISTRY_USER CANT_REGISTRY_TOKEN
+          ref="ghcr.io/cantainer/$NAME@$DIGEST"
+          cant pull --quiet "$ref" | tee pulled.txt
           grep -q "^signature: signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main " pulled.txt
+          cant approve "$ref"
+          CAN_TEST_RUNNER=canx python3 -I ci/can-test.py "recipes/$NAME/Canfile" "$ref"
