@@ -1,0 +1,88 @@
+# Packages whose license the check (ci/licenses.py) can't read, accepted after a review.
+# One entry per recipe and package: `license` is what the lock says ("" for none); when a relock
+# changes it, the check fails again until the entry is reviewed. Reviewed against upstream on
+# the date given.
+
+[[exception]]
+recipe = "kubernetes-mcp-server"
+package = "gomod github.com/opencontainers/go-digest"
+license = "Apache-2.0 AND CC-BY-SA-4.0"
+reason = "Its code is Apache-2.0; CC-BY-SA-4.0 covers only README.md and CONTRIBUTING.md (its README, \"Copyright and license\"), which aren't compiled into the binary. Its source is pointed to anyway (deps.dev's expression reads as copyleft)."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-grafana"
+package = "gomod github.com/grafana/mcp-grafana/v2"
+license = ""
+reason = "The program's own module: deps.dev has no license for it; the repository's LICENSE is Apache-2.0, as build.spdx says."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-server-fetch"
+package = "bundled sqlite"
+license = ""
+reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-server-fetch"
+package = "pypi beautifulsoup4"
+license = ""
+reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-server-fetch"
+package = "pypi html5lib"
+license = ""
+reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-server-fetch"
+package = "pypi markdownify"
+license = ""
+reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-server-fetch"
+package = "pypi socksio"
+license = "UNKNOWN"
+reason = "MIT: its PyPI license field says UNKNOWN; its classifier is `License :: OSI Approved :: MIT License`."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-server-fetch"
+package = "pypi webencodings"
+license = ""
+reason = "BSD-3-Clause: its PyPI metadata has only the classifier `License :: OSI Approved :: BSD License`; its LICENSE file is the 3-clause BSD license."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "mcp-server-time"
+package = "bundled sqlite"
+license = ""
+reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "server-filesystem"
+package = "npm @modelcontextprotocol/server-filesystem"
+license = "SEE LICENSE IN LICENSE"
+reason = "The modelcontextprotocol/servers LICENSE: Apache-2.0, with contributions not yet relicensed still under MIT (and documentation under CC-BY-4.0). Both are permissive."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "server-memory"
+package = "npm @modelcontextprotocol/server-memory"
+license = "SEE LICENSE IN LICENSE"
+reason = "The modelcontextprotocol/servers LICENSE: Apache-2.0, with contributions not yet relicensed still under MIT (and documentation under CC-BY-4.0). Both are permissive."
+reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "server-sequential-thinking"
+package = "npm @modelcontextprotocol/server-sequential-thinking"
+license = "SEE LICENSE IN LICENSE"
+reason = "The modelcontextprotocol/servers LICENSE: Apache-2.0, with contributions not yet relicensed still under MIT (and documentation under CC-BY-4.0). Both are permissive."
+reviewed = "2026-12-13"
