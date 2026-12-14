@@ -12,6 +12,10 @@ and checks (cantainer design/AI-CANS.md, 13.3's acceptance criteria):
 - denied: the network (a model URL), a file not named after -f or -m, -m ~/.ssh/... (refused
   before launch, 125), an environment variable not passed (LLAMA_ARG_N_PREDICT);
 - a registry can runs again with --offline;
+- inside Docker (ubuntu:24.04, Docker's default seccomp profile, which refuses namespaces, so
+  the program starts through the can's loader): the same output and CPU variant, with ggml
+  finding its variants beside the loader (beside_loader); skipped without docker
+  (CAN_TEST_DOCKER="sudo docker" where it needs sudo);
 - speed, warm, same thread count, best of 3: generation and prompt tokens/s against native
   fail past 10% (the goal is 5%; shared runners vary). Time to first token is reported, with a
   warning past 5%, but not checked: it is mostly the model's load, which depends on the C
@@ -27,6 +31,7 @@ import os
 import pathlib
 import platform
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -151,6 +156,32 @@ def main():
         if again.returncode != 0 or again.stdout != want.stdout:
             fail(f"--offline rerun ({again.returncode}):\n{again.stderr[-1000:]}")
         say("ran again with --offline")
+
+    # Inside Docker: `cant` and the store mounted at their own paths, this user.
+    docker = os.environ.get("CAN_TEST_DOCKER", "docker").split()
+    cant_bin = os.path.realpath(shutil.which("cant"))
+    if shutil.which(docker[-1]) is None:
+        say("SKIP: no docker")
+    else:
+        mounts = [cant_bin, os.environ["XDG_DATA_HOME"], str(work)]
+        if os.environ.get("XDG_CONFIG_HOME"):
+            mounts.append(os.environ["XDG_CONFIG_HOME"])
+        if os.path.exists(can):
+            mounts.append(os.path.realpath(can))
+        inner = [cant_bin, "run", *(["--offline"] if runner == ["canx"] else []), can]
+        cmd = [*docker, "run", "--rm", "--user", f"{os.getuid()}:{os.getgid()}",
+               "-w", str(work), "-e", f"HOME={home}",
+               "-e", f"XDG_DATA_HOME={os.environ['XDG_DATA_HOME']}",
+               *(["-e", f"XDG_CONFIG_HOME={os.environ['XDG_CONFIG_HOME']}"]
+                 if os.environ.get("XDG_CONFIG_HOME") else []),
+               *(a for m in mounts for a in ("-v", f"{m}:{m}")),
+               "ubuntu:24.04", *inner, "-p", PROMPT, "-n", "16", *GREEDY]
+        boxed = subprocess.run(cmd, capture_output=True, text=True)
+        if boxed.returncode != 0 or boxed.stdout != want.stdout:
+            fail(f"in Docker ({boxed.returncode}): {boxed.stdout!r}\n{boxed.stderr[-2000:]}")
+        if info(boxed.stderr) != info(want.stderr):
+            fail(f"another CPU variant in Docker:\n {info(boxed.stderr)}\n {info(want.stderr)}")
+        say("in Docker (the loader launch): same output and CPU variant as native")
 
     # Speed, warm, same threads: best of 3 each, alternating.
     long_prompt = "Explain in detail how a bicycle works, covering gears, brakes and steering."
