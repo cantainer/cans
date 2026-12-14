@@ -5,16 +5,18 @@ version = "13171"
 description = "Qwen3 0.6B (Q8_0) on llama.cpp: text in, text out; no network, files only when named"
 
 # llama.cpp's own CPU build (GGML_BACKEND_DL): llama-completion and the libraries it loads,
-# with every CPU variant; ggml picks the best for the machine from the directory it runs from,
-# so the program needs its own /proc/self/exe (own_exe, cant 0.0.35). Everything else in the
-# archive (other programs, the RPC backend, multimodal support) is left out.
+# with every CPU variant; ggml picks the best for the machine from the directory of
+# /proc/self/exe. Where the program starts itself, that's its own directory; where it can't
+# (Docker, no user namespaces), it starts through the can's loader, so the variants are beside
+# the loader too (beside_loader, cant 0.0.36: the same files, stored once). Everything else in
+# the archive (other programs, the RPC backend, multimodal support) is left out.
 [build]
 runtime = "binary"
 url = "https://github.com/ggml-org/llama.cpp/releases/download/b{version}/llama-b{version}-bin-ubuntu-{arch}.tar.gz"
 arch = { amd64 = "x64", arm64 = "arm64" }
 run = "llama-b13171/llama-completion"
 include = ["llama-b13171"]
-own_exe = true
+beside_loader = ["llama-b13171/libggml-cpu-*.so"]
 exclude = [
   # Other programs.
   "**/llama-b13171/llama",
