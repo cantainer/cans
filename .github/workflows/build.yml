@@ -25,7 +25,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.34
+        default: 0.0.35
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -38,7 +38,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.34' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.35' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
   # The key that signs SHA256SUMS of every cantainer release (cantainer docs/INSTALL.md).
   CANTAINER_KEY: 93B111A25A4873A32AFAEF6DDEC03DB83F0D540B
@@ -114,6 +114,11 @@ jobs:
           can="$PWD/${{ matrix.recipe }}.can"
           cant inspect "$can"
           python3 -I ci/can-test.py "recipes/${{ matrix.recipe }}/Canfile" "$can"
+          # A recipe's own checks beyond [test] (recipes/qwen3-0.6b/test.py: against the
+          # engine's native build), with the same arguments.
+          if [ -f "recipes/${{ matrix.recipe }}/test.py" ]; then
+            python3 -I "recipes/${{ matrix.recipe }}/test.py" "recipes/${{ matrix.recipe }}/Canfile" "$can"
+          fi
       - name: The same through canx, pulled from a registry
         # A throwaway local registry (plain HTTP on localhost), trusted for unsigned cans by a
         # policy entry. A registry can runs only once approved (cant 0.0.25): `cant approve`
@@ -131,6 +136,9 @@ jobs:
           cant push --quiet "$PWD/${{ matrix.recipe }}.can" "$ref"
           cant approve "$ref"
           CAN_TEST_RUNNER=canx python3 -I ci/can-test.py "recipes/${{ matrix.recipe }}/Canfile" "$ref"
+          if [ -f "recipes/${{ matrix.recipe }}/test.py" ]; then
+            CAN_TEST_RUNNER=canx python3 -I "recipes/${{ matrix.recipe }}/test.py" "recipes/${{ matrix.recipe }}/Canfile" "$ref"
+          fi
 
   push:
     needs: [recipes, test]
