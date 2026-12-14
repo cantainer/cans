@@ -893,6 +893,12 @@ license = "ISC"
 [lock.npm."node_modules/zod-to-json-schema".peerDependencies]
 zod = "^3.25.28 || ^4"
 
+[lock.libs.amd64.gcc-14-base]
+version = "14.2.0-19"
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb"
+sha256 = "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6"
+source = "gcc-14_14.2.0-19"
+
 [lock.libs.amd64.libc6]
 version = "2.41-12+deb13u4"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_amd64.deb"
@@ -909,6 +915,12 @@ source = "gcc-14_14.2.0-19"
 version = "14.2.0-19"
 url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_amd64.deb"
 sha256 = "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0"
+source = "gcc-14_14.2.0-19"
+
+[lock.libs.arm64.gcc-14-base]
+version = "14.2.0-19"
+url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_arm64.deb"
+sha256 = "34ee90679b018c0e64234747a4c4c0ae6b7f63541115037465a8627c2dfbc594"
 source = "gcc-14_14.2.0-19"
 
 [lock.libs.arm64.libc6]
