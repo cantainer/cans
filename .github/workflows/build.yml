@@ -97,7 +97,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Get cant (the release, checked by setup-cant: signature, hosts enforced)
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
         uses: cantainer/setup-cant@v0
         with:
@@ -184,7 +184,7 @@ jobs:
           echo "existing tags: $(echo $existing)"
           echo "tags for $VERSION: $(echo $tags)"
           echo "tags=$(echo $tags)" >> "$GITHUB_OUTPUT"
-      - name: Get cant (the release, checked by setup-cant: signature, hosts enforced)
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: github.event_name != 'pull_request' && env.CANTAINER_REF == ''
         uses: cantainer/setup-cant@v0
         with:

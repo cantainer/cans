@@ -39,7 +39,7 @@ jobs:
           # (SOURCE_DATE_EPOCH), which a shallow clone gets wrong.
           fetch-depth: 0
           persist-credentials: false
-      - name: Get cant (the release, checked by setup-cant: signature, hosts enforced)
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
         uses: cantainer/setup-cant@v0
         with:
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Get cant (the release, checked by setup-cant: signature, hosts enforced)
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
         uses: cantainer/setup-cant@v0
         with:
