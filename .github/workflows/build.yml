@@ -117,11 +117,7 @@ jobs:
           # A recipe's own checks beyond [test] (recipes/qwen3-0.6b/test.py: against the
           # engine's native build), with the same arguments.
           if [ -f "recipes/${{ matrix.recipe }}/test.py" ]; then
-            python3 -I "recipes/${{ matrix.recipe }}/test.py" "recipes/${{ matrix.recipe }}/Canfile" "$can" || true
-          fi
-          # TEMPORARY (PR #20): load-time breakdown.
-          if [ -f "recipes/${{ matrix.recipe }}/diag.sh" ]; then
-            bash "recipes/${{ matrix.recipe }}/diag.sh" "$can" || true
+            python3 -I "recipes/${{ matrix.recipe }}/test.py" "recipes/${{ matrix.recipe }}/Canfile" "$can"
           fi
       - name: The same through canx, pulled from a registry
         # A throwaway local registry (plain HTTP on localhost), trusted for unsigned cans by a

@@ -12,9 +12,14 @@ and checks (cantainer design/AI-CANS.md, 13.3's acceptance criteria):
 - denied: the network (a model URL), a file not named after -f or -m, -m ~/.ssh/... (refused
   before launch, 125), an environment variable not passed (LLAMA_ARG_N_PREDICT);
 - a registry can runs again with --offline;
-- speed, warm, same thread count, best of 3: generation and prompt tokens/s and time to first
-  token against native. The target is 5%; the check fails only past 10% (shared runners vary),
-  and the numbers go to the job summary.
+- speed, warm, same thread count, best of 3: generation and prompt tokens/s against native
+  fail past 10% (the goal is 5%; shared runners vary). Time to first token is reported, with a
+  warning past 5%, but not checked: it is mostly the model's load, which depends on the C
+  library, and the can brings its own glibc (Debian's) while native uses the host's. Measured
+  on the runners (PR #20): the same program loads 12% faster with the can's glibc on one
+  amd64 machine and 37% slower on another, 1% apart on arm64; under `cant` with the host's
+  libraries it loads as fast as native, so the sandbox isn't what differs. The numbers go to
+  the job summary.
 """
 
 import hashlib
@@ -165,23 +170,22 @@ def main():
             b["prompt"] = max(b.get("prompt", 0), got["prompt"])
             b["ttft"] = min(b.get("ttft", 1e9), got["ttft"])
     c, n = best["can"], best["native"]
-    rows = [
-        ("generation (tokens/s)", c["gen"], n["gen"], n["gen"] / c["gen"] - 1),
-        ("prompt (tokens/s)", c["prompt"], n["prompt"], n["prompt"] / c["prompt"] - 1),
-        ("time to first token (ms)", c["ttft"], n["ttft"], c["ttft"] / n["ttft"] - 1),
+    rows = [  # name, can, native, how much slower the can is, checked
+        ("generation (tokens/s)", c["gen"], n["gen"], n["gen"] / c["gen"] - 1, True),
+        ("prompt (tokens/s)", c["prompt"], n["prompt"], n["prompt"] / c["prompt"] - 1, True),
+        ("time to first token (ms)", c["ttft"], n["ttft"], c["ttft"] / n["ttft"] - 1, False),
     ]
-    # The can brings its own glibc (Debian's, from the lock's base); native uses the host's,
-    # which loads the model faster when it's newer (2.43 vs 2.41: about 100 ms on arm64).
+    # The can brings its own glibc (Debian's, from the lock's base); native uses the host's.
     libcs = f"glibc {lock['libs'][arch]['libc6']['version']} in the can, {platform.libc_ver()[1]} native"
     table = [f"### qwen3-0.6b on {arch}: the can against native (4 threads, best of 3; {libcs})", "",
              "| | can | native | can slower by |", "|---|---|---|---|"]
-    table += [f"| {name} | {cv:.1f} | {nv:.1f} | {d:+.1%} |" for name, cv, nv, d in rows]
+    table += [f"| {name} | {cv:.1f} | {nv:.1f} | {d:+.1%} |" for name, cv, nv, d, _ in rows]
     print("\n".join(table))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
             f.write("\n".join(table) + "\n\n")
-    for name, _, _, d in rows:
-        if d > LIMIT:
+    for name, _, _, d, checked in rows:
+        if checked and d > LIMIT:
             fail(f"{name}: the can is {d:.1%} slower than native (limit {LIMIT:.0%})")
         if d > 0.05:
             print(f"::warning::qwen3-0.6b {arch}: {name} {d:.1%} slower than native (goal 5%)")
