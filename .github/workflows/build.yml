@@ -40,8 +40,6 @@ concurrency:
 env:
   CANT_VERSION: ${{ inputs.cant_version || '0.0.37' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
-  # The key that signs SHA256SUMS of every cantainer release (cantainer docs/INSTALL.md).
-  CANTAINER_KEY: 93B111A25A4873A32AFAEF6DDEC03DB83F0D540B
 
 jobs:
   recipes:
@@ -51,7 +49,6 @@ jobs:
       # For can.yml, which doesn't see this workflow's env.
       cant_version: ${{ env.CANT_VERSION }}
       cantainer_ref: ${{ env.CANTAINER_REF }}
-      cantainer_key: ${{ env.CANTAINER_KEY }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,7 +82,6 @@ jobs:
       recipe: ${{ matrix.recipe }}
       cant_version: ${{ needs.recipes.outputs.cant_version }}
       cantainer_ref: ${{ needs.recipes.outputs.cantainer_ref }}
-      cantainer_key: ${{ needs.recipes.outputs.cantainer_key }}
 
   test:
     needs: [recipes, can]
@@ -101,7 +97,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Get cant
+      - name: Get cant (the release, checked by setup-cant: signature, hosts enforced)
+        if: env.CANTAINER_REF == ''
+        uses: cantainer/setup-cant@v0
+        with:
+          version: ${{ env.CANT_VERSION }}
+      - name: Get cant (built from CANTAINER_REF)
+        if: env.CANTAINER_REF != ''
         run: ci/get-cant.sh
       - name: Download the merged can
         uses: actions/download-artifact@v4
@@ -182,8 +184,13 @@ jobs:
           echo "existing tags: $(echo $existing)"
           echo "tags for $VERSION: $(echo $tags)"
           echo "tags=$(echo $tags)" >> "$GITHUB_OUTPUT"
-      - name: Get cant
-        if: github.event_name != 'pull_request'
+      - name: Get cant (the release, checked by setup-cant: signature, hosts enforced)
+        if: github.event_name != 'pull_request' && env.CANTAINER_REF == ''
+        uses: cantainer/setup-cant@v0
+        with:
+          version: ${{ env.CANT_VERSION }}
+      - name: Get cant (built from CANTAINER_REF)
+        if: github.event_name != 'pull_request' && env.CANTAINER_REF != ''
         run: ci/get-cant.sh
       - name: Get the merged can
         if: github.event_name != 'pull_request'
