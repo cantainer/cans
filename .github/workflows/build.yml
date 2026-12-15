@@ -60,6 +60,10 @@ jobs:
         # (ci/license-exceptions.toml). Copyleft ones also need their sources: `cant push`
         # refuses a can without them (the canx step of the test job pushes every can).
         run: python3 -I ci/licenses.py --self-test recipes/*/Canfile
+      - name: Scripts' self-tests
+        run: |
+          python3 -I ci/osv.py --self-test
+          python3 -I ci/bump-base.py --self-test
       - id: list
         run: |
           names=$(find recipes -mindepth 2 -maxdepth 2 -name Canfile -printf '%h\n' \
@@ -121,6 +125,15 @@ jobs:
           if [ -f "recipes/${{ matrix.recipe }}/test.py" ]; then
             python3 -I "recipes/${{ matrix.recipe }}/test.py" "recipes/${{ matrix.recipe }}/Canfile" "$can"
           fi
+          # Its SBOM as installed for this architecture, for the scan below.
+          mkdir -p "$RUNNER_TEMP/sbom"
+          for s in "$XDG_DATA_HOME"/cantainer/cans/*/sbom.json; do
+            cp "$s" "$RUNNER_TEMP/sbom/$(basename "$(dirname "$s")").json"
+          done
+      - name: Known vulnerabilities (OSV; report only, cantainer/cans#11)
+        # In the job summary. Never fails the build: gating comes later (cantainer Phase 7.6).
+        continue-on-error: true
+        run: python3 -I ci/osv.py "$RUNNER_TEMP"/sbom/*.json >> "$GITHUB_STEP_SUMMARY"
       - name: The same through canx, pulled from a registry
         # A throwaway local registry (plain HTTP on localhost), trusted for unsigned cans by a
         # policy entry. A registry can runs only once approved (cant 0.0.25): `cant approve`
