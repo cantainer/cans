@@ -67,6 +67,10 @@ version = "4.15.0"
 url = "https://files.pythonhosted.org/packages/88/c6/92fcd42f1ba33e1184263f25bfabf3d27c383410470f169e4b8163bf9c17/beautifulsoup4-4.15.0-py3-none-any.whl"
 sha256 = "d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9"
 
+[lock.pypi.amd64.beautifulsoup4.source]
+url = "https://files.pythonhosted.org/packages/43/65/318323f98dbee45d42dff61d8f047181bc6f2268a9068cfad035a46be5af/beautifulsoup4-4.15.0.tar.gz"
+sha256 = "288e3ca7d54b06f2ac191970bc275c1939cb46d450b255bf6718b04aa37ab4f7"
+
 [lock.pypi.amd64.certifi]
 version = "2026.11.20"
 url = "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
@@ -111,6 +115,10 @@ license = "MIT"
 version = "1.1"
 url = "https://files.pythonhosted.org/packages/6c/dd/a834df6482147d48e225a49515aabc28974ad5a4ca3215c18a882565b028/html5lib-1.1-py2.py3-none-any.whl"
 sha256 = "0d78f8fde1c230e99fe37986a60526d7049ed4bf8a9fadbad5f00e22e58e041d"
+
+[lock.pypi.amd64.html5lib.source]
+url = "https://files.pythonhosted.org/packages/ac/b6/b55c3f49042f1df3dcd422b7f224f939892ee94f22abcf503a9b7339eaf2/html5lib-1.1.tar.gz"
+sha256 = "b2e5b40261e20f354d198eae92afc10d750afb487ed5e50f9c4eaf07c184146f"
 
 [lock.pypi.amd64.httpcore]
 version = "1.0.9"
@@ -164,6 +172,10 @@ license = "BSD-3-Clause"
 version = "1.2.4"
 url = "https://files.pythonhosted.org/packages/df/37/9905803c2df99e10c69df1b0ecaad16a559d51cec20e2929006975d1bedc/markdownify-1.2.4-py3-none-any.whl"
 sha256 = "e0375484fdd2bb007e86779fe34c59673d0011b14f8299953aaf0bf092269220"
+
+[lock.pypi.amd64.markdownify.source]
+url = "https://files.pythonhosted.org/packages/98/29/5e46d8d7aa6c66c73809c0018a435b3271d01fa0f54f8215d634a6a92051/markdownify-1.2.4.tar.gz"
+sha256 = "3837f5eb4caa627473451f9ebb91e00d0f12120fc64d64246bea23934244bd01"
 
 [lock.pypi.amd64.mcp]
 version = "2.3.0"
@@ -262,9 +274,9 @@ sha256 = "dc826c879da19a5f4bac5bc326dbf02972eaae9fb63da33737ffa176112e073e"
 license = "MIT"
 
 [lock.pypi.amd64.sse-starlette]
-version = "3.7.2"
-url = "https://files.pythonhosted.org/packages/d7/b8/6d2b3cb3f73697b86ff2605d99448ba5edfab74f72cd462f2ab8dbe11741/sse_starlette-3.7.2-py3-none-any.whl"
-sha256 = "f5a4e7cce37f2ed317662dfd67c839b1f8091650ae95b69ca9fcb024e2df5557"
+version = "4.0.1"
+url = "https://files.pythonhosted.org/packages/35/a0/be6debe162562af0b4cfbe5eaf75b153bd506d10bb7027ee5f559718b5aa/sse_starlette-4.0.1-py3-none-any.whl"
+sha256 = "6541e721b83e15231fff916d9880249e60a857076ef4366e0006b379584074c5"
 license = "BSD-3-Clause"
 
 [lock.pypi.amd64.starlette]
@@ -292,21 +304,25 @@ sha256 = "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
 license = "PSF-2.0"
 
 [lock.pypi.amd64.urllib3]
-version = "2.8.0"
-url = "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl"
-sha256 = "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
+version = "2.8.1"
+url = "https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl"
+sha256 = "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"
 license = "MIT"
 
 [lock.pypi.amd64.uvicorn]
-version = "0.56.0"
-url = "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl"
-sha256 = "978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d"
+version = "0.57.0"
+url = "https://files.pythonhosted.org/packages/52/10/be7ba43079ce8f0d73c4b33a084dcec26e8d99b1ca898158ccbf033e70fd/uvicorn-0.57.0-py3-none-any.whl"
+sha256 = "b43db6f4fd31710c256e4f026f06c04a3a299e41941894a5ceba3b96c137e374"
 license = "BSD-3-Clause"
 
 [lock.pypi.amd64.webencodings]
 version = "0.6.1"
 url = "https://files.pythonhosted.org/packages/77/c6/040cbc72480d789a5f40d63fb484d3106554c4dfa2d2b70ad5022057750f/webencodings-0.6.1-py3-none-any.whl"
 sha256 = "7fab6269c8bf237c657876b52058ccb182e861518d1c695c1a9aaa8c1c105d5b"
+
+[lock.pypi.amd64.webencodings.source]
+url = "https://files.pythonhosted.org/packages/d5/a0/8fd707bcb776a7be556bad06a2ea5fb9bd519df78ef8e26f70ccf0f38bff/webencodings-0.6.1.tar.gz"
+sha256 = "565f9ad031c702dae404e27a099e3e09186a3ab1b9520f06d215502b651fd910"
 
 [lock.pypi.arm64.Protego]
 version = "0.7.0"
@@ -342,6 +358,10 @@ license = "MIT"
 version = "4.15.0"
 url = "https://files.pythonhosted.org/packages/88/c6/92fcd42f1ba33e1184263f25bfabf3d27c383410470f169e4b8163bf9c17/beautifulsoup4-4.15.0-py3-none-any.whl"
 sha256 = "d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9"
+
+[lock.pypi.arm64.beautifulsoup4.source]
+url = "https://files.pythonhosted.org/packages/43/65/318323f98dbee45d42dff61d8f047181bc6f2268a9068cfad035a46be5af/beautifulsoup4-4.15.0.tar.gz"
+sha256 = "288e3ca7d54b06f2ac191970bc275c1939cb46d450b255bf6718b04aa37ab4f7"
 
 [lock.pypi.arm64.certifi]
 version = "2026.11.20"
@@ -387,6 +407,10 @@ license = "MIT"
 version = "1.1"
 url = "https://files.pythonhosted.org/packages/6c/dd/a834df6482147d48e225a49515aabc28974ad5a4ca3215c18a882565b028/html5lib-1.1-py2.py3-none-any.whl"
 sha256 = "0d78f8fde1c230e99fe37986a60526d7049ed4bf8a9fadbad5f00e22e58e041d"
+
+[lock.pypi.arm64.html5lib.source]
+url = "https://files.pythonhosted.org/packages/ac/b6/b55c3f49042f1df3dcd422b7f224f939892ee94f22abcf503a9b7339eaf2/html5lib-1.1.tar.gz"
+sha256 = "b2e5b40261e20f354d198eae92afc10d750afb487ed5e50f9c4eaf07c184146f"
 
 [lock.pypi.arm64.httpcore]
 version = "1.0.9"
@@ -440,6 +464,10 @@ license = "BSD-3-Clause"
 version = "1.2.4"
 url = "https://files.pythonhosted.org/packages/df/37/9905803c2df99e10c69df1b0ecaad16a559d51cec20e2929006975d1bedc/markdownify-1.2.4-py3-none-any.whl"
 sha256 = "e0375484fdd2bb007e86779fe34c59673d0011b14f8299953aaf0bf092269220"
+
+[lock.pypi.arm64.markdownify.source]
+url = "https://files.pythonhosted.org/packages/98/29/5e46d8d7aa6c66c73809c0018a435b3271d01fa0f54f8215d634a6a92051/markdownify-1.2.4.tar.gz"
+sha256 = "3837f5eb4caa627473451f9ebb91e00d0f12120fc64d64246bea23934244bd01"
 
 [lock.pypi.arm64.mcp]
 version = "2.3.0"
@@ -538,9 +566,9 @@ sha256 = "dc826c879da19a5f4bac5bc326dbf02972eaae9fb63da33737ffa176112e073e"
 license = "MIT"
 
 [lock.pypi.arm64.sse-starlette]
-version = "3.7.2"
-url = "https://files.pythonhosted.org/packages/d7/b8/6d2b3cb3f73697b86ff2605d99448ba5edfab74f72cd462f2ab8dbe11741/sse_starlette-3.7.2-py3-none-any.whl"
-sha256 = "f5a4e7cce37f2ed317662dfd67c839b1f8091650ae95b69ca9fcb024e2df5557"
+version = "4.0.1"
+url = "https://files.pythonhosted.org/packages/35/a0/be6debe162562af0b4cfbe5eaf75b153bd506d10bb7027ee5f559718b5aa/sse_starlette-4.0.1-py3-none-any.whl"
+sha256 = "6541e721b83e15231fff916d9880249e60a857076ef4366e0006b379584074c5"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.starlette]
@@ -568,21 +596,25 @@ sha256 = "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
 license = "PSF-2.0"
 
 [lock.pypi.arm64.urllib3]
-version = "2.8.0"
-url = "https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl"
-sha256 = "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
+version = "2.8.1"
+url = "https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl"
+sha256 = "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"
 license = "MIT"
 
 [lock.pypi.arm64.uvicorn]
-version = "0.56.0"
-url = "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl"
-sha256 = "978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d"
+version = "0.57.0"
+url = "https://files.pythonhosted.org/packages/52/10/be7ba43079ce8f0d73c4b33a084dcec26e8d99b1ca898158ccbf033e70fd/uvicorn-0.57.0-py3-none-any.whl"
+sha256 = "b43db6f4fd31710c256e4f026f06c04a3a299e41941894a5ceba3b96c137e374"
 license = "BSD-3-Clause"
 
 [lock.pypi.arm64.webencodings]
 version = "0.6.1"
 url = "https://files.pythonhosted.org/packages/77/c6/040cbc72480d789a5f40d63fb484d3106554c4dfa2d2b70ad5022057750f/webencodings-0.6.1-py3-none-any.whl"
 sha256 = "7fab6269c8bf237c657876b52058ccb182e861518d1c695c1a9aaa8c1c105d5b"
+
+[lock.pypi.arm64.webencodings.source]
+url = "https://files.pythonhosted.org/packages/d5/a0/8fd707bcb776a7be556bad06a2ea5fb9bd519df78ef8e26f70ccf0f38bff/webencodings-0.6.1.tar.gz"
+sha256 = "565f9ad031c702dae404e27a099e3e09186a3ab1b9520f06d215502b651fd910"
 
 [lock.libs.amd64.gcc-14-base]
 version = "14.2.0-19"

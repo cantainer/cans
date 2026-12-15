@@ -166,6 +166,10 @@ license = "MIT"
 version = "v0.2.1"
 sum = "h1:pWBd4tuSGm3wtpoqRZZ2EAwOmcHK6XFf7bU9qcJXyFg="
 
+[lock.gomod.amd64."github.com/STARRY-S/zip".source]
+url = "https://proxy.golang.org/github.com/!s!t!a!r!r!y-!s/zip/@v/v0.2.1.zip"
+sha256 = "2125a923264b985a385e3545f96126717af1171da0169016b983922bbfd32964"
+
 [lock.gomod.amd64."github.com/andybalholm/brotli"]
 version = "v1.1.2-0.20250424173009-453214e765f3"
 sum = "h1:8PmGpDEZl9yDpcdEr6Odf23feCxK3LNUNMxjXg41pZQ="
@@ -513,6 +517,10 @@ license = "MIT"
 [lock.gomod.arm64."github.com/STARRY-S/zip"]
 version = "v0.2.1"
 sum = "h1:pWBd4tuSGm3wtpoqRZZ2EAwOmcHK6XFf7bU9qcJXyFg="
+
+[lock.gomod.arm64."github.com/STARRY-S/zip".source]
+url = "https://proxy.golang.org/github.com/!s!t!a!r!r!y-!s/zip/@v/v0.2.1.zip"
+sha256 = "2125a923264b985a385e3545f96126717af1171da0169016b983922bbfd32964"
 
 [lock.gomod.arm64."github.com/andybalholm/brotli"]
 version = "v1.1.2-0.20250424173009-453214e765f3"

@@ -44,6 +44,7 @@ or ahead of time with `cant approve REF`.
 | `mcp-remote` | [recipes/mcp-remote/Canfile](recipes/mcp-remote/Canfile): a stdio bridge to a hosted MCP server, on Node 24. The network and its own token cache (`~/.local/state/mcp-remote`), none of your files. |
 | `mcp-server-time` | [recipes/mcp-server-time/Canfile](recipes/mcp-server-time/Canfile): the MCP time server on CPython 3.12. No network, no files; time-zone data comes in the can. |
 | `gitleaks` | [recipes/gitleaks/Canfile](recipes/gitleaks/Canfile): gitleaks (Go, static, MIT): finds secrets (keys, tokens, passwords) in files and git history. No network; only the files named on its command line. A scanner for `cant scan` ([Scanners](#scanners)). |
+| `guarddog` | [recipes/guarddog/Canfile](recipes/guarddog/Canfile): Datadog's GuardDog (Apache-2.0) on CPython 3.12: finds malicious code in npm, PyPI and Go packages. No network (its typosquatting lists stay empty); only the directory named on its command line and its own cache. A scanner for `cant scan`. |
 
 ## Recipes
 
@@ -104,6 +105,7 @@ the can. [scanners/](scanners/) has definitions for the scanner cans above; copy
 | Definition | What it looks for |
 |---|---|
 | [gitleaks.toml](scanners/gitleaks.toml) | secrets shipped by mistake, in every file of the can |
+| [guarddog.toml](scanners/guarddog.toml) (with [guarddog-to-sarif.jq](scanners/guarddog-to-sarif.jq)) | malicious code in the can's npm packages; GuardDog writes JSON, which the built-in `jq` cant turns into SARIF |
 
 ```sh
 cant scan server-memory gitleaks
