@@ -22,6 +22,10 @@ on:
       snapshot:
         description: Debian snapshot to move to (YYYYMMDDTHHMMSSZ); empty for today
         default: ""
+      relock:
+        description: Relock recipes already at that snapshot too (after a cant that locks differently)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +34,7 @@ concurrency:
   group: bump-base
 
 env:
-  CANT_VERSION: 0.0.39
+  CANT_VERSION: 0.0.40
 
 jobs:
   bump:
@@ -55,8 +59,9 @@ jobs:
         name: Move to the new snapshot
         env:
           SNAPSHOT: ${{ inputs.snapshot }}
+          RELOCK: ${{ inputs.relock && '--relock' || '' }}
         run: |
-          python3 -I ci/bump-base.py ${SNAPSHOT:+--snapshot "$SNAPSHOT"} recipes/*/Canfile \
+          python3 -I ci/bump-base.py ${SNAPSHOT:+--snapshot "$SNAPSHOT"} $RELOCK recipes/*/Canfile \
             > "$RUNNER_TEMP/body.md"
           cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Advisories the move fixes

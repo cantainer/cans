@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Moves every recipe to a newer Debian snapshot, relocking only its Debian packages.
 
-    bump-base.py [--snapshot YYYYMMDDTHHMMSSZ] [--cant CANT] CANFILE...
+    bump-base.py [--snapshot YYYYMMDDTHHMMSSZ] [--relock] [--cant CANT] CANFILE...
     bump-base.py --self-test
 
 A can's system libraries (libc6, libstdc++6, …) and the `strip` that builds it come from the
@@ -15,6 +15,9 @@ Debian snapshot its `base` names, so they stay at that day's versions until the 
      those move with the recipe's own version, reviewed on their own;
   4. writes the Canfile only if a Debian package's version changed. A newer snapshot with the
      same versions would change only URLs, and every can's digest, for nothing.
+
+`--relock` relocks recipes already at that snapshot too: for a `cant` that locks differently
+(0.0.40 reads Debian's security archive as well).
 
 Prints a Markdown summary (for a pull request), and `changed=true|false` to $GITHUB_OUTPUT.
 """
@@ -154,7 +157,7 @@ def relock(cant, canfile, text):
             return f.read()
 
 
-def bump(canfile, snapshot, cant):
+def bump(canfile, snapshot, cant, again=False):
     """(new text or None when nothing changed, [changes])."""
     with open(canfile) as f:
         text = f.read()
@@ -162,7 +165,7 @@ def bump(canfile, snapshot, cant):
     m = re.match(r"^debian:([a-z]+)@(\d{8}T\d{6}Z)$", current)
     if not m:
         raise RuntimeError(f"{canfile}: no Debian base in its lock ({current!r})")
-    if m.group(2) >= snapshot:
+    if m.group(2) > snapshot or (m.group(2) == snapshot and not again):
         return None, []
     edited = set_build_base(text, f"debian:{m.group(1)}@{snapshot}")
     result = splice(edited, relock(cant, canfile, edited))
@@ -227,21 +230,25 @@ def main():
         return
     snapshot = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT000000Z")
     cant = "cant"
+    again = False
     while args and args[0].startswith("--"):
         if args[0] == "--snapshot" and len(args) > 1:
             snapshot, args = args[1], args[2:]
+        elif args[0] == "--relock":
+            again, args = True, args[1:]
         elif args[0] == "--cant" and len(args) > 1:
             cant, args = args[1], args[2:]
         else:
             sys.exit(f"bump-base.py: unknown option {args[0]}")
     if not args or not re.match(r"^\d{8}T\d{6}Z$", snapshot):
-        sys.exit("usage: bump-base.py [--snapshot YYYYMMDDTHHMMSSZ] [--cant CANT] CANFILE... | --self-test")
+        sys.exit("usage: bump-base.py [--snapshot YYYYMMDDTHHMMSSZ] [--relock] [--cant CANT] "
+                 "CANFILE... | --self-test")
     if not snapshot_exists("trixie", snapshot):
         sys.exit(f"bump-base.py: snapshot.debian.org has no trixie at {snapshot}")
     by_recipe = {}
     for canfile in args:
         recipe = os.path.basename(os.path.dirname(os.path.abspath(canfile)))
-        new, moved = bump(canfile, snapshot, cant)
+        new, moved = bump(canfile, snapshot, cant, again)
         print(f"{recipe}: {len(moved)} Debian packages changed", file=sys.stderr)
         by_recipe[recipe] = moved
         if new is not None:
