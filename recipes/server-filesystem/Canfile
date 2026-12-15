@@ -14,6 +14,7 @@ license = "https://raw.githubusercontent.com/modelcontextprotocol/servers/b502fd
 # write (`cant run server-filesystem.can ~/notes ~/project`); a `--read-only-dir DIR` is granted
 # read-only by the kernel. (`--read-only` alone is enforced by the server, not the kernel: the
 # directories are still granted read-write.)
+base = "debian:trixie@20261215T000000Z"
 [args]
 operands = "rw"
 
@@ -33,7 +34,7 @@ version = "2.4.1"
 runtime = "node@24.22.3"
 source = "npm @modelcontextprotocol/server-filesystem@2.4.1"
 license = "https://raw.githubusercontent.com/modelcontextprotocol/servers/b502fd9fc711de7285977396db3b8a732d1c9f64/LICENSE"
-base = "debian:trixie@20261101T000000Z"
+base = "debian:trixie@20261215T000000Z"
 
 [lock.runtime.amd64]
 url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz"
@@ -162,144 +163,144 @@ license = "MIT"
 
 [lock.libs.amd64.gcc-14-base]
 version = "14.2.0-19"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_amd64.deb"
 sha256 = "5b6825de4263824b78c4c51f6476414f3b4e89c2ab63e81dc8b9b5501e867cf6"
 source = "gcc-14_14.2.0-19"
 
 [lock.libs.amd64.libc6]
-version = "2.41-12+deb13u4"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_amd64.deb"
-sha256 = "967aa62605721081c3eb2a17650611a792aa802d76a6511d1840242623d204c9"
-source = "glibc_2.41-12+deb13u4"
+version = "2.41-12+deb13u5"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb"
+sha256 = "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf"
+source = "glibc_2.41-12+deb13u5"
 
 [lock.libs.amd64.libgcc-s1]
 version = "14.2.0-19"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_amd64.deb"
 sha256 = "3c71917b490d1a17aed43196a2787a256ecf060526cdb20216a74bedc061b150"
 source = "gcc-14_14.2.0-19"
 
 [lock.libs.amd64."libstdc++6"]
 version = "14.2.0-19"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_amd64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_amd64.deb"
 sha256 = "ab1fa05837aa7a92aae748fd07a18a35f7d18bb4a71c4724fe2bbf0e32089de0"
 source = "gcc-14_14.2.0-19"
 
 [lock.libs.arm64.gcc-14-base]
 version = "14.2.0-19"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_arm64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/gcc-14-base_14.2.0-19_arm64.deb"
 sha256 = "34ee90679b018c0e64234747a4c4c0ae6b7f63541115037465a8627c2dfbc594"
 source = "gcc-14_14.2.0-19"
 
 [lock.libs.arm64.libc6]
-version = "2.41-12+deb13u4"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_arm64.deb"
-sha256 = "8784eda966b189c777a384dac5ce009e8fc9b52d006926c5a013e7fa8aa688cc"
-source = "glibc_2.41-12+deb13u4"
+version = "2.41-12+deb13u5"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_arm64.deb"
+sha256 = "0966fc3da1a26cc57647c68b5736f791b6e7eb498173a7993f63b6c89b4ed4f5"
+source = "glibc_2.41-12+deb13u5"
 
 [lock.libs.arm64.libgcc-s1]
 version = "14.2.0-19"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_arm64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/libgcc-s1_14.2.0-19_arm64.deb"
 sha256 = "1108bc87879833d6d9a145f22a4a15cddb34e065b4b5f4b97bee586adbac2851"
 source = "gcc-14_14.2.0-19"
 
 [lock.libs.arm64."libstdc++6"]
 version = "14.2.0-19"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_arm64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/libstdc++6_14.2.0-19_arm64.deb"
 sha256 = "6669b0c52a2e7c6af9adfdabce3ff6e286065cdfbc7b85280862b5f799daebee"
 source = "gcc-14_14.2.0-19"
 
 [lock.tools.amd64.binutils-x86-64-linux-gnu]
 version = "2.44-3"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/binutils-x86-64-linux-gnu_2.44-3_amd64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/b/binutils/binutils-x86-64-linux-gnu_2.44-3_amd64.deb"
 sha256 = "e6741ce95ff0f7a131c8d9faa3528ccbbc453078bbc62a97da81340ed7462c53"
 source = "binutils_2.44-3"
 
 [lock.tools.amd64.libbinutils]
 version = "2.44-3"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libbinutils_2.44-3_amd64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/b/binutils/libbinutils_2.44-3_amd64.deb"
 sha256 = "4f4664c8a8f0ad0c8631c39fab02e3d8d86ccc6f4436a1d59f059dbcb0492679"
 source = "binutils_2.44-3"
 
 [lock.tools.amd64.libc6]
-version = "2.41-12+deb13u4"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_amd64.deb"
-sha256 = "967aa62605721081c3eb2a17650611a792aa802d76a6511d1840242623d204c9"
-source = "glibc_2.41-12+deb13u4"
+version = "2.41-12+deb13u5"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_amd64.deb"
+sha256 = "b59b0625cd1a791375d40dab23a4d5d3d0641e3d0a773501becdc3725b7f99cf"
+source = "glibc_2.41-12+deb13u5"
 
 [lock.tools.amd64.libsframe1]
 version = "2.44-3"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libsframe1_2.44-3_amd64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/b/binutils/libsframe1_2.44-3_amd64.deb"
 sha256 = "38f625dfdc582717029ac3a3e97c51d994ec2e7a0e9b230c6b44e40d1276311f"
 source = "binutils_2.44-3"
 
 [lock.tools.amd64.libzstd1]
 version = "1.5.7+dfsg-1"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_amd64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_amd64.deb"
 sha256 = "2f6a2aeacfc925eba8b00ac9139bc4bfccf8cacb09eb93de067074b26948eef9"
 source = "libzstd_1.5.7+dfsg-1"
 
 [lock.tools.amd64.zlib1g]
-version = "1:1.3.dfsg+really1.3.1-1+b1"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+b1_amd64.deb"
-sha256 = "015be740d6236ad114582dea500c1d907f29e16d6db00566ca32fb68d71ac90d"
-source = "zlib_1:1.3.dfsg+really1.3.1-1"
+version = "1:1.3.dfsg+really1.3.1-1+deb13u1"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb"
+sha256 = "8c27c342230503b73dfde629642c3b352e87b554e06d60cf58772f236a305ceb"
+source = "zlib_1:1.3.dfsg+really1.3.1-1+deb13u1"
 
 [lock.tools.arm64.binutils-aarch64-linux-gnu]
 version = "2.44-3"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/binutils-aarch64-linux-gnu_2.44-3_arm64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/b/binutils/binutils-aarch64-linux-gnu_2.44-3_arm64.deb"
 sha256 = "79cbf1459118bce3535133ffbf1fd2adbd57af65271f95c829af5cfa7f474168"
 source = "binutils_2.44-3"
 
 [lock.tools.arm64.libbinutils]
 version = "2.44-3"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libbinutils_2.44-3_arm64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/b/binutils/libbinutils_2.44-3_arm64.deb"
 sha256 = "c51c0cc0272202d00fc3e6da8b96bfed2a428c239b689363abddd3bac6bd7a02"
 source = "binutils_2.44-3"
 
 [lock.tools.arm64.libc6]
-version = "2.41-12+deb13u4"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u4_arm64.deb"
-sha256 = "8784eda966b189c777a384dac5ce009e8fc9b52d006926c5a013e7fa8aa688cc"
-source = "glibc_2.41-12+deb13u4"
+version = "2.41-12+deb13u5"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/glibc/libc6_2.41-12+deb13u5_arm64.deb"
+sha256 = "0966fc3da1a26cc57647c68b5736f791b6e7eb498173a7993f63b6c89b4ed4f5"
+source = "glibc_2.41-12+deb13u5"
 
 [lock.tools.arm64.libsframe1]
 version = "2.44-3"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/b/binutils/libsframe1_2.44-3_arm64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/b/binutils/libsframe1_2.44-3_arm64.deb"
 sha256 = "d4a90764fa79858347aaa3197bc4489404f005d9cdbea9b2ec75a607ea5ff518"
 source = "binutils_2.44-3"
 
 [lock.tools.arm64.libzstd1]
 version = "1.5.7+dfsg-1"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_arm64.deb"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_arm64.deb"
 sha256 = "924540bd59fdbfa77a0604360efdaca54411a43daf11c7e002a3c64791b67448"
 source = "libzstd_1.5.7+dfsg-1"
 
 [lock.tools.arm64.zlib1g]
-version = "1:1.3.dfsg+really1.3.1-1+b1"
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+b1_arm64.deb"
-sha256 = "209aa5cf671e97b9eb0410844fa6df4cae2e75b0c72e7802ab6c8ece13e6ddef"
-source = "zlib_1:1.3.dfsg+really1.3.1-1"
+version = "1:1.3.dfsg+really1.3.1-1+deb13u1"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_arm64.deb"
+sha256 = "0e41b3d7ad8ad7fcd36dd4d61ca91a70018478fc4af652e044f4be770784ddff"
+source = "zlib_1:1.3.dfsg+really1.3.1-1+deb13u1"
 
 [[lock.sources."gcc-14_14.2.0-19".files]]
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.dsc"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.dsc"
 sha256 = "7db1e202cce66617e9134a662c877a3a773de5b612fd52179815877e0ecfb847"
 
 [[lock.sources."gcc-14_14.2.0-19".files]]
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0.orig.tar.gz"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0.orig.tar.gz"
 sha256 = "e162a5ef3f0077ecae598c6556908d2ab80841532df3398072a96a6df6e6aa29"
 
 [[lock.sources."gcc-14_14.2.0-19".files]]
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.debian.tar.xz"
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/gcc-14/gcc-14_14.2.0-19.debian.tar.xz"
 sha256 = "31cbab4bafa48aa1c540497bd8098cbcf98e673778f927651ed944709f687781"
 
-[[lock.sources."glibc_2.41-12+deb13u4".files]]
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u4.dsc"
-sha256 = "0915324aa646bb99abfaa9aa6ecb734b30babd28454a3e51f3152912370fbd3e"
+[[lock.sources."glibc_2.41-12+deb13u5".files]]
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u5.dsc"
+sha256 = "eba607a62d96947f8b7dbef8606d2e0c87f115393105bcf0f5bc1cee882a1e63"
 
-[[lock.sources."glibc_2.41-12+deb13u4".files]]
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41.orig.tar.xz"
+[[lock.sources."glibc_2.41-12+deb13u5".files]]
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/glibc/glibc_2.41.orig.tar.xz"
 sha256 = "f24aa441021121a79266f0d75242706cab8843a47901fefe74527491807f1998"
 
-[[lock.sources."glibc_2.41-12+deb13u4".files]]
-url = "https://snapshot.debian.org/archive/debian/20261101T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u4.debian.tar.xz"
-sha256 = "dda4153511bfd543502d18e5bc9323110996fe9c531f14ae3fad6eb17f027c7d"
+[[lock.sources."glibc_2.41-12+deb13u5".files]]
+url = "https://snapshot.debian.org/archive/debian/20261215T000000Z/pool/main/g/glibc/glibc_2.41-12+deb13u5.debian.tar.xz"
+sha256 = "9f2cc9eaafec40954c7120e593376d6c964f531d596005529409dbaffdba16a6"
