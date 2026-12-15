@@ -76,6 +76,22 @@ can digest every time.
 A `binary` recipe also names the program's license and source: `spdx = "MPL-2.0"` and
 `source_url = "https://github.com/OWNER/REPO/archive/refs/tags/v{version}.tar.gz"`.
 
+## Updates and known vulnerabilities
+
+A can's system libraries (`libc6`, `libstdc++6`, …) come from the Debian snapshot its recipe's
+`base` names, and stay at that day's versions until it moves. Every Tuesday
+[bump-base](.github/workflows/bump-base.yml) moves the recipes to that day's snapshot
+([ci/bump-base.py](ci/bump-base.py): only the Debian part of each lock changes, and only where a
+package has a newer version) and opens a pull request listing the versions and the known
+advisories the move fixes. Once CI is green and it's merged, the changed cans are republished.
+Debian's security fixes reach the cans when they reach trixie's main archive, at point releases.
+
+Every build also checks each can's packages against [OSV](https://osv.dev)
+([ci/osv.py](ci/osv.py)): Debian packages by source package, npm, PyPI and Go packages by
+name and version. The findings are in each test job's summary. This is a report for now; it
+doesn't fail the build. Advisories in npm, PyPI or Go packages are fixed by a newer version of
+the recipe's program.
+
 ## Contributing and tracking
 
 Work on these recipes and their CI is managed with Cantainer's, in the GitHub project

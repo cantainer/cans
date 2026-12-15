@@ -1,0 +1,104 @@
+name: bump-base
+
+# Keeps the cans' Debian packages current (cantainer/cans#17). A can's system libraries
+# (libc6, libstdc++6, …) and the `strip` that builds it come from the Debian snapshot its
+# `base` names; nothing else moves them. Every week this moves the recipes to today's snapshot
+# with ci/bump-base.py, which relocks only the Debian part of each lock and leaves a recipe
+# alone when none of its Debian packages has a newer version. When something moved, it opens a
+# pull request with the versions and the known advisories (OSV, ci/osv.py) the move fixes.
+# build.yml builds and tests that pull request like any other; merging it republishes the
+# changed cans. Nothing is merged automatically.
+#
+# The pull request is opened as the cantainer-bot GitHub App (secrets CANS_BOT_APP_ID and
+# CANS_BOT_PRIVATE_KEY): GitHub starts no workflows for pull requests opened with the workflow's
+# own token, so build.yml wouldn't run. Without the App, the run stops after the summary, with
+# the changed Canfiles as an artifact.
+
+on:
+  schedule:
+    - cron: "41 6 * * 2" # Tuesdays, 06:41 UTC (after Monday's sources check)
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: Debian snapshot to move to (YYYYMMDDTHHMMSSZ); empty for today
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bump-base
+
+env:
+  CANT_VERSION: 0.0.39
+
+jobs:
+  bump:
+    runs-on: ubuntu-24.04
+    env:
+      HAVE_APP: ${{ secrets.CANS_BOT_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
+        uses: cantainer/setup-cant@v0
+        with:
+          version: ${{ env.CANT_VERSION }}
+      - name: Self-tests
+        run: |
+          python3 -I ci/bump-base.py --self-test
+          python3 -I ci/osv.py --self-test
+      - name: Known advisories now (the locks' Debian source packages)
+        run: python3 -I ci/osv.py --json "$RUNNER_TEMP/before.json" --locks recipes/*/Canfile > /dev/null
+      - id: bump
+        name: Move to the new snapshot
+        env:
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: |
+          python3 -I ci/bump-base.py ${SNAPSHOT:+--snapshot "$SNAPSHOT"} recipes/*/Canfile \
+            > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Advisories the move fixes
+        if: steps.bump.outputs.changed == 'true'
+        run: |
+          python3 -I ci/osv.py --json "$RUNNER_TEMP/after.json" --locks recipes/*/Canfile > /dev/null
+          { echo; python3 -I ci/osv.py --fixed "$RUNNER_TEMP/before.json" "$RUNNER_TEMP/after.json"; } \
+            | tee -a "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nMade by the bump-base workflow (ci/bump-base.py). Check that CI is green, then merge.\n' \
+            >> "$RUNNER_TEMP/body.md"
+      - name: The changed Canfiles
+        if: steps.bump.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bumped-canfiles
+          path: recipes/*/Canfile
+      - id: token
+        name: Token of the cantainer-bot App
+        if: steps.bump.outputs.changed == 'true' && env.HAVE_APP == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.CANS_BOT_APP_ID }}
+          private-key: ${{ secrets.CANS_BOT_PRIVATE_KEY }}
+      - name: Open the pull request
+        if: steps.token.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          SNAPSHOT: ${{ steps.bump.outputs.snapshot }}
+        run: |
+          branch="bump/debian-$SNAPSHOT"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "$branch exists already: nothing to do" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "cantainer-bot[bot]"
+          git config user.email "cantainer-bot[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git commit -qam "Debian packages from snapshot $SNAPSHOT"
+          git push "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Debian packages from snapshot $SNAPSHOT" --body-file "$RUNNER_TEMP/body.md"
+      - name: No App to open the pull request
+        if: steps.bump.outputs.changed == 'true' && steps.token.outputs.token == ''
+        run: |
+          echo "::warning title=bump-base::the cantainer-bot App isn't set up (CANS_BOT_APP_ID, CANS_BOT_PRIVATE_KEY): no pull request opened; the changed Canfiles are in the bumped-canfiles artifact"
