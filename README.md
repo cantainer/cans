@@ -43,6 +43,7 @@ or ahead of time with `cant approve REF`.
 | `terraform-mcp-server` | [recipes/terraform-mcp-server/Canfile](recipes/terraform-mcp-server/Canfile): HashiCorp's Terraform MCP server (Go, static). The network and `TFE_TOKEN`, no files. |
 | `mcp-remote` | [recipes/mcp-remote/Canfile](recipes/mcp-remote/Canfile): a stdio bridge to a hosted MCP server, on Node 24. The network and its own token cache (`~/.local/state/mcp-remote`), none of your files. |
 | `mcp-server-time` | [recipes/mcp-server-time/Canfile](recipes/mcp-server-time/Canfile): the MCP time server on CPython 3.12. No network, no files; time-zone data comes in the can. |
+| `gitleaks` | [recipes/gitleaks/Canfile](recipes/gitleaks/Canfile): gitleaks (Go, static, MIT): finds secrets (keys, tokens, passwords) in files and git history. No network; only the files named on its command line. A scanner for `cant scan` ([Scanners](#scanners)). |
 
 ## Recipes
 
@@ -84,13 +85,29 @@ A can's system libraries (`libc6`, `libstdc++6`, …) come from the Debian snaps
 ([ci/bump-base.py](ci/bump-base.py): only the Debian part of each lock changes, and only where a
 package has a newer version) and opens a pull request listing the versions and the known
 advisories the move fixes. Once CI is green and it's merged, the changed cans are republished.
-Debian's security fixes reach the cans when they reach trixie's main archive, at point releases.
+Since `cant` 0.0.40 the lock also reads Debian's security archive (`trixie-security`), so
+security fixes arrive with the next bump, not at the next point release.
 
 Every build also checks each can's packages against [OSV](https://osv.dev)
 ([ci/osv.py](ci/osv.py)): Debian packages by source package, npm, PyPI and Go packages by
 name and version. The findings are in each test job's summary. This is a report for now; it
 doesn't fail the build. Advisories in npm, PyPI or Go packages are fixed by a newer version of
 the recipe's program.
+
+## Scanners
+
+[`cant scan`](https://cantainer.github.io/cantainer/latest/guides/scan-a-can/) (`cant` 0.0.41)
+runs a scanner on a can's exact files, sandboxed like any cant, and keeps its SARIF report with
+the can. [scanners/](scanners/) has definitions for the scanner cans above; copy them into
+`~/.config/cantainer/scanners/`:
+
+| Definition | What it looks for |
+|---|---|
+| [gitleaks.toml](scanners/gitleaks.toml) | secrets shipped by mistake, in every file of the can |
+
+```sh
+cant scan server-memory gitleaks
+```
 
 ## Contributing and tracking
 
