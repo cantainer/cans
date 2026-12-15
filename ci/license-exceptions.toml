@@ -100,3 +100,59 @@ package = "gomod github.com/STARRY-S/zip"
 license = ""
 reason = "A fork of Go's archive/zip; its LICENSE is BSD-3-Clause (GitHub's license detection and the file itself, as Go's)."
 reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "bundled sqlite"
+license = ""
+reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "pypi pygit2"
+license = ""
+reason = "GPL-2.0-only with a linking exception (its COPYING; its metadata says \"GPLv2 with linking exception\" in words). Copyleft: its sdist is pinned as its source (cant 0.0.41 pins one for every unknown license), and the SBOM marks it copyleft from that COPYING."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "pypi python-dateutil"
+license = ""
+reason = "Apache-2.0 for changes since 2017 and BSD-3-Clause for the earlier code (its LICENSE; metadata \"Dual License\"). Its sdist is pinned all the same."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "pypi s3transfer"
+license = ""
+reason = "Apache-2.0 (its LICENSE.txt; metadata \"Apache License 2.0\" in words)."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "pypi semantic-version"
+license = "BSD"
+reason = "BSD-2-Clause (its LICENSE in rbarrois/python-semanticversion); the metadata says only \"BSD\"."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "pypi tarsafe"
+license = ""
+reason = "MIT (its LICENSE in beatsbears/tarsafe; metadata \"MIT License\" in words)."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "pypi wcwidth"
+license = ""
+reason = "MIT (its LICENSE in jquast/wcwidth)."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "guarddog"
+package = "pypi yara-python"
+license = ""
+reason = "Apache-2.0 (its LICENSE in VirusTotal/yara-python; metadata \"Apache 2.0\" in words)."
+reviewed = "2026-12-15"
