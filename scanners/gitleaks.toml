@@ -1,0 +1,8 @@
+# gitleaks (MIT) on a can's files, for `cant scan CAN gitleaks`: secrets (keys, tokens,
+# passwords) shipped by mistake. Copy this file into ~/.config/cantainer/scanners/.
+#
+# gitleaks runs as the can ghcr.io/cantainer/gitleaks: no network, the can's files read-only,
+# its report written to {out}. `--exit-code 0`: findings are in the report, not the status.
+run = "ghcr.io/cantainer/gitleaks"
+args = ["dir", "{root}", "--report-format", "sarif", "--report-path", "{out}",
+        "--exit-code", "0", "--no-banner", "--log-level", "warn"]

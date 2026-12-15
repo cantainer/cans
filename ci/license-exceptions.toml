@@ -86,3 +86,17 @@ package = "npm @modelcontextprotocol/server-sequential-thinking"
 license = "SEE LICENSE IN LICENSE"
 reason = "The modelcontextprotocol/servers LICENSE: Apache-2.0, with contributions not yet relicensed still under MIT (and documentation under CC-BY-4.0). Both are permissive."
 reviewed = "2026-12-13"
+
+[[exception]]
+recipe = "gitleaks"
+package = "gomod github.com/zricethezav/gitleaks/v8"
+license = ""
+reason = "The program's own module: deps.dev has no license for it; the repository's LICENSE is MIT, as build.spdx says."
+reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "gitleaks"
+package = "gomod github.com/STARRY-S/zip"
+license = ""
+reason = "A fork of Go's archive/zip; its LICENSE is BSD-3-Clause (GitHub's license detection and the file itself, as Go's)."
+reviewed = "2026-12-15"
