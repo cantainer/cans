@@ -71,7 +71,9 @@ can digest every time.
 1. Write the top part: `name`, `version` (upstream's), `description`, `[build]` (a `runtime`
    preset, `node@VERSION` or `binary`, and a source, `npm` or `url`), the label
    (`[capabilities]`, `[args]`, `[env]`: as little as the program needs), and a `[test]`.
-2. `cant build --lock`, then `cant build` and `cant run` it to check it works.
+2. `cant build --lock`, then `cant build` and `cant run` it to check it works. `cant lint` runs
+   it the same way and then lists what the sandbox refused and what the label grants that the
+   run never used; CI runs each `[test]` under it too and puts that in the test job's summary.
 3. Commit the Canfile with its lock. A reviewer reads the label at the top; a lock change below
    the marker means only the pinned inputs changed.
 
