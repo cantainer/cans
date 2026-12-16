@@ -31,7 +31,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.42
+        default: 0.0.43
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -44,7 +44,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.42' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.43' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:
@@ -130,6 +130,17 @@ jobs:
           # engine's native build), with the same arguments.
           if [ -f "recipes/${{ matrix.recipe }}/test.py" ]; then
             python3 -I "recipes/${{ matrix.recipe }}/test.py" "recipes/${{ matrix.recipe }}/Canfile" "$can"
+          fi
+          # The same test under `cant lint`: what the sandbox refused and what the label grants
+          # unused, into the job summary. Report-only (gating is PLAN-MCP-CANS.md 7.6).
+          if CAN_TEST_RUNNER=lint python3 -I ci/can-test.py "recipes/${{ matrix.recipe }}/Canfile" "$can" \
+              && sarif=$(ls -t "$XDG_DATA_HOME"/cantainer/cans/*/reports/*-lint.sarif | head -n 1); then
+            {
+              echo "### Label lint: ${{ matrix.recipe }} (${{ matrix.arch }})"
+              jq -r '.runs[0].results[] | "- `\(.ruleId)` \(.message.text)"' "$sarif"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::cant lint couldn't run ${{ matrix.recipe }}'s test"
           fi
           # Its SBOM as installed for this architecture, for the scan below.
           mkdir -p "$RUNNER_TEMP/sbom"
