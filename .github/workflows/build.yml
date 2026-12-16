@@ -342,11 +342,33 @@ jobs:
           done
           [ ${#scanners[@]} -gt 0 ] || exit 0
           printf '%s' "$REGISTRY_TOKEN" | cosign login ghcr.io -u "$REGISTRY_USER" --password-stdin
-          cant scan --predicate "$ref" | jq -c '.[]' | while read -r predicate; do
-            printf '%s' "$predicate" > report.json
-            cosign attest --yes --type https://cantainer.github.io/cantainer/spec/report/v1 \
-              --predicate report.json "$ref"
+          cant scan --predicate "$ref" > predicates.json
+          # The other platform's job attests the same index at the same time, and GHCR's
+          # referrers tag is rewritten whole: one push can drop the other's. So look the way
+          # anyone would, in an empty store, and attest again what went missing.
+          for attempt in 1 2 3; do
+            for definition in "${scanners[@]}"; do
+              jq -c --arg s "$definition" '.[] | select(.record.definition.name == $s)' predicates.json \
+                | while read -r predicate; do
+                printf '%s' "$predicate" > report.json
+                cosign attest --yes --type https://cantainer.github.io/cantainer/spec/report/v1 \
+                  --predicate report.json "$ref"
+              done
+            done
+            missing=()
+            check=$(mktemp -d)
+            XDG_DATA_HOME=$check cant pull --quiet "$ref" > /dev/null
+            for definition in "${scanners[@]}"; do
+              found=$(XDG_DATA_HOME=$check cant scan --list --json "$ref" | jq --arg s "$definition" --arg id "$IDENTITY" \
+                '[.[] | select(.definition.name == $s and .from.signer == $id)] | length')
+              [ "$found" != 0 ] || missing+=("$definition")
+            done
+            [ ${#missing[@]} -gt 0 ] || exit 0
+            echo "attempt $attempt: no attested report yet for ${missing[*]}"
+            scanners=("${missing[@]}")
+            sleep $((attempt * 10))
           done
+          exit 1
       - name: Pull it as anyone would and see the reports
         env:
           NAME: ${{ matrix.recipe }}
