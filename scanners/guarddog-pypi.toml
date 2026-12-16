@@ -1,0 +1,12 @@
+# GuardDog (Datadog, Apache-2.0) on a can's PyPI packages, for `cant scan CAN guarddog-pypi`.
+# Copy this file and guarddog-to-sarif.jq into ~/.config/cantainer/scanners/.
+#
+# GuardDog runs as the can ghcr.io/cantainer/guarddog: no network, the can's files read-only.
+# Its JSON goes through jq (a built-in cant) to become SARIF. scanners/guarddog.toml is the
+# same for npm packages.
+run = "ghcr.io/cantainer/guarddog"
+args = ["pypi", "scan", "{root}", "--output-format", "json"]
+
+[convert]
+run = "jq"
+args = ["-f", "{here}/guarddog-to-sarif.jq"]

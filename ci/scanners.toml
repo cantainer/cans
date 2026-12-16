@@ -1,0 +1,26 @@
+# Which scanners the cans CI runs on each can (`cant scan CAN NAME`, definitions in scanners/),
+# and when a finding stops a pull request (ci/gate.py).
+#
+# Every can gets `default`; a can whose recipe uses a runtime preset also gets that preset's
+# list; a recipe may add more under [recipes].
+default = ["gitleaks", "osv"]
+
+[runtime]
+node = ["guarddog"]
+python = ["guarddog-pypi"]
+
+[recipes]
+
+# What blocks, per scanner (default "high"):
+#   "any"     every result: a secret in a can is never fine;
+#   "warning" results at SARIF level warning or error;
+#   "high"    SARIF level error, or a security-severity of 7.0 or more (high, critical).
+# A blocking finding passes only if the recipe's accepted.toml names it, with a reason.
+#
+# GuardDog stays at "high": its threat-* rules are heuristics that fire on ordinary code
+# (CPython's turtle.py as "steganography", os.hostname() as "system info collection"), so
+# they're read in the summary and the signed report; only a rule that couldn't run (an error)
+# blocks. OSV's Debian advisories mostly carry no severity: they're listed, not blocking.
+[gate]
+gitleaks = "any"
+osv = "high"

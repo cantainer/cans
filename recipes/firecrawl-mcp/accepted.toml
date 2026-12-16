@@ -1,0 +1,9 @@
+# Findings the gate (ci/gate.py) lets through for this can, each with its reason. Each entry is
+# scoped to the package version: when an update fixes it, the gate reports it as stale.
+
+[[accepted]]
+scanner = "osv"
+match = "zod 3.25.76"
+reason = """Memory exhaustion while validating oversized input. The input is the local MCP client's,
+over stdio, and the worst case is this server running out of memory. zod 3 has no fixed release
+(the fix is 4.6.6); remove when firecrawl-mcp's dependencies move to it."""

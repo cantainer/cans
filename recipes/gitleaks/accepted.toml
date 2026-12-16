@@ -1,0 +1,18 @@
+# Findings the gate (ci/gate.py) lets through for this can, each with its reason. Each entry is
+# scoped to the module version: when an update fixes it, the gate reports it as stale.
+
+[[accepted]]
+scanner = "osv"
+match = "golang.org/x/crypto v0.35.0"
+reason = """gitleaks 8.30.1, the newest release, is built with x/crypto v0.35.0. These advisories are
+in its SSH packages (agent forwarding, key constraints, server handshakes). gitleaks runs here
+only as a scanner, confined: the can's files read-only, no network, writing only its report.
+Remove when a gitleaks release updates the module."""
+
+[[accepted]]
+scanner = "osv"
+match = "github.com/klauspost/compress v1.17.11"
+reason = """Crafted s2/zstd data can make the decoder panic or overflow. gitleaks may decompress
+archives inside a scanned can, so a hostile can could crash the scan: the scan then fails, which
+the gate and `cant scan` treat as a failure, never as clean, and the scanner is confined (no
+network, read-only files). Remove when a gitleaks release updates the module."""
