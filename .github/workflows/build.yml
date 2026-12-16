@@ -14,6 +14,12 @@ name: build
 # policy"). The packages are public (since 2026-12-13, once their licenses and sources were in
 # their SBOMs, cantainer design/CANS.md §8): after pushing, each can is pulled and run without
 # a token, as anyone would.
+#
+# Then each can is scanned on both architectures (`cant scan`, scanners/), and each report is
+# attested by digest with cosign, keyless, by this workflow (`cosign attest --type
+# https://cantainer.github.io/cantainer/spec/report/v1`): `cant pull` keeps the reports signed
+# by the can's own signer (cantainer spec/can-format.md §7.1), so anyone who pulls a can sees
+# them in `cant inspect`.
 
 on:
   pull_request:
@@ -25,7 +31,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.41
+        default: 0.0.42
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -38,7 +44,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.41' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.42' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:
@@ -249,6 +255,18 @@ jobs:
           else
             cosign sign --yes "$signed"
           fi
+      # The reports job scans exactly this digest, on both architectures.
+      - name: Digest, for the reports job
+        if: github.event_name != 'pull_request'
+        env:
+          NAME: ${{ matrix.recipe }}
+        run: mkdir digest && echo "$DIGEST" > "digest/$NAME"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: digest-${{ matrix.recipe }}
+          path: digest/
+          if-no-files-found: error
       - name: Pull and run it as anyone would (no token; checks the signature)
         if: github.event_name != 'pull_request'
         env:
@@ -261,3 +279,81 @@ jobs:
           grep -q "^signature: signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main " pulled.txt
           cant approve "$ref"
           CAN_TEST_RUNNER=canx python3 -I ci/can-test.py "recipes/$NAME/Canfile" "$ref"
+
+  # Scan each pushed can, on each architecture (a report is about one platform's files), and
+  # attest the reports. A report this workflow attested already for this platform and scanner
+  # isn't attested again (a re-run).
+  reports:
+    if: github.event_name != 'pull_request'
+    needs: [recipes, push]
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write # keyless attestations: GitHub's OIDC token names this workflow
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
+        if: env.CANTAINER_REF == ''
+        uses: cantainer/setup-cant@v0
+        with:
+          version: ${{ env.CANT_VERSION }}
+      - name: Get cant (built from CANTAINER_REF)
+        if: env.CANTAINER_REF != ''
+        run: ci/get-cant.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: digest-${{ matrix.recipe }}
+          path: digest
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Scan and attest
+        env:
+          NAME: ${{ matrix.recipe }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/build.yml@${{ github.ref }}
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d)
+          ref="ghcr.io/cantainer/$NAME@$(cat "digest/$NAME")"
+          cant pull --quiet "$ref"
+          mkdir -p "$XDG_CONFIG_HOME/cantainer/scanners"
+          scanners=()
+          for definition in gitleaks; do
+            # Attested by this workflow for this platform already: skip it.
+            done_already=$(cant scan --list --json "$ref" | jq --arg s "$definition" --arg id "$IDENTITY" \
+              '[.[] | select(.definition.name == $s and .from.signer == $id)] | length')
+            if [ "$done_already" != 0 ]; then
+              echo "$definition: attested already"
+              continue
+            fi
+            cp "scanners/$definition.toml" "$XDG_CONFIG_HOME/cantainer/scanners/"
+            run=$(sed -n 's/^run = "\(.*\)"$/\1/p' "scanners/$definition.toml")
+            cant pull --quiet "$run" && cant approve "$run"
+            cant scan "$ref" "$definition"
+            scanners+=("$definition")
+          done
+          [ ${#scanners[@]} -gt 0 ] || exit 0
+          printf '%s' "$REGISTRY_TOKEN" | cosign login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          cant scan --predicate "$ref" | jq -c '.[]' | while read -r predicate; do
+            printf '%s' "$predicate" > report.json
+            cosign attest --yes --type https://cantainer.github.io/cantainer/spec/report/v1 \
+              --predicate report.json "$ref"
+          done
+      - name: Pull it as anyone would and see the reports
+        env:
+          NAME: ${{ matrix.recipe }}
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d)
+          unset CANT_REGISTRY_USER CANT_REGISTRY_TOKEN
+          ref="ghcr.io/cantainer/$NAME@$(cat "digest/$NAME")"
+          cant pull --quiet "$ref" | tee pulled.txt
+          grep -q "^reports: [1-9][0-9]* signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main" pulled.txt
+          cant inspect "$ref" | sed -n '/^reports:/,/^---/p' | head -n 5
