@@ -10,11 +10,15 @@ run = "mcp_server_time"
 # The wheel ships no LICENSE; the repository's, at a fixed commit.
 license = "https://raw.githubusercontent.com/modelcontextprotocol/servers/b502fd9fc711de7285977396db3b8a732d1c9f64/LICENSE"
 
-# The label: no network, no files. The time-zone data comes in the can (the `tzdata` package);
-# the local zone is read from /etc/localtime, or set with --local-timezone.
+# The label: no network, and of your files only the local zone's name. The time-zone data
+# comes in the can (the `tzdata` package); the local zone is /etc/localtime (granted to every
+# cant) and its name /etc/timezone (Debian, Ubuntu; read by tzlocal), or --local-timezone.
+# `cant lint` (0.0.43) also shows /etc/ssl/openssl.cnf and glibc's gconv modules refused:
+# the host's, for the can's own OpenSSL and glibc, so they stay out; Python runs without them.
 base = "debian:trixie@20261215T000000Z"
 [capabilities]
 network = false
+fs.ro = ["/etc/timezone"]
 
 [test]
 mcp = true
