@@ -14,6 +14,11 @@ base = "debian:trixie@20261215T000000Z"
 [capabilities]
 network = false
 fs.ensure_dirs = ["~/.local/share/mcp-memory"]
+# Its atomic save writes a temporary file, chmods it by path to the saved file's mode, then
+# renames it: without this every save after the first fails (EPERM), found by [[test.call]]
+# (cantainer 7.6). Landlock can't limit chmod to a directory, so this allows modes within 0775
+# on any file the user owns; it goes once the server no longer chmods by path.
+chmod_by_path = true
 
 [env]
 set = { MEMORY_FILE_PATH = "~/.local/share/mcp-memory/memory.jsonl" }
