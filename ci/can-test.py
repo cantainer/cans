@@ -120,8 +120,12 @@ def main():
                     f.write(text)
             env["HOME"] = home
         grants = [env["HOME"] + g[1:] if g.startswith("~/") else g for g in test.get("grant", [])]
-        # CAN_TEST_RUNNER=canx: the same test through `canx REF` (a pulled registry reference).
-        runner = ["canx"] if os.environ.get("CAN_TEST_RUNNER") == "canx" else ["cant", "run"]
+        # CAN_TEST_RUNNER=canx: the same test through `canx REF` (a pulled registry reference);
+        # CAN_TEST_RUNNER=lint: through `cant lint`, which prints what the sandbox refused and
+        # what the label grants that the test never used, and keeps that as a report.
+        runner = {"canx": ["canx"], "lint": ["cant", "lint"]}.get(
+            os.environ.get("CAN_TEST_RUNNER", ""), ["cant", "run"]
+        )
         run = [*runner, *(f"--grant={g}" for g in grants), can]
         if test.get("mcp"):
             with tempfile.TemporaryDirectory() as empty:
