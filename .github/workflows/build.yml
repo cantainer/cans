@@ -1,11 +1,14 @@
 name: build
 
-# Builds every recipe (recipes/<name>/Canfile) with `cant build` on amd64 and arm64, merges the
+# Builds the recipes (recipes/<name>/Canfile) with `cant build` on amd64 and arm64, merges the
 # two builds into one can with `cant merge`, runs the Canfile's [test] against the merged can on
 # both architectures, from an empty store, and only then pushes it to
 # ghcr.io/cantainer/<name>:<version> and its moving tags. Each recipe builds and merges on its
 # own (can.yml), all in parallel; pushes run three at a time (max-parallel in the push job) once
 # every can has passed its tests, so a failing test pushes nothing.
+#
+# A change that stays inside recipes/<name>/ builds only the recipes it touches; any other
+# change, and a manual run, builds every recipe (ci/recipes.py).
 #
 # Pull requests build, merge and test, but push nothing. Pushes to main and manual runs also
 # push, and sign each can by digest with cosign, keyless: the signature names this workflow on
@@ -59,6 +62,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0 # the diff that decides which recipes build
       - name: Tag rules
         run: python3 -I ci/tags.py --self-test
       - name: Licenses
@@ -70,10 +74,27 @@ jobs:
         run: |
           python3 -I ci/osv.py --self-test
           python3 -I ci/bump-base.py --self-test
+          python3 -I ci/recipes.py --self-test
+      # Only the recipes a change touches, when it stays inside recipes/NAME/; every recipe for
+      # any other change, a manual run, or a diff that can't be computed (ci/recipes.py).
       - id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          names=$(find recipes -mindepth 2 -maxdepth 2 -name Canfile -printf '%h\n' \
-            | xargs -n1 basename | sort | jq -Rnc '[inputs]')
+          case "$EVENT" in
+            pull_request) from="$PR_BASE" ;;
+            push) from="$BEFORE" ;;
+            *) from="" ;;
+          esac
+          if [ -n "$from" ] && [ "$from" != 0000000000000000000000000000000000000000 ] \
+              && changed=$(git diff --name-only "$from" HEAD); then
+            echo "changed:"; printf '  %s\n' $changed
+            names=$(python3 -I ci/recipes.py $changed)
+          else
+            names=$(python3 -I ci/recipes.py --all)
+          fi
           echo "recipes: $names"
           echo "names=$names" >> "$GITHUB_OUTPUT"
 
