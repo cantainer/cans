@@ -111,6 +111,15 @@ the can. [scanners/](scanners/) has definitions for the scanner cans above; copy
 cant scan server-memory gitleaks
 ```
 
+The build workflow also scans every published can with gitleaks, on both architectures, and
+attests each report with cosign, keyless, as this workflow (`cant` 0.0.42,
+cantainer spec/can-format.md §7.1). `cant pull` keeps reports signed by the can's own signer,
+so after a pull `cant inspect ghcr.io/cantainer/NAME` shows them:
+
+```
+reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main)
+```
+
 ## Contributing and tracking
 
 Work on these recipes and their CI is managed with Cantainer's, in the GitHub project
