@@ -1,0 +1,9 @@
+canfile_version = 0
+name = "unpublished"
+version = "0.1.0"
+description = "Not pushed yet"
+
+[build]
+runtime = "binary"
+url = "https://example.com/x.tar.gz"
+run = "x"

@@ -1,0 +1,21 @@
+canfile_version = 0
+name = "search"
+version = "1.0.0"
+description = "A search API as MCP tools"
+
+[build]
+runtime = "binary"
+url = "https://github.com/example/search/releases/download/v{version}/search_{arch}.tar.gz"
+run = "search"
+
+[capabilities]
+network = { allow = ["api.search.example"] }
+
+[env]
+pass = ["SEARCH_API_KEY", "LC_*"]
+
+[test]
+mcp = true
+
+[about]
+category = "web"

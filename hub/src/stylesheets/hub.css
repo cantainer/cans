@@ -1,0 +1,53 @@
+/* Can Hub: the search form, the lists of cans and their badges. */
+.hub-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin: 1.2rem 0;
+}
+.hub-search input[type="search"] {
+  flex: 1 1 16rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.2rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+.hub-search select {
+  font: inherit;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+.md-typeset ul.hub-list {
+  list-style: none;
+  margin-left: 0;
+  padding-left: 0;
+}
+.md-typeset ul.hub-list > li.hub-can {
+  margin: 0 0 0.9rem 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+}
+.hub-version {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.85em;
+}
+.hub-description {
+  display: block;
+  margin: 0.2rem 0 0.4rem;
+}
+.hub-badge {
+  display: inline-block;
+  margin: 0 0.4rem 0.2rem 0;
+  padding: 0 0.45rem;
+  border-radius: 0.6rem;
+  font-size: 0.75em;
+  border: 1px solid var(--md-default-fg-color--lighter);
+}
+.hub-badge.hub-notable {
+  border-color: var(--md-accent-fg-color);
+  font-weight: 700;
+}

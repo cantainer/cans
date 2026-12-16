@@ -1,0 +1,913 @@
+#!/usr/bin/env python3
+"""Can Hub: the catalog site of these cans, and its index.json (cantainer
+design/CAN-HUB-SITE.md, spec/catalog-format.md).
+
+    hub.py generate --facts DIR --src DIR --out DIR --commit SHA [--recipes DIR]
+                    [--generated TIME] [--skip-unpublished]
+    hub.py --self-test
+
+--facts DIR holds what CI learned from each published can, pulled with its signature checked:
+  NAME/PLATFORM.json   `cant inspect --json` of the pulled can (PLATFORM: linux-amd64, ...)
+  NAME/versions.json   optional: [{"version": "2.2.3", "index": "sha256:..."}], newest first
+  NAME/tags.json       optional: {"latest": "2.2.3", "2": "2.2.3", ...}
+
+--src is the hand-written part of the site (hub/src); it's copied to --out, then the generated
+pages are written beside it: index.md (the hub), NAME/index.md (a page per can),
+category/CATEGORY/index.md, index.json (the catalog) and llms.txt. Zensical builds --out.
+
+The site is never a source of trust. Rights, digests, signer, licenses and reports come only
+from the facts, the can as `cant pull` verified it; the Canfile gives only words (category,
+keywords, homepage, the tools its test calls, the environment variables a user passes). A
+Canfile whose label differs from its published can's is refused, and so is a can not signed by
+this repository's build workflow.
+
+Every string the generator didn't write is untrusted (recipes come from pull requests):
+control characters and ANSI sequences are dropped, lengths are capped, and text is escaped for
+where it goes: HTML for raw HTML, HTML plus character references for Markdown syntax, JSON for
+front matter. URLs are built from known shapes only.
+"""
+
+import html
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import tomllib
+import urllib.parse
+
+NAMESPACE = "ghcr.io/cantainer"
+SITE = "https://cantainer.github.io/cans/"
+DOCS = "https://cantainer.github.io/cantainer/latest/"
+REPO = "https://github.com/cantainer/cans"
+SIGNER = "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main"
+ISSUER = "https://token.actions.githubusercontent.com"
+
+# spec/catalog-format.md §4.1, in the order the hub shows them.
+CATEGORIES = {
+    "mcp-server": "MCP servers",
+    "developer-tools": "Developer tools",
+    "security": "Security",
+    "data": "Data",
+    "web": "Web",
+    "ai-model": "AI models",
+    "cloud": "Cloud",
+    "productivity": "Productivity",
+}
+OTHER = "Other"
+
+# spec/catalog-format.md §2.
+MAX_BYTES = 5 * 1024 * 1024
+MAX_CANS = 1000
+NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
+WORD = re.compile(r"[a-z0-9-]{1,32}")
+DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+COMMIT = re.compile(r"[0-9a-f]{7,40}")
+PLATFORM = re.compile(r"[a-z0-9]+/[a-z0-9]+")
+ENV_VAR = re.compile(r"[A-Z_][A-Z0-9_]{0,63}")
+LIMITS = {"description": 300, "url": 2048, "other": 1024}
+
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b.")
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+class Refused(Exception):
+    """The facts or a recipe can't be published as they are."""
+
+
+# ---- Untrusted text ---------------------------------------------------------------------------
+
+
+def clean(s, limit=LIMITS["other"]):
+    """`s` without escape sequences or control characters, at most `limit` characters."""
+    if not isinstance(s, str):
+        s = "" if s is None else str(s)
+    s = CONTROL.sub("", ANSI.sub("", s))
+    return s if len(s) <= limit else s[: limit - 1] + "…"
+
+
+# Characters Markdown (and its extensions here: attr_list, tables, abbr, footnotes) may read as
+# syntax. As character references they are only text.
+MD_ACTIVE = {c: f"&#{ord(c)};" for c in "\\`*_{}[]()#+-.!|~:^=$"}
+
+
+def md(s, limit=LIMITS["other"]):
+    """Untrusted text for Markdown: cleaned, HTML-escaped, Markdown syntax neutralised."""
+    s = html.escape(clean(s, limit), quote=True)
+    return "".join(MD_ACTIVE.get(c, c) for c in s)
+
+
+def h(s, limit=LIMITS["other"]):
+    """Untrusted text for raw HTML (text or a quoted attribute). The same as `md`: raw HTML
+    inside a `markdown` element (md_in_html) may be read as Markdown too, and character
+    references are text in either."""
+    return md(s, limit)
+
+
+TOKEN = re.compile(r"[A-Za-z0-9_.+-]{1,64}")
+
+
+def span(s):
+    """A code span for a name, tag or tool: written as is when it's only safe characters
+    (character references don't work inside code spans), as escaped text otherwise."""
+    return f"`{s}`" if isinstance(s, str) and TOKEN.fullmatch(s) else md(s, 64)
+
+
+def safe_url(url):
+    """`url` if it's an https:// URL with a host and nothing odd in it, percent-encoded so it
+    can't close a Markdown link or an HTML attribute; None otherwise."""
+    if not isinstance(url, str) or len(url) > LIMITS["url"] or CONTROL.search(url):
+        return None
+    try:
+        parts = urllib.parse.urlsplit(url)
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        return None
+    if re.search(r"\s", url):
+        return None
+    return urllib.parse.quote(url, safe=":/?#@!$&'*+,;=%-._~")
+
+
+def digest(s):
+    if not isinstance(s, str) or not DIGEST.fullmatch(s):
+        raise Refused(f"not a sha256 digest: {clean(s, 80)!r}")
+    return s
+
+
+# ---- Reading the facts and the recipes --------------------------------------------------------
+
+
+def read_json(path):
+    with open(path, "rb") as f:
+        return json.load(f)
+
+
+def upstream_of(build):
+    """What a recipe builds from, as the catalog says it, and a homepage guess."""
+    if isinstance(build.get("npm"), str):
+        spec = build["npm"]
+        at = spec.rfind("@")
+        name, version = (spec[:at], spec[at + 1 :]) if at > 0 else (spec, "")
+        url = "https://www.npmjs.com/package/" + urllib.parse.quote(name, safe="@/")
+        return {"type": "npm", "name": name, "version": version}, url
+    if isinstance(build.get("pypi"), str):
+        name, _, version = build["pypi"].partition("==")
+        url = "https://pypi.org/project/" + urllib.parse.quote(name, safe="") + "/"
+        return {"type": "pypi", "name": name, "version": version}, url
+    if isinstance(build.get("url"), str):
+        url = build["url"]
+        m = re.match(r"https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/", url)
+        home = f"https://github.com/{m.group(1)}/{m.group(2)}" if m else None
+        return {"type": "url", "name": url}, home
+    return None, None
+
+
+def paths(caps, *keys):
+    out = set()
+    for k in keys:
+        v = caps.get("fs", {}).get(k, [])
+        out.update(p for p in v if isinstance(p, str) and not p.startswith("$CAN"))
+    return out
+
+
+def label_differences(canfile, rights):
+    """How a Canfile's label differs from its published can's rights (an empty list: no
+    difference). Compares what the Canfile writes: files, network kind and its host variables.
+    The preset's additions (environment only) and the canonical host forms are the can's."""
+    caps = canfile.get("capabilities", {})
+    out = []
+    want_write = paths(caps, "rw", "ensure_dirs", "ensure_files")
+    want_read = paths(caps, "ro")
+    if want_write != set(rights.get("write", [])):
+        out.append(f"files written: Canfile {sorted(want_write)}, can {rights.get('write', [])}")
+    if want_read != set(rights.get("read", [])):
+        out.append(f"files read: Canfile {sorted(want_read)}, can {rights.get('read', [])}")
+    net = caps.get("network", False)
+    want = "none" if net is False else "any" if net is True else "hosts"
+    got = rights.get("network")
+    have = "none" if got is None else "any" if got == "any" else "hosts"
+    if want != have:
+        out.append(f"network: Canfile {want}, can {have}")
+    if want == "hosts" == have:
+        want_env = set(net.get("allow_env", []))
+        have_env = set(got.get("hosts", {}).get("from_env", []))
+        if want_env != have_env:
+            out.append(f"hosts from variables: Canfile {sorted(want_env)}, can {sorted(have_env)}")
+    return out
+
+
+def about_of(canfile):
+    """[about], checked again (cant build checks it too, but the hub doesn't rely on that)."""
+    about = canfile.get("about", {})
+    cat = about.get("category")
+    if cat is not None and cat not in CATEGORIES:
+        raise Refused(f"[about] category {clean(cat, 40)!r} is not one of {sorted(CATEGORIES)}")
+    words = about.get("keywords", [])
+    if len(words) > 10 or not all(isinstance(w, str) and WORD.fullmatch(w) for w in words):
+        raise Refused("[about] keywords: at most 10, each 1 to 32 of a-z, 0-9 and -")
+    home = about.get("homepage")
+    if home is not None and safe_url(home) is None:
+        raise Refused(f"[about] homepage {clean(home, 80)!r} is not an https:// URL")
+    return cat, list(words), home
+
+
+def entry(name, recipe_dir, facts_dir, commit):
+    """The catalog entry (spec/catalog-format.md §4) of one can, from its facts and recipe,
+    plus what only the page needs."""
+    with open(os.path.join(recipe_dir, "Canfile"), "rb") as f:
+        canfile = tomllib.load(f)
+    if canfile.get("name") != name:
+        raise Refused(f"{name}: the Canfile names {clean(canfile.get('name'), 64)!r}")
+    # The version goes into commands and code blocks: letters, digits and ._+- only.
+    if not TOKEN.fullmatch(str(canfile.get("version", ""))):
+        raise Refused(f"{name}: version {clean(canfile.get('version'), 64)!r} isn't 1-64 of A-Za-z0-9._+-")
+    files = sorted(
+        f for f in os.listdir(facts_dir) if f.endswith(".json") and "-" in f[:-5]
+    )
+    facts = {}
+    for f in files:
+        os_, _, arch = f[:-5].partition("-")
+        platform = f"{os_}/{arch}"
+        if not PLATFORM.fullmatch(platform):
+            raise Refused(f"{name}: odd platform file {clean(f, 80)!r}")
+        facts[platform] = read_json(os.path.join(facts_dir, f))
+    if not facts:
+        raise Refused(f"{name}: no facts (cant inspect --json of the pulled can)")
+    first = facts[sorted(facts)[0]]
+    for platform, j in facts.items():
+        where = f"{name} ({platform})"
+        if j.get("schema") != 1:
+            raise Refused(f"{where}: cant inspect --json schema {j.get('schema')!r}, not 1")
+        if j.get("source", {}).get("kind") != "can":
+            raise Refused(f"{where}: not a can")
+        if j.get("name") != name or j.get("version") != canfile.get("version"):
+            raise Refused(
+                f"{where}: the can is {clean(j.get('name'), 64)} {clean(j.get('version'), 64)}, "
+                f"the Canfile {name} {clean(canfile.get('version'), 64)}"
+            )
+        if j.get("platform") != platform:
+            raise Refused(f"{where}: inspected on {clean(j.get('platform'), 40)!r}")
+        if j.get("rights") != first.get("rights"):
+            raise Refused(f"{name}: its platforms' labels differ")
+        sig = j.get("signature") or {}
+        if sig.get("signer") != SIGNER or sig.get("issuer") != ISSUER:
+            raise Refused(f"{where}: not signed by {SIGNER}")
+        pin = j.get("pin") or {}
+        if pin.get("index") != first.get("pin", {}).get("index"):
+            raise Refused(f"{name}: its platforms were pulled from different indexes")
+        digest(pin.get("index"))
+        digest(pin.get("manifest"))
+    rights = first.get("rights") or {}
+    diff = label_differences(canfile, rights)
+    if diff:
+        raise Refused(f"{name}: the Canfile's label differs from the published can's: " + "; ".join(diff))
+    category, keywords, homepage = about_of(canfile)
+    upstream, home_guess = upstream_of(canfile.get("build", {}))
+    version = canfile["version"]
+
+    versions_file = os.path.join(facts_dir, "versions.json")
+    versions = read_json(versions_file) if os.path.exists(versions_file) else []
+    versions = [
+        {"version": clean(v["version"], 64), "index": digest(v["index"])}
+        for v in versions
+        if v.get("version") != version
+    ]
+    platforms = []
+    for platform in sorted(facts):
+        j = facts[platform]
+        sbom = j.get("sbom") or {}
+        platforms.append(
+            {
+                "platform": platform,
+                "manifest": j["pin"]["manifest"],
+                **({"built": clean(sbom["built"], 40)} if sbom.get("built") else {}),
+                "reports": [
+                    {
+                        "label": clean(r.get("label"), 64),
+                        "tool": clean(r.get("tool"), 128),
+                        "started": clean(r.get("started"), 40),
+                        "results": int(r.get("summary", {}).get("results", 0)),
+                        "levels": {
+                            clean(k, 16): int(v) for k, v in r.get("summary", {}).get("levels", {}).items()
+                        },
+                        "severities": {
+                            clean(k, 16): int(v)
+                            for k, v in r.get("summary", {}).get("severities", {}).items()
+                        },
+                    }
+                    for r in j.get("reports") or []
+                    if r.get("signer") == SIGNER
+                ],
+            }
+        )
+    versions.insert(0, {"version": version, "index": first["pin"]["index"], "platforms": platforms})
+
+    tags_file = os.path.join(facts_dir, "tags.json")
+    tags = read_json(tags_file) if os.path.exists(tags_file) else {"latest": version}
+    tags = {clean(k, 64): clean(v, 64) for k, v in tags.items()}
+
+    sbom_of = facts.get("linux/amd64", first).get("sbom") or {}
+    copyleft = sorted({clean(c, 128) for j in facts.values() for c in (j.get("sbom") or {}).get("copyleft", [])})
+    test = canfile.get("test") or {}
+    passes = (canfile.get("env") or {}).get("pass", [])
+    e = {
+        "name": name,
+        "description": clean(first.get("description") or canfile.get("description"), LIMITS["description"]),
+        **({"category": category} if category else {}),
+        **({"keywords": keywords} if keywords else {}),
+    }
+    home = homepage or home_guess
+    if home and safe_url(home):
+        e["homepage"] = home
+    if upstream:
+        e["upstream"] = {k: clean(v, 256) for k, v in upstream.items()}
+    e.update(
+        {
+            "latest": version,
+            "tags": tags,
+            "versions": versions,
+            "rights": rights,
+            "label": [
+                {"text": clean(line.get("text"), 256), "notable": bool(line.get("notable"))}
+                for line in first.get("label") or []
+            ],
+            "signer": {"identity": SIGNER, "issuer": ISSUER},
+            "sbom": {
+                k: int(sbom_of.get(k, 0)) for k in ("files", "bytes", "packages", "licensed")
+            }
+            | {"licenses": {clean(k, 128): int(v) for k, v in (sbom_of.get("licenses") or {}).items()}},
+            "copyleft": copyleft,
+            "tests": [clean(c.get("tool"), 64) for c in test.get("call", []) if isinstance(c, dict)],
+            "recipe": {"url": f"{REPO}/blob/{commit}/recipes/{name}/Canfile"},
+        }
+    )
+    page = {
+        "mcp": bool(test.get("mcp")),
+        "env": [v for v in passes if isinstance(v, str) and ENV_VAR.fullmatch(v)],
+        "preset": clean(first.get("preset"), 32) if first.get("preset") else None,
+    }
+    return e, page
+
+
+def catalog(recipes, facts, commit, generated, skip_unpublished=False):
+    """The catalog (spec/catalog-format.md) and, per can, what only its page needs."""
+    if not COMMIT.fullmatch(commit):
+        raise Refused(f"--commit {clean(commit, 60)!r} is not a commit")
+    cans, pages, missing = [], {}, []
+    for name in sorted(os.listdir(recipes)):
+        if not os.path.isfile(os.path.join(recipes, name, "Canfile")):
+            continue
+        if not NAME.fullmatch(name):
+            raise Refused(f"recipe name {clean(name, 80)!r} is not a can name")
+        fdir = os.path.join(facts, name)
+        if not os.path.isdir(fdir):
+            if skip_unpublished:
+                missing.append(name)
+                continue
+            raise Refused(f"{name}: no facts; is it published?")
+        e, page = entry(name, os.path.join(recipes, name), fdir, commit)
+        cans.append(e)
+        pages[name] = page
+    cat = {
+        "catalog_version": 1,
+        "publisher": {"name": "Cantainer", "namespace": NAMESPACE, "url": SITE},
+        "generated": generated,
+        "cans": cans,
+    }
+    check_catalog(cat)
+    return cat, pages, missing
+
+
+def check_catalog(cat):
+    """spec/catalog-format.md §2-4, as a reader checks them."""
+    text = json.dumps(cat, ensure_ascii=False)
+    if len(text.encode()) > MAX_BYTES:
+        raise Refused("the catalog is over 5 MiB")
+    if cat.get("catalog_version") != 1:
+        raise Refused("catalog_version is not 1")
+    cans = cat["cans"]
+    if len(cans) > MAX_CANS:
+        raise Refused("over 1,000 cans")
+    names = [c["name"] for c in cans]
+    if names != sorted(set(names)):
+        raise Refused("cans are not sorted by name, or a name repeats")
+
+    def strings(v, path):
+        if isinstance(v, str):
+            if CONTROL.search(v):
+                raise Refused(f"{path}: a control character")
+            limit = LIMITS["url"] if path.endswith(("url", "homepage")) else LIMITS["other"]
+            if len(v) > limit:
+                raise Refused(f"{path}: over {limit} characters")
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                strings(k, path + ".key")
+                strings(x, f"{path}.{k}")
+        elif isinstance(v, list):
+            for i, x in enumerate(v):
+                strings(x, f"{path}[{i}]")
+
+    strings(cat, "catalog")
+    for c in cans:
+        if not NAME.fullmatch(c["name"]) or len(c["description"]) > LIMITS["description"]:
+            raise Refused(f"{c['name']}: name or description out of limits")
+        if c["latest"] not in [v["version"] for v in c["versions"]]:
+            raise Refused(f"{c['name']}: latest isn't among its versions")
+        for k in ("homepage",):
+            if k in c and safe_url(c[k]) is None:
+                raise Refused(f"{c['name']}: {k} is not an https:// URL")
+
+
+# ---- Pages ------------------------------------------------------------------------------------
+
+
+def front(title, description, hide=("navigation",)):
+    """YAML front matter: JSON strings are valid YAML, so nothing in them can escape."""
+    # Templates escape these, but no template has to: the characters that make markup go.
+    def plain(s, limit):
+        return re.sub(r"[<>&]", "", clean(s, limit + 20))[:limit]
+
+    lines = ["---", f"title: {json.dumps(plain(title, 120))}", f"description: {json.dumps(plain(description, 160))}"]
+    if hide:
+        lines.append("hide:")
+        lines += [f"  - {x}" for x in hide]
+    return "\n".join(lines + ["---", ""])
+
+
+def network_of(rights):
+    n = rights.get("network")
+    return "none" if n is None else "any" if n == "any" else "hosts"
+
+
+def badges(e):
+    rights = e["rights"]
+    net = {"none": "no network", "hosts": "named hosts only", "any": "any host"}[network_of(rights)]
+    out = [(net, network_of(rights) == "any")]
+    if rights.get("write"):
+        out.append(("writes files", any(not p.startswith("$CWD") for p in rights["write"])))
+    else:
+        out.append(("writes no files", False))
+    if rights.get("exec") or rights.get("cants"):
+        out.append(("runs other programs", True))
+    return out
+
+
+def card(e, link):
+    """One can in a list: raw HTML, every value escaped; hub.js reads data-can to filter."""
+    b = "".join(
+        f'<span class="hub-badge{" hub-notable" if notable else ""}">{h(t)}</span>'
+        for t, notable in badges(e)
+    )
+    return (
+        f'<li class="hub-can" data-can="{h(e["name"])}">'
+        f'<a href="{h(link)}"><strong>{h(e["name"])}</strong></a> '
+        f'<span class="hub-version">{h(e["latest"])}</span>'
+        f'<span class="hub-description">{h(e["description"])}</span>'
+        f'<span class="hub-badges">{b}</span></li>'
+    )
+
+
+def grouped(cans):
+    groups = {}
+    for e in cans:
+        groups.setdefault(e.get("category") or OTHER, []).append(e)
+    order = [c for c in CATEGORIES if c in groups] + ([OTHER] if OTHER in groups else [])
+    return [(c, groups[c]) for c in order]
+
+
+def category_title(c):
+    return CATEGORIES.get(c, OTHER)
+
+
+def hub_page(cat):
+    cans = cat["cans"]
+    parts = [
+        front(
+            "Can Hub",
+            "Find signed, sandboxed cans: MCP servers and tools that run with only the files, "
+            "network and programs their label grants.",
+            hide=("navigation", "toc"),
+        ),
+        "# Can Hub",
+        "",
+        "Cans are programs packed with their libraries and a **label**: the files, network and",
+        "programs they may use. Cantainer enforces the label, and you approve it before a can runs.",
+        "Every can here is built from a public recipe, signed by its build, and scanned.",
+        "[How Can Hub works](about.md).",
+        "",
+        search_form(cans),
+        "",
+    ]
+    for c, group in grouped(cans):
+        parts += [
+            f'<section class="hub-group" data-category="{h(c)}" markdown>',
+            "",
+            f"## {category_title(c)}",
+            "",
+            '<ul class="hub-list">',
+            *[card(e, f"{e['name']}/") for e in group],
+            "</ul>",
+            "",
+            "</section>",
+            "",
+        ]
+    parts.append('<p class="hub-empty" hidden>No can matches.</p>')
+    return "\n".join(parts) + "\n"
+
+
+def search_form(cans):
+    """The search controls, hidden until hub.js shows them (without JavaScript the page is
+    the full list). Values are fixed words; nothing from a recipe."""
+    cats = [c for c, _ in grouped(cans)]
+    plats = sorted({p["platform"] for e in cans for p in e["versions"][0]["platforms"]})
+
+    def select(name, label, options):
+        opts = "".join(f'<option value="{h(v)}">{h(t)}</option>' for v, t in options)
+        return f'<label>{h(label)} <select name="{h(name)}"><option value="">any</option>{opts}</select></label>'
+
+    return "\n".join(
+        [
+            '<form class="hub-search" role="search" hidden>',
+            '<input type="search" name="q" placeholder="Search cans" aria-label="Search cans">',
+            select("category", "Category", [(c, category_title(c)) for c in cats]),
+            select("network", "Network", [("none", "none"), ("hosts", "named hosts"), ("any", "any host")]),
+            select("writes", "Writes files", [("no", "no"), ("yes", "yes")]),
+            select("platform", "Platform", [(p, p) for p in plats]),
+            "</form>",
+        ]
+    )
+
+
+def code(lang, text):
+    """A fenced block: Markdown and the highlighter treat its lines as text. Every value in
+    `text` is a can name, version, variable name or fixed word, checked by a pattern."""
+    return f"```{lang}\n{text}\n```"
+
+
+def can_page(e, page, generated):
+    name, version = e["name"], e["latest"]
+    ref = f"{NAMESPACE}/{name}:{version}"
+    v0 = e["versions"][0]
+    out = [front(f"{name}", f"{name}: {e['description']}"), f"# {md(name)}", "", md(e["description"]), ""]
+    facts = [f"**Version** {md(version)}"]
+    if e.get("category"):
+        facts.append(f"**Category** [{category_title(e['category'])}](../category/{e['category']}/)")
+    if e.get("homepage"):
+        facts.append(f"**Upstream** [{md(e['homepage'], 200)}]({safe_url(e['homepage'])})")
+    if e.get("upstream"):
+        u = e["upstream"]
+        facts.append(f"**Built from** {md(u['type'])} {md(u.get('name', ''), 300)} {md(u.get('version', ''))}")
+    out += [" · ".join(facts), ""]
+
+    out += ["## What it can do", "", "Its label, in the words `cant` uses when it asks you to approve it:", ""]
+    for line in e["label"]:
+        text = md(line["text"], 256)
+        out.append(f"- **{text}** (notable)" if line["notable"] else f"- {text}")
+    if not e["label"]:
+        out.append("- nothing beyond its own files")
+    if page["env"]:
+        out += ["", "It receives these environment variables from you: " + ", ".join(f"`{v}`" for v in page["env"]) + "."]
+    out += ["", "Anything else is refused by the kernel (Landlock and seccomp).", ""]
+
+    out += ["## Run it", "", "Approve its label once, in a terminal:", "", code("sh", f"cant approve {name}:{version}"), ""]
+    if page["mcp"]:
+        env_flags = "".join(f" -e {v}=..." for v in page["env"])
+        out += [
+            "Then add it to your MCP client. **Claude Code:**",
+            "",
+            code("sh", f"claude mcp add --transport stdio {name}{env_flags} -- canx {name}:{version}"),
+            "",
+            "**Clients that take an `mcpServers` block:**",
+            "",
+            code("json", json.dumps(mcp_block(name, version, page["env"]), indent=2)),
+            "",
+            f"**VS Code:** add a server with **Command (stdio)** and enter `canx {name}:{version}`.",
+            "",
+            f"See [MCP servers]({DOCS}mcp/) in the documentation.",
+            "",
+        ]
+    else:
+        out += ["Then run it:", "", code("sh", f"canx {name}:{version}"), ""]
+    out += ["Arguments after the name go to the program. New to cans? [Install Cantainer]"
+            f"({DOCS}getting-started/install/).", ""]
+
+    out += ["## Versions", "", "| Version | Platform | Digest | Built |", "|---|---|---|---|"]
+    for p in v0["platforms"]:
+        out.append(f"| {md(version)} | {md(p['platform'])} | `{p['manifest']}` | {md(p.get('built', ''))} |")
+    out += ["", f"`{NAMESPACE}/{name}@{v0['index']}` pins every platform at once.", ""]
+    if len(e["versions"]) > 1:
+        out += ["Earlier versions:", ""]
+        out += [f"- {md(v['version'])}: `{v['index']}`" for v in e["versions"][1:]]
+        out.append("")
+    if e.get("tags"):
+        out += ["Tags: " + ", ".join(f"{span(k)} → {md(v)}" for k, v in sorted(e["tags"].items())), ""]
+
+    out += [
+        "## Trust",
+        "",
+        f"Signed by this repository's build workflow, keyless (Sigstore): `{SIGNER}`.",
+        f"`cant` trusts exactly that signer for `{NAMESPACE}/*`, and `cant pull` refuses a can it didn't sign.",
+        "What this page says, `cant pull` checks again on your machine; `cant inspect` shows it.",
+        "",
+    ]
+
+    s = e["sbom"]
+    out += ["## Licenses and contents", ""]
+    out.append(f"{s['files']} files, {s['bytes']:,} bytes; {s['packages']} packages, {s['licensed']} with a known license.")
+    if s["licenses"]:
+        out += ["", "| License | Packages |", "|---|---|"]
+        out += [f"| {md(k, 128)} | {v} |" for k, v in sorted(s["licenses"].items(), key=lambda kv: (-kv[1], kv[0]))]
+    if e["copyleft"]:
+        out += ["", "Copyleft parts, whose sources travel with the can (`cant pull --sources`): "
+                + ", ".join(md(c, 128) for c in e["copyleft"]) + "."]
+    out.append("")
+
+    out += ["## Reports", ""]
+    rows = [(p["platform"], r) for p in v0["platforms"] for r in p["reports"]]
+    if rows:
+        out += ["Scanned by the build, signed by it, and pulled with the can (`cant scan --list`).", "",
+                "| Scanner | Platform | Results | Scanned |", "|---|---|---|---|"]
+        for platform, r in rows:
+            res = "none" if r["results"] == 0 else ", ".join(f"{n} {md(k)}" for k, n in sorted(r["levels"].items())) or str(r["results"])
+            out.append(f"| {md(r['tool'], 128)} | {md(platform)} | {res} | {md(r['started'])} |")
+    else:
+        out.append("No signed reports yet.")
+    out.append("")
+
+    if e["tests"]:
+        out += ["## Tested", "", "Before publishing, the build starts it and calls: "
+                + ", ".join(span(t) for t in e["tests"]) + ".", ""]
+    out += [
+        "---",
+        "",
+        f"[Recipe]({safe_url(e['recipe']['url'])}) · [Catalog entry](../index.json) · Generated {md(generated)}",
+        "",
+    ]
+    return "\n".join(out)
+
+
+def mcp_block(name, version, env):
+    server = {"command": "canx", "args": [f"{name}:{version}"]}
+    if env:
+        server["env"] = {v: "..." for v in env}
+    return {"mcpServers": {name: server}}
+
+
+def category_page(c, group):
+    title = category_title(c)
+    return "\n".join(
+        [
+            front(f"{title}", f"{title} on Can Hub: signed, sandboxed cans you can run with canx."),
+            f"# {title}",
+            "",
+            '<ul class="hub-list">',
+            *[card(e, f"../../{e['name']}/") for e in group],
+            "</ul>",
+            "",
+            "[All cans](../../)",
+            "",
+        ]
+    )
+
+
+def llms(cat):
+    lines = [
+        "# Can Hub",
+        "",
+        "> Signed, sandboxed cans: programs that run with only the files, network and programs "
+        "their label grants, enforced by Cantainer. Run one with `canx NAME`.",
+        "",
+        f"Catalog (JSON, spec/catalog-format.md): {SITE}index.json",
+        f"Documentation: {DOCS}",
+        "",
+        "## Cans",
+        "",
+    ]
+    for e in cat["cans"]:
+        desc = clean(e["description"], 300).replace("\n", " ")
+        lines.append(f"- [{e['name']}]({SITE}{e['name']}/): {desc}")
+    return "\n".join(lines) + "\n"
+
+
+def generate(args):
+    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated"], ["--skip-unpublished"])
+    recipes = opts.get("--recipes", "recipes")
+    generated = opts.get("--generated") or __import__("datetime").datetime.now(
+        __import__("datetime").timezone.utc
+    ).strftime("%Y-%m-%dT%H:%M:%SZ")
+    cat, pages, missing = catalog(recipes, opts["--facts"], opts["--commit"], generated, "--skip-unpublished" in opts)
+    write_site(cat, pages, opts["--src"], opts["--out"])
+    for name in missing:
+        print(f"hub: {name} isn't published yet; left out", file=sys.stderr)
+    print(f"hub: {len(cat['cans'])} cans written to {opts['--out']}")
+
+
+def write_site(cat, pages, src, out):
+    if os.path.exists(out):
+        shutil.rmtree(out)
+    shutil.copytree(src, out)
+
+    def write(rel, text):
+        path = os.path.join(out, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    write("index.md", hub_page(cat))
+    write("index.json", json.dumps(cat, indent=1, ensure_ascii=False) + "\n")
+    write("llms.txt", llms(cat))
+    for e in cat["cans"]:
+        write(f"{e['name']}/index.md", can_page(e, pages[e["name"]], cat["generated"]))
+    for c, group in grouped(cat["cans"]):
+        slug = c if c in CATEGORIES else "other"
+        write(f"category/{slug}/index.md", category_page(c, group))
+
+
+def parse(args, required, optional, flags):
+    opts, i = {}, 0
+    while i < len(args):
+        a = args[i]
+        if a in flags:
+            opts[a] = True
+            i += 1
+        elif a in required + optional and i + 1 < len(args):
+            opts[a] = args[i + 1]
+            i += 2
+        else:
+            sys.exit(f"hub: unexpected argument {a!r}")
+    for r in required:
+        if r not in opts:
+            sys.exit(f"hub: {r} is required")
+    return opts
+
+
+# ---- Self-test --------------------------------------------------------------------------------
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURES = os.path.join(HERE, "fixtures", "hub")
+HOSTILE = [
+    "<script>alert(1)</script>",
+    "<img src=x onerror=alert(1)>",
+    "[x](javascript:alert(1))",
+    "{: onclick=alert(1) }",
+    "\x1b[31mred\x1b[0m",
+    "\x1b]8;;https://evil.example\x07link\x1b]8;;\x07",
+    "![i](https://evil.example/i.png)",
+    "| a | b |",
+    "<!-- c -->",
+]
+
+
+def self_test():
+    # Text helpers.
+    assert clean("a\x1b[31mb\x1b[0mc\x07\x00d") == "abcd"
+    assert clean("x" * 10, 5) == "xxxx…"
+    for s in HOSTILE:
+        m = md(s)
+        for bad in ("<", ">", "[", "](", "{:", "\x1b", "javascript:", "!["):
+            assert bad not in m, (s, m)
+        assert "<" not in h(s) and '"' not in h(s + '"')
+    assert span("create_entities") == "`create_entities`" and span("a`b") == "a&#96;b"
+    assert safe_url("https://example.com/a b") is None
+    assert safe_url("http://example.com") is None
+    assert safe_url("javascript:alert(1)") is None
+    assert safe_url("https://u:p@example.com") is None
+    assert safe_url("https://example.com/x)y") == "https://example.com/x%29y"
+    assert safe_url('https://example.com/"><x') == "https://example.com/%22%3E%3Cx"
+    assert upstream_of({"npm": "@scope/pkg@1.2.3"})[0] == {"type": "npm", "name": "@scope/pkg", "version": "1.2.3"}
+    assert upstream_of({"pypi": "mcp-server-time==2026.11.27"})[1] == "https://pypi.org/project/mcp-server-time/"
+    assert upstream_of({"url": "https://github.com/o/r/releases/download/v1/x.tgz"})[1] == "https://github.com/o/r"
+
+    # The fixtures: three good cans.
+    recipes, facts = os.path.join(FIXTURES, "recipes"), os.path.join(FIXTURES, "facts")
+    cat, pages, missing = catalog(recipes, facts, "7ea945c", "2026-12-16T12:00:00Z", skip_unpublished=True)
+    assert [c["name"] for c in cat["cans"]] == ["memory", "model", "search"], cat["cans"]
+    assert missing == ["unpublished"], missing
+    mem = cat["cans"][0]
+    assert mem["category"] == "mcp-server" and mem["keywords"] == ["memory", "knowledge-graph"]
+    assert mem["upstream"] == {"type": "npm", "name": "@modelcontextprotocol/server-memory", "version": "2.2.3"}
+    assert [p["platform"] for p in mem["versions"][0]["platforms"]] == ["linux/amd64", "linux/arm64"]
+    assert mem["versions"][1:] == [{"version": "2.2.1", "index": "sha256:" + "1" * 64}]
+    assert mem["sbom"]["licenses"] == {"MIT": 88, "ISC": 6}
+    assert mem["versions"][0]["platforms"][0]["reports"][0]["label"] == "gitleaks"
+    assert len(mem["versions"][0]["platforms"][1]["reports"]) == 0, "unsigned reports are left out"
+    search = cat["cans"][2]
+    assert network_of(search["rights"]) == "hosts" and pages["search"]["env"] == ["SEARCH_API_KEY"]
+    assert "homepage" not in cat["cans"][1] or cat["cans"][1]["homepage"].startswith("https://")
+
+    # The site: pages exist, the catalog round-trips, nothing hostile in the output.
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "src")
+        os.makedirs(src)
+        with open(os.path.join(src, "about.md"), "w") as f:
+            f.write("# About\n")
+        out = os.path.join(tmp, "out")
+        write_site(cat, pages, src, out)
+        for rel in ("index.md", "index.json", "llms.txt", "about.md", "memory/index.md",
+                    "category/mcp-server/index.md", "category/ai-model/index.md"):
+            assert os.path.isfile(os.path.join(out, rel)), rel
+        assert read_json(os.path.join(out, "index.json")) == cat
+        page = open(os.path.join(out, "search", "index.md")).read()
+        assert "claude mcp add --transport stdio search -e SEARCH_API_KEY=... -- canx search:1.0.0" in page
+        assert "**network: api.search.example:443**" not in page  # not notable
+        assert "- network: api.search.example:443" in page.replace("&#46;", ".").replace("&#58;", ":")
+        golden = open(os.path.join(FIXTURES, "memory.md")).read()
+        got = open(os.path.join(out, "memory", "index.md")).read()
+        if os.environ.get("HUB_UPDATE_GOLDEN"):
+            with open(os.path.join(FIXTURES, "memory.md"), "w") as f:
+                f.write(got)
+        else:
+            assert got == golden, "memory page differs from ci/fixtures/hub/memory.md (HUB_UPDATE_GOLDEN=1 rewrites it)"
+
+    # Hostile text in a recipe and its facts: escaped everywhere it lands.
+    with tempfile.TemporaryDirectory() as tmp:
+        r, f_ = os.path.join(tmp, "recipes", "evil"), os.path.join(tmp, "facts", "evil")
+        shutil.copytree(os.path.join(recipes, "memory"), r)
+        shutil.copytree(os.path.join(facts, "memory"), f_)
+        evil = " ".join(HOSTILE) + "x" * 2_000_000
+        for p in os.listdir(f_):
+            if p.startswith("linux-"):
+                j = read_json(os.path.join(f_, p))
+                j["name"] = "evil"
+                j["description"] = evil
+                j["label"] = [{"text": s, "notable": True} for s in HOSTILE]
+                j["reports"][0:0] = [{"label": HOSTILE[0], "tool": HOSTILE[1], "started": HOSTILE[2],
+                                      "summary": {"results": 1, "levels": {HOSTILE[3]: 1}}, "signer": SIGNER}] if j["reports"] else []
+                with open(os.path.join(f_, p), "w") as w:
+                    json.dump(j, w)
+        canfile = open(os.path.join(r, "Canfile")).read().replace('name = "memory"', 'name = "evil"')
+        with open(os.path.join(r, "Canfile"), "w") as w:
+            w.write(canfile)
+        cat2, pages2, _ = catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "2026-12-16T12:00:00Z")
+        assert len(cat2["cans"][0]["description"]) == LIMITS["description"]
+        out = os.path.join(tmp, "out")
+        os.makedirs(os.path.join(tmp, "src"))
+        write_site(cat2, pages2, os.path.join(tmp, "src"), out)
+        for rel in ("index.md", "evil/index.md", "category/mcp-server/index.md"):
+            meta, body = open(os.path.join(out, rel)).read().split("\n---\n", 1)
+            # Front matter: JSON strings in YAML, without the characters that make markup.
+            assert not re.search(r"[<>&\x00-\x1f]", meta.replace("\n", " ")), (rel, meta)
+            text = body
+            # Hostile text may stay readable, but never as markup: no tags, comments, links
+            # or attribute lists of its own, no escape sequences.
+            for bad in ("<script", "<img", "<!--", "](javascript", "](https://evil", "{:",
+                        'href="javascript', "\x1b", "\x07"):
+                assert bad not in text, (rel, bad)
+        # llms.txt is plain text: cleaned of escapes, capped.
+        text = open(os.path.join(out, "llms.txt")).read()
+        assert "\x1b" not in text and len(text) < 10_000, len(text)
+        for name, edit, want in [
+            ("label", lambda c: c.replace('fs.ensure_dirs = ["~/.local/share/mcp-memory"]', 'fs.ensure_dirs = ["~/other"]'), "label differs"),
+            ("network", lambda c: c.replace("network = false", "network = true"), "network: Canfile any"),
+            ("category", lambda c: c.replace('category = "mcp-server"', 'category = "nope"'), "category"),
+            ("version", lambda c: c.replace('version = "2.2.3"', 'version = "9"'), "the Canfile evil 9"),
+            ("fence", lambda c: c.replace('version = "2.2.3"', 'version = "1\\n```\\n<b>"'), "isn't 1-64"),
+        ]:
+            with open(os.path.join(r, "Canfile"), "w") as w:
+                w.write(edit(canfile))
+            try:
+                catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "x")
+            except Refused as e:
+                assert want in str(e), (name, str(e))
+            else:
+                raise AssertionError(f"{name}: not refused")
+        with open(os.path.join(r, "Canfile"), "w") as w:
+            w.write(canfile)
+        # A can not signed by the build workflow is refused.
+        p = os.path.join(f_, "linux-amd64.json")
+        j = read_json(p)
+        j["signature"]["signer"] = "https://github.com/someone/else/.github/workflows/x.yml@refs/heads/main"
+        with open(p, "w") as w:
+            json.dump(j, w)
+        try:
+            catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "x")
+        except Refused as e:
+            assert "not signed by" in str(e), str(e)
+        else:
+            raise AssertionError("an unsigned can was accepted")
+    try:
+        catalog(recipes, facts, "7ea945c", "x")
+    except Refused as e:
+        assert "unpublished: no facts" in str(e), str(e)
+    else:
+        raise AssertionError("a recipe without facts was accepted")
+    print("hub.py: self-test passed")
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["--self-test"]:
+        self_test()
+    elif args[:1] == ["generate"]:
+        try:
+            generate(args[1:])
+        except Refused as e:
+            sys.exit(f"hub: {e}")
+    else:
+        sys.exit(__doc__.split("\n\n")[1])
+
+
+if __name__ == "__main__":
+    main()

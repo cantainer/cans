@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "name": "model",
+ "version": "0.6.0",
+ "description": "A small language model with its runtime",
+ "source": {
+  "kind": "can",
+  "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+ },
+ "entrypoint": {
+  "path": "/x",
+  "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+ },
+ "rights": {},
+ "label": [
+  {
+   "text": "no network",
+   "notable": false
+  }
+ ],
+ "platform": "linux/arm64",
+ "pin": {
+  "reference": "ghcr.io/cantainer/model:0.6.0",
+  "index": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+  "manifest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "since": 1797456943
+ },
+ "signature": {
+  "index": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+  "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "logged": 1797456900,
+  "entry": "built-in entry ghcr.io/cantainer/*"
+ },
+ "preset": "binary",
+ "sbom": null,
+ "reports": []
+}
