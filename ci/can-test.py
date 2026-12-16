@@ -13,6 +13,8 @@
   env = {...}  variables for the test run only
   home = {...} files for a throwaway home directory (HOME points at it): relative path ->
                contents, e.g. { ".kube/config" = "..." }
+  [[test.call]] with mcp: tools to call after tools/list, in order: tool, arguments (a table),
+               expect (text the answer must contain); each must answer without an error
   grant = [...] `cant run --grant` options, as a user would give them (a protected path such
                as ~/.kube/config is never granted by the manifest alone); `~/` is the test's
                home, expanded here as a shell would
@@ -66,7 +68,20 @@ def send(proc, msg):
     proc.stdin.flush()
 
 
-def mcp(cmd, env, cwd):
+def call(proc, q, n, c):
+    """Calls the tool `c` names ([[test.call]]: tool, arguments, expect) as request `n`."""
+    send(proc, {"jsonrpc": "2.0", "id": n, "method": "tools/call",
+                "params": {"name": c["tool"], "arguments": c.get("arguments", {})}})
+    result = answer(q, n, proc)
+    text = "\n".join(p.get("text", "") for p in result.get("content", []) if isinstance(p, dict))
+    if result.get("isError"):
+        fail(f"{c['tool']} answered with an error: {text[:500]}")
+    if c.get("expect") is not None and c["expect"] not in text:
+        fail(f"{c['tool']}: expected {c['expect']!r} in its answer, got: {text[:500]}")
+    print(f"tools/call {c['tool']}: ok ({len(text)} characters)")
+
+
+def mcp(cmd, env, cwd, calls=()):
     proc = subprocess.Popen(
         cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env, cwd=cwd
     )
@@ -91,6 +106,11 @@ def mcp(cmd, env, cwd):
         if not tools:
             fail("tools/list answered with no tools")
         print(f"tools/list: {len(tools)} tools: {', '.join(t['name'] for t in tools)}")
+        names = {t["name"] for t in tools}
+        for n, c in enumerate(calls, start=3):
+            if c["tool"] not in names:
+                fail(f"[[test.call]] names {c['tool']}, which tools/list doesn't")
+            call(proc, q, n, c)
     finally:
         proc.stdin.close()
         try:
@@ -129,7 +149,7 @@ def main():
         run = [*runner, *(f"--grant={g}" for g in grants), can]
         if test.get("mcp"):
             with tempfile.TemporaryDirectory() as empty:
-                mcp([*run, *test.get("args", [])], env, empty)
+                mcp([*run, *test.get("args", [])], env, empty, test.get("call", []))
         elif "run" in test:
             status = subprocess.run([*run, *test["run"]], env=env).returncode
             if status != 0:

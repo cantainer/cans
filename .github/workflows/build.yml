@@ -31,7 +31,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.43
+        default: 0.0.44
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -44,7 +44,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.43' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.44' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:
@@ -147,10 +147,28 @@ jobs:
           for s in "$XDG_DATA_HOME"/cantainer/cans/*/sbom.json; do
             cp "$s" "$RUNNER_TEMP/sbom/$(basename "$(dirname "$s")").json"
           done
-      - name: Known vulnerabilities (OSV; report only, cantainer/cans#11)
-        # In the job summary. Never fails the build: gating comes later (cantainer Phase 7.6).
+      - name: Known vulnerabilities (OSV, the table)
+        # The advisories in the job summary; the gate below decides on them.
         continue-on-error: true
         run: python3 -I ci/osv.py "$RUNNER_TEMP"/sbom/*.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Scan, and stop on a finding nobody accepted
+        # The scanners ci/scanners.toml lists for this recipe, run by `cant scan` on the can as
+        # built (the bytes the reports job attests after the push). A scan that can't finish
+        # fails here; ci/gate.py fails on a blocking finding its recipe's accepted.toml doesn't
+        # name.
+        env:
+          NAME: ${{ matrix.recipe }}
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d)
+          can="$PWD/$NAME.can"
+          for scanner in $(ci/scan-setup.sh "$NAME"); do
+            cant scan "$can" "$scanner"
+          done
+          python3 -I ci/gate.py "$NAME" "$XDG_DATA_HOME"/cantainer/cans/*/reports/*.sarif > gate.md \
+            && status=0 || status=$?
+          cat gate.md
+          sed "s/^### Gate: .*/&, ${{ matrix.arch }}/" gate.md >> "$GITHUB_STEP_SUMMARY"
+          exit $status
       - name: The same through canx, pulled from a registry
         # A throwaway local registry (plain HTTP on localhost), trusted for unsigned cans by a
         # policy entry. A registry can runs only once approved (cant 0.0.25): `cant approve`
@@ -308,6 +326,7 @@ jobs:
       contents: read
       packages: write
       id-token: write # keyless attestations: GitHub's OIDC token names this workflow
+      security-events: write # the reports, uploaded to code scanning
     steps:
       - uses: actions/checkout@v4
         with:
@@ -335,9 +354,9 @@ jobs:
           export XDG_DATA_HOME=$(mktemp -d) XDG_CONFIG_HOME=$(mktemp -d)
           ref="ghcr.io/cantainer/$NAME@$(cat "digest/$NAME")"
           cant pull --quiet "$ref"
-          mkdir -p "$XDG_CONFIG_HOME/cantainer/scanners"
           scanners=()
-          for definition in gitleaks; do
+          # The recipe's scanners (ci/scanners.toml), set up as the test job does.
+          for definition in $(ci/scan-setup.sh "$NAME"); do
             # Attested by this workflow for this platform already: skip it.
             done_already=$(cant scan --list --json "$ref" | jq --arg s "$definition" --arg id "$IDENTITY" \
               '[.[] | select(.definition.name == $s and .from.signer == $id)] | length')
@@ -345,11 +364,12 @@ jobs:
               echo "$definition: attested already"
               continue
             fi
-            cp "scanners/$definition.toml" "$XDG_CONFIG_HOME/cantainer/scanners/"
-            run=$(sed -n 's/^run = "\(.*\)"$/\1/p' "scanners/$definition.toml")
-            cant pull --quiet "$run" && cant approve "$run"
             cant scan "$ref" "$definition"
             scanners+=("$definition")
+            # For code scanning (next step).
+            mkdir -p sarif
+            cp "$(ls -t "$XDG_DATA_HOME"/cantainer/cans/*/reports/*-"$definition".sarif | head -n 1)" \
+              "sarif/$definition.sarif"
           done
           [ ${#scanners[@]} -gt 0 ] || exit 0
           printf '%s' "$REGISTRY_TOKEN" | cosign login ghcr.io -u "$REGISTRY_USER" --password-stdin
@@ -380,6 +400,15 @@ jobs:
             sleep $((attempt * 10))
           done
           exit 1
+      - name: The reports to code scanning (the Security tab)
+        # Their locations are paths inside the can, not files of this repository: code
+        # scanning lists them without a source view. Never fails the job.
+        if: hashFiles('sarif/*.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: sarif
+          category: ${{ matrix.recipe }}/${{ matrix.arch }}
       - name: Pull it as anyone would and see the reports
         env:
           NAME: ${{ matrix.recipe }}

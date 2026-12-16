@@ -2,6 +2,8 @@
 """Known vulnerabilities in cans' packages, from OSV (https://osv.dev): report only.
 
     osv.py [--json OUT] SBOM...            Markdown report on stdout (for $GITHUB_STEP_SUMMARY)
+    osv.py --sarif OUT SBOM...             the same, and SARIF 2.1.0 to OUT (for `cant scan CAN
+                                           osv`, scanners/osv.toml)
     osv.py [--json OUT] --locks CANFILE...  the same for the Debian source packages the
                                             recipes' locks pin (no can needed)
     osv.py --fixed BEFORE.json AFTER.json   Markdown: advisories in BEFORE and not in AFTER
@@ -205,6 +207,44 @@ def markdown(findings, unchecked):
     return "\n".join(out)
 
 
+# GitHub's security-severity for OSV's severity words (bands: low < 4, medium < 7, high < 9).
+SEVERITY_SCORES = {"low": "2.0", "moderate": "5.5", "medium": "5.5", "high": "8.0", "critical": "9.5"}
+
+
+def sarif(findings):
+    """The findings as a SARIF 2.1.0 log: one rule per advisory, one result per package it
+    affects. A finding's OSV severity, when it has one, becomes its security-severity; most
+    Debian advisories have none."""
+    rules, results = {}, []
+    for f in findings:
+        score = SEVERITY_SCORES.get(f["severity"])
+        props = {"security-severity": score} if score else {}
+        rules.setdefault(f["id"], {
+            "id": f["id"],
+            "shortDescription": {"text": f["summary"] or f["id"]},
+            "helpUri": f"https://osv.dev/vulnerability/{f['id']}",
+            "properties": props,
+        })
+        fixed = ", ".join(f["fixed"]) or "no fix yet"
+        results.append({
+            "ruleId": f["id"],
+            "level": "warning",
+            "message": {"text": f"{f['package']} {f['version']}: {f['id']}"
+                                f"{' (' + f['summary'] + ')' if f['summary'] else ''}; fixed in {fixed}"},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": "sbom.json"}}}],
+            "properties": props,
+        })
+    return {
+        "version": "2.1.0",
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "runs": [{
+            "tool": {"driver": {"name": "osv", "informationUri": "https://osv.dev",
+                                "rules": list(rules.values())}},
+            "results": results,
+        }],
+    }
+
+
 def lock_sbom(text, name):
     """A stand-in SBOM of the Debian source packages a Canfile's lock pins."""
     lock = tomllib.loads(text).get("lock", {})
@@ -300,6 +340,15 @@ def self_test():
     gone = fixed(findings, after)
     assert "Fixes 1 known advisories" in gone and "| libc6 (glibc) | [DSA-1]" in gone, gone
     assert "No known advisories" in fixed(after, after)
+    log = sarif(findings)
+    run = log["runs"][0]
+    assert log["version"] == "2.1.0" and len(run["results"]) == 3
+    assert [r["id"] for r in run["tool"]["driver"]["rules"]] == ["GO-1", "DEBIAN-CVE-2", "DSA-1"]
+    go_result = run["results"][0]
+    assert go_result["properties"] == {"security-severity": "8.0"}, go_result
+    assert go_result["message"]["text"] == "golang.org/x/net v0.61.0: GO-1; fixed in 0.62.0"
+    assert run["results"][1]["properties"] == {}
+    assert "no fix yet" in run["results"][1]["message"]["text"]
     print("osv.py: self-test passed")
 
 
@@ -312,9 +361,11 @@ def main():
         with open(args[1]) as b, open(args[2]) as a:
             print(fixed(json.load(b), json.load(a)))
         return
-    out_json = None
+    out_json = out_sarif = None
     if args[:1] == ["--json"]:
         out_json, args = args[1], args[2:]
+    if args[:1] == ["--sarif"]:
+        out_sarif, args = args[1], args[2:]
     locks = args[:1] == ["--locks"]
     args = args[1:] if locks else args
     if not args:
@@ -340,6 +391,9 @@ def main():
     if out_json:
         with open(out_json, "w") as f:
             json.dump(findings, f, indent=1)
+    if out_sarif:
+        with open(out_sarif, "w") as f:
+            json.dump(sarif(findings), f, indent=1)
 
 
 main()

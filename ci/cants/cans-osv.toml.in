@@ -1,0 +1,18 @@
+# The cant ci/osv.py runs as for `cant scan CAN osv` (scanners/osv.toml): the runner's python3
+# (stdlib only: -I -S), the script, the CA certificates, and api.osv.dev. ci/scan-setup.sh
+# fills in @SCRIPT@, @PYLIB@ and @LIBS@ (what its _ssl module loads) and installs it in $XDG_CONFIG_HOME/cantainer/cants/.
+manifest_version = 1
+name = "cans-osv"
+version = "0.0.0"
+description = "Known vulnerabilities of a can's SBOM from OSV (the cans CI's ci/osv.py)"
+
+[entrypoint]
+path = "python3"
+args = ["-I", "-S", "@SCRIPT@"]
+
+[args]
+operands = "none"
+
+[capabilities]
+network = { allow = ["api.osv.dev:443"] }
+fs.ro = ["@SCRIPT@", "@PYLIB@", "/etc/ssl", "/usr/lib/ssl", "/usr/share/ca-certificates"@LIBS@]

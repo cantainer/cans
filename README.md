@@ -70,7 +70,9 @@ can digest every time.
 
 1. Write the top part: `name`, `version` (upstream's), `description`, `[build]` (a `runtime`
    preset, `node@VERSION` or `binary`, and a source, `npm` or `url`), the label
-   (`[capabilities]`, `[args]`, `[env]`: as little as the program needs), and a `[test]`.
+   (`[capabilities]`, `[args]`, `[env]`: as little as the program needs), and a `[test]`
+   (for an MCP server, `[[test.call]]`s of tools that work without an account, so the test,
+   and `cant lint` on it, covers real work).
 2. `cant build --lock`, then `cant build` and `cant run` it to check it works. `cant lint` runs
    it the same way and then lists what the sandbox refused and what the label grants that the
    run never used; CI runs each `[test]` under it too and puts that in the test job's summary.
@@ -93,9 +95,9 @@ security fixes arrive with the next bump, not at the next point release.
 
 Every build also checks each can's packages against [OSV](https://osv.dev)
 ([ci/osv.py](ci/osv.py)): Debian packages by source package, npm, PyPI and Go packages by
-name and version. The findings are in each test job's summary. This is a report for now; it
-doesn't fail the build. Advisories in npm, PyPI or Go packages are fixed by a newer version of
-the recipe's program.
+name and version. The findings are in each test job's summary, and the same lookup runs as
+the scanner `osv` below, whose high and critical findings stop a pull request. Advisories in
+npm, PyPI or Go packages are fixed by a newer version of the recipe's program.
 
 ## Scanners
 
@@ -108,15 +110,36 @@ the can. [scanners/](scanners/) has definitions for the scanner cans above; copy
 |---|---|
 | [gitleaks.toml](scanners/gitleaks.toml) | secrets shipped by mistake, in every file of the can |
 | [guarddog.toml](scanners/guarddog.toml) (with [guarddog-to-sarif.jq](scanners/guarddog-to-sarif.jq)) | malicious code in the can's npm packages; GuardDog writes JSON, which the built-in `jq` cant turns into SARIF |
+| [guarddog-pypi.toml](scanners/guarddog-pypi.toml) | the same for PyPI packages |
+| [osv.toml](scanners/osv.toml) | known vulnerabilities from OSV, through [ci/osv.py](ci/osv.py) as the cant `cans-osv` (the runner's python3, the SBOM, and only api.osv.dev); CI-only, set up by [ci/scan-setup.sh](ci/scan-setup.sh) |
 
 ```sh
 cant scan server-memory gitleaks
 ```
 
-The build workflow also scans every published can with gitleaks, on both architectures, and
-attests each report with cosign, keyless, as this workflow (`cant` 0.0.42,
-cantainer spec/can-format.md §7.1). `cant pull` keeps reports signed by the can's own signer,
-so after a pull `cant inspect ghcr.io/cantainer/NAME` shows them:
+[ci/scanners.toml](ci/scanners.toml) says which scanners CI runs on each can: gitleaks and osv
+on every can, GuardDog on node and python cans. On every pull request the test job runs them
+on the can as built, and [ci/gate.py](ci/gate.py) stops the PR on a finding that blocks
+(gitleaks: any; others: SARIF level error, or a security-severity of 7.0 or more) unless the
+recipe's `accepted.toml` names it with a reason:
+
+```toml
+# recipes/NAME/accepted.toml
+[[accepted]]
+scanner = "osv"
+rule = "GHSA-xxxx-xxxx-xxxx"
+match = "some-package"   # optional: text in the finding's message or location
+reason = "Why it's acceptable, and until when."
+```
+
+GuardDog's other findings (heuristics that also fire on ordinary code) are in the summary and
+the signed report, for a person to read. A scan that can't finish fails the job.
+
+After a push to main, the build workflow scans every published can again, on both
+architectures, attests each report with cosign, keyless, as this workflow (`cant` 0.0.42,
+cantainer spec/can-format.md §7.1), and uploads them to code scanning (the Security tab).
+`cant pull` keeps reports signed by the can's own signer, so after a pull
+`cant inspect ghcr.io/cantainer/NAME` shows them:
 
 ```
 reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main)

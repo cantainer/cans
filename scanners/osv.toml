@@ -1,0 +1,8 @@
+# Known vulnerabilities in a can's packages, from OSV (https://osv.dev), for the cans CI:
+# `cant scan CAN osv`. ci/osv.py reads the can's SBOM and asks the OSV API (Debian packages by
+# their source package, which osv-scanner can't do; cantainer/cans#11), and writes SARIF.
+#
+# It runs as the cant `cans-osv` (ci/cants/cans-osv.toml.in, set up by ci/scan-setup.sh): the
+# runner's python3 with the script, the SBOM read-only, and only api.osv.dev on the network.
+run = "cans-osv"
+args = ["--sarif", "{out}", "{sbom}"]

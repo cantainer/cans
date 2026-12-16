@@ -1,0 +1,16 @@
+# Findings the gate (ci/gate.py) lets through for this can, each with its reason. Each entry is
+# scoped to the package version: when an update fixes it, the gate reports it as stale.
+
+[[accepted]]
+scanner = "osv"
+match = "@modelcontextprotocol/sdk 1.26.0"
+reason = """exa-mcp-server 3.5.2 (the newest) still ships the MCP SDK 1.26.0; these advisories are
+about its HTTP transports (request size, task sessions) and its OAuth client. This can runs the
+server over stdio, where none of that code is used. Remove when exa-mcp-server ships SDK >= 1.32."""
+
+[[accepted]]
+scanner = "osv"
+match = "zod 3.25.76"
+reason = """Memory exhaustion while validating oversized input. The input is the local MCP client's,
+over stdio, and the worst case is this server running out of memory. zod 3 has no fixed release
+(the fix is 4.6.6); remove when exa-mcp-server moves to it."""
