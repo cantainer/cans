@@ -1,8 +1,9 @@
 name: can
 
-# One recipe's pipeline, called by build.yml once per recipe: build on amd64 and arm64, then
-# merge the two into one can (artifact `<recipe>`). A recipe merges as soon as its own two
-# builds are done, without waiting for the other recipes.
+# One recipe's pipeline, called by build.yml once per recipe: build on amd64 and arm64, and
+# for darwin/arm64 (macOS on Apple silicon) when the Canfile has [build.darwin] (built on Linux,
+# from upstream's darwin files), then merge the builds into one can (artifact `<recipe>`). A
+# recipe merges as soon as its own builds are done, without waiting for the other recipes.
 
 on:
   workflow_call:
@@ -30,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64, arm64]
+        arch: [amd64, arm64, darwin]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
@@ -39,22 +40,42 @@ jobs:
           # (SOURCE_DATE_EPOCH), which a shallow clone gets wrong.
           fetch-depth: 0
           persist-credentials: false
+      # The darwin row only for a Canfile with [build.darwin]; the others build Linux only.
+      - name: Platforms
+        id: platform
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          if [ "$ARCH" != darwin ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif python3 -I -c 'import sys, tomllib; sys.exit("darwin" not in tomllib.load(open(sys.argv[1], "rb"))["build"])' \
+              "recipes/$RECIPE/Canfile"; then
+            echo "build=true platform=darwin/arm64" | tr ' ' '\n' >> "$GITHUB_OUTPUT"
+          else
+            echo "$RECIPE has no [build.darwin]: Linux only"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        if: env.CANTAINER_REF == ''
+        if: steps.platform.outputs.build == 'true' && env.CANTAINER_REF == ''
         uses: cantainer/setup-cant@v0
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
-        if: env.CANTAINER_REF != ''
+        if: steps.platform.outputs.build == 'true' && env.CANTAINER_REF != ''
         run: ci/get-cant.sh
       - name: Build
+        if: steps.platform.outputs.build == 'true'
         env:
           ARCH: ${{ matrix.arch }}
+          PLATFORM: ${{ steps.platform.outputs.platform }}
         run: |
+          platform=()
+          [ -z "$PLATFORM" ] || platform=(--platform "$PLATFORM")
           cant build --explain "recipes/$RECIPE/Canfile"
-          cant build "recipes/$RECIPE/Canfile" -o "$RECIPE-$ARCH.can"
+          cant build "${platform[@]}" "recipes/$RECIPE/Canfile" -o "$RECIPE-$ARCH.can"
           tar -cf can.tar "$RECIPE-$ARCH.can"
       - uses: actions/upload-artifact@v4
+        if: steps.platform.outputs.build == 'true'
         with:
           name: ${{ inputs.recipe }}-${{ matrix.arch }}
           path: can.tar
@@ -80,8 +101,15 @@ jobs:
           pattern: ${{ inputs.recipe }}-*
       - name: Merge
         run: |
-          for a in amd64 arm64; do tar -xf "$RECIPE-$a/can.tar"; done
-          cant merge "$RECIPE-amd64.can" "$RECIPE-arm64.can" -o "$RECIPE.can"
+          # amd64 and arm64, and darwin when it was built.
+          cans=()
+          for a in amd64 arm64 darwin; do
+            if [ -f "$RECIPE-$a/can.tar" ]; then
+              tar -xf "$RECIPE-$a/can.tar"
+              cans+=("$RECIPE-$a.can")
+            fi
+          done
+          cant merge "${cans[@]}" -o "$RECIPE.can"
           tar -cf can.tar "$RECIPE.can"
       - uses: actions/upload-artifact@v4
         with:

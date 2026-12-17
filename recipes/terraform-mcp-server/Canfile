@@ -17,6 +17,10 @@ args = ["stdio"]
 # TFE_ADDRESS names) and raw.githubusercontent.com (its language guides); no files. Its HCP Terraform tools
 # need TFE_TOKEN: the token file it would otherwise read (~/.terraform.d) isn't granted.
 base = "debian:trixie@20261215T000000Z"
+# macOS on Apple silicon: upstream's own darwin build.
+[build.darwin]
+url = "https://releases.hashicorp.com/terraform-mcp-server/{version}/terraform-mcp-server_{version}_darwin_{arch}.zip"
+
 [capabilities]
 network = { allow = ["registry.terraform.io", "app.terraform.io", "raw.githubusercontent.com"], allow_env = ["TFE_ADDRESS"] }
 
@@ -34,6 +38,9 @@ source = "url https://releases.hashicorp.com/terraform-mcp-server/{version}/terr
 source_url = "https://github.com/hashicorp/terraform-mcp-server/archive/refs/tags/v{version}.tar.gz"
 base = "debian:trixie@20261215T000000Z"
 
+[lock.inputs.darwin]
+url = "https://releases.hashicorp.com/terraform-mcp-server/{version}/terraform-mcp-server_{version}_darwin_{arch}.zip"
+
 [lock.source.amd64]
 url = "https://releases.hashicorp.com/terraform-mcp-server/1.4.1/terraform-mcp-server_1.4.1_linux_amd64.zip"
 sha256 = "8b2526451162e16d803ab014f7070f0f412962cdffffdcf446e70a846362481b"
@@ -41,6 +48,10 @@ sha256 = "8b2526451162e16d803ab014f7070f0f412962cdffffdcf446e70a846362481b"
 [lock.source.arm64]
 url = "https://releases.hashicorp.com/terraform-mcp-server/1.4.1/terraform-mcp-server_1.4.1_linux_arm64.zip"
 sha256 = "02bd809e7225be9cac7d81be610e1082f63de0b134096f1119ef2d2e1524e662"
+
+[lock.source."darwin/arm64"]
+url = "https://releases.hashicorp.com/terraform-mcp-server/1.4.1/terraform-mcp-server_1.4.1_darwin_arm64.zip"
+sha256 = "10e6d49e8437b4099d2d4435d87b95c6896a98ec4ba140bdaa48d0aaadc17f1b"
 
 [lock.program_source]
 url = "https://github.com/hashicorp/terraform-mcp-server/archive/refs/tags/v1.4.1.tar.gz"
@@ -724,6 +735,311 @@ sum = "h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc="
 license = "BSD-3-Clause"
 
 [lock.gomod.arm64."gopkg.in/yaml.v3"]
+version = "v3.0.1"
+sum = "h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA="
+license = "MIT AND Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/cenkalti/backoff/v5"]
+version = "v5.0.3"
+sum = "h1:ZN+IMa753KfX5hd8vVaMixjnqRZ3y8CuJKRKj1xcsSM="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/cespare/xxhash/v2"]
+version = "v2.3.0"
+sum = "h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/felixge/httpsnoop"]
+version = "v1.1.0"
+sum = "h1:3YtUj32ZZkqZtt3sZZsClsymw/QDuVfpNhoA31zeORc="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/fsnotify/fsnotify"]
+version = "v1.9.0"
+sum = "h1:2Ml+OJNzbYCTzsxtv8vKSFD9PbJjmhYF14k/jKC7S9k="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."github.com/go-logr/logr"]
+version = "v1.4.4"
+sum = "h1:tG4xh9yMsRCAiodLVTxyrkzSZ9+o0L1Kg/+cPVcbP/8="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/go-logr/stdr"]
+version = "v1.2.2"
+sum = "h1:hSWxHoqTgW2S2qGc0LTAI563KZ5YKYRhT3MFKZMbjag="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/go-viper/mapstructure/v2"]
+version = "v2.5.0"
+sum = "h1:vM5IJoUAy3d7zRSVtIwQgBj7BiWtMPfmPEgAXnvj1Ro="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/google/go-querystring"]
+version = "v1.2.0"
+sum = "h1:yhqkPbu2/OH+V9BfpCVPZkNmUXhb2gBxJArfhIxNtP0="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."github.com/google/jsonschema-go"]
+version = "v0.4.3"
+sum = "h1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+DQPd0="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/google/pprof"]
+version = "v0.0.0-20250630185457-6e76a2b096b5"
+sum = "h1:xhMrHhTJ6zxu3gA4enFM9MLn9AY7613teCdFnlUVbSQ="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."github.com/google/uuid"]
+version = "v1.6.0"
+sum = "h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."github.com/grpc-ecosystem/grpc-gateway/v2"]
+version = "v2.30.0"
+sum = "h1:/Tnpcb2E0Pz/tN9s3bfEY2Q8ePCEX9iuS+cneUwncnw="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-cleanhttp"]
+version = "v0.5.2"
+sum = "h1:035FKYIWjmULyFRBKPs8TBQoi0x6d9G4xc9neXJWAZQ="
+license = "MPL-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-cleanhttp".source]
+url = "https://proxy.golang.org/github.com/hashicorp/go-cleanhttp/@v/v0.5.2.zip"
+sha256 = "e9f3dcfcb33172ba499b4f8e888169252d7f1e072082182124a6e2053523f7df"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-retryablehttp"]
+version = "v0.7.8"
+sum = "h1:ylXZWnqa7Lhqpk0L1P1LzDtGcCR0rPVUrx/c8Unxc48="
+license = "MPL-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-retryablehttp".source]
+url = "https://proxy.golang.org/github.com/hashicorp/go-retryablehttp/@v/v0.7.8.zip"
+sha256 = "9e2c175e4af37cdfeba28ed89250ad1fd691eda0fab167fafa9928222646b71e"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-slug"]
+version = "v0.16.8"
+sum = "h1:f4/sDZqRsxx006HrE6e9BE5xO9lWXydKhVoH6Kb0v1M="
+license = "MPL-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-slug".source]
+url = "https://proxy.golang.org/github.com/hashicorp/go-slug/@v/v0.16.8.zip"
+sha256 = "c042bec910a3481ba3b4b1483c2eee048f136a22fa3cec08130dd370a6ba0d94"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-tfe"]
+version = "v1.111.2"
+sum = "h1:Bzak6GbLANLsy+c335vdteJdBF7fRvMhgcM9fzKSvbs="
+license = "MPL-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-tfe".source]
+url = "https://proxy.golang.org/github.com/hashicorp/go-tfe/@v/v1.111.2.zip"
+sha256 = "b823132ebfc1e18193963895cf2cd82e175760481d6a655a8d41715319182d37"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-version"]
+version = "v1.9.0"
+sum = "h1:CeOIz6k+LoN3qX9Z0tyQrPtiB1DFYRPfCIBtaXPSCnA="
+license = "MPL-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/go-version".source]
+url = "https://proxy.golang.org/github.com/hashicorp/go-version/@v/v1.9.0.zip"
+sha256 = "b6c05489bf11a28c81cf38119782284c859d6c2d193b811d3f0117592eb31fcb"
+
+[lock.gomod."darwin/arm64"."github.com/hashicorp/jsonapi"]
+version = "v1.5.0"
+sum = "h1:toO1EpzVl1b3xTjC/Tw4XMIlHgJreeTnyb1a1sHnlPk="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/instana/go-sensor"]
+version = "v1.77.0"
+sum = "h1:akQvZHs3qzYBP9MkS9baF81SmecLzn3ghyPyWZI8Jq4="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/looplab/fsm"]
+version = "v1.0.3"
+sum = "h1:qtxBsa2onOs0qFOtkqwf5zE0uP0+Te+wlIvXctPKpcw="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/mark3labs/mcp-go"]
+version = "v0.58.0"
+sum = "h1:AWfBk8lgRR0KZYve7PaLbR2MIjpw1oK2eGpBApaNS+Q="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/modelcontextprotocol/go-sdk"]
+version = "v1.7.0"
+sum = "h1:yqjY2dsbKAC0LSuWZVBMrHgiG8ukXv6NRo0JiALay44="
+license = "Apache-2.0 AND MIT AND CC-BY-4.0"
+
+[lock.gomod."darwin/arm64"."github.com/opentracing/opentracing-go"]
+version = "v1.2.0"
+sum = "h1:uEJPy/1a5RIPAJ0Ov+OIO8OxWu77jEv+1B0VhjKrZUs="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/pelletier/go-toml/v2"]
+version = "v2.2.4"
+sum = "h1:mye9XuhQ6gvn5h28+VilKrrPoQVanw5PMw/TB0t5Ec4="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/sagikazarmark/locafero"]
+version = "v0.12.0"
+sum = "h1:/NQhBAkUb4+fH1jivKHWusDYFjMOOKU88eegjfxfHb4="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/santhosh-tekuri/jsonschema/v6"]
+version = "v6.0.2"
+sum = "h1:KRzFb2m7YtdldCEkzs6KqmJw4nqEVZGK7IN2kJkjTuQ="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/segmentio/asm"]
+version = "v1.1.3"
+sum = "h1:WM03sfUOENvvKexOLp+pCqgb/WDjsi7EK8gIsICtzhc="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/segmentio/encoding"]
+version = "v0.5.4"
+sum = "h1:OW1VRern8Nw6ITAtwSZ7Idrl3MXCFwXHPgqESYfvNt0="
+license = "MIT AND Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/sirupsen/logrus"]
+version = "v1.10.2"
+sum = "h1:G2SED73/qrAu6YwbdxOD6peLkCBI3z7L+ykJFTXJBBo="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/spf13/afero"]
+version = "v1.15.0"
+sum = "h1:b/YBCLWAJdFWJTN9cLhiXXcD7mzKn9Dm86dNnfyQw1I="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/spf13/cast"]
+version = "v1.10.0"
+sum = "h1:h2x0u2shc1QuLHfxi+cTJvs30+ZAHOGRic8uyGTDWxY="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/spf13/cobra"]
+version = "v1.10.2"
+sum = "h1:DMTTonx5m65Ic0GOoRY2c16WCbHxOOw6xxezuLaBpcU="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."github.com/spf13/pflag"]
+version = "v1.0.10"
+sum = "h1:4EBh2KAYBwaONj6b2Ye1GiHfwjqyROoF4RwYO+vPwFk="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."github.com/spf13/viper"]
+version = "v1.21.0"
+sum = "h1:x5S+0EU27Lbphp4UKm1C+1oQO+rKx36vfCoaVebLFSU="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/subosito/gotenv"]
+version = "v1.6.0"
+sum = "h1:9NlTDc1FTs4qu0DDq7AEtTPNw6SVm7uBMsUCUjABIf8="
+license = "MIT"
+
+[lock.gomod."darwin/arm64"."github.com/yosida95/uritemplate/v3"]
+version = "v3.0.2"
+sum = "h1:Ed3Oyj9yrmi9087+NczuL5BwkIc4wvTb5zIM+UJPGz4="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/auto/sdk"]
+version = "v1.2.1"
+sum = "h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"]
+version = "v0.71.0"
+sum = "h1:3g7B90UzBltIDKq1/5mrTGxTnOFDV0ICOhLoxiZ8jlg="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/otel"]
+version = "v1.46.0"
+sum = "h1:FHt5/CDyVxi/8IM1CH7VE/rRgq3kLHa2mSTVMO8AWyc="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"]
+version = "v1.46.0"
+sum = "h1:AP23h/mFgb/lc7tdck1Kfn9qxsM8TAeNPCU5C3pzaps="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/otel/metric"]
+version = "v1.46.0"
+sum = "h1:yBnkXvgV7AXFILZc5K6IZe/CBFF3OS7BJ8ov6/lj0K8="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/otel/sdk"]
+version = "v1.46.0"
+sum = "h1:h5CNQQjEbuQXY/JfZtgt3i7HVFV3aHPO2OAwO2eTYPI="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/otel/sdk/metric"]
+version = "v1.46.0"
+sum = "h1:0piZ26EG4RBfebb2jhDH6ERCYHoVWduc3kLgPCwSnSE="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/otel/trace"]
+version = "v1.46.0"
+sum = "h1:OULy7ccdJnZtJ0UDYFOIGaCmiWzJ8Vi2G/Rsu60qs1c="
+license = "Apache-2.0 AND BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."go.opentelemetry.io/proto/otlp"]
+version = "v1.11.0"
+sum = "h1:5rrYs0Ykyj50sdU/JU0x8etU+LubXWb+gED6TbEdMIk="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."go.yaml.in/yaml/v3"]
+version = "v3.0.5"
+sum = "h1:N6y/pJk8buWs9NY5ERU2HSMfm+IuD/OtfdAnq6kESPw="
+license = "MIT AND Apache-2.0"
+
+[lock.gomod."darwin/arm64"."golang.org/x/net"]
+version = "v0.61.0"
+sum = "h1:RR+6j/BTBCrggOLugxa+66R8FvoN6MHlzDlZIbN9YFw="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."golang.org/x/oauth2"]
+version = "v0.36.0"
+sum = "h1:peZ/1z27fi9hUOFCAZaHyrpWG5lwe0RJEEEeH0ThlIs="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."golang.org/x/sync"]
+version = "v0.24.0"
+sum = "h1:iqiDrGoDgyuvAKrhLQthUEzU/R378N78gXbBjxed7oA="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."golang.org/x/sys"]
+version = "v0.49.0"
+sum = "h1:XbzkgYJHdqh/8m2Uu0W/dQv8nktxx4BFHp1M0gROTXA="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."golang.org/x/text"]
+version = "v0.43.0"
+sum = "h1:1QivrlhwAsnMOcqgOdl9my7s9OyZl8O5/UGUTJVXoWc="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."golang.org/x/time"]
+version = "v0.16.0"
+sum = "h1:vMb6ptszcQMkcwiRTAuNNU50gom6++Q/6gY2hDM6VDE="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."google.golang.org/genproto/googleapis/api"]
+version = "v0.0.0-20260819154853-08b0e4226688"
+sum = "h1:ax2KzoSRIZU/M0cIxri3pKxy99vniH1PVxWC6si/eZI="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."google.golang.org/genproto/googleapis/rpc"]
+version = "v0.0.0-20260819154853-08b0e4226688"
+sum = "h1:cYNAzI2sUwhmCcoj9TxvihSrqsxt6uIkj3rDRhSDmW4="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."google.golang.org/grpc"]
+version = "v1.83.2"
+sum = "h1:EManeRomTObA0BU7I8vXgg/78uE5MJ9M8B39EX2WscU="
+license = "Apache-2.0"
+
+[lock.gomod."darwin/arm64"."google.golang.org/protobuf"]
+version = "v1.36.12"
+sum = "h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc="
+license = "BSD-3-Clause"
+
+[lock.gomod."darwin/arm64"."gopkg.in/yaml.v3"]
 version = "v3.0.1"
 sum = "h1:fxVm/GzAzEWqLHuvctI91KS9hhNmmWOoWu0XTYJS7CA="
 license = "MIT AND Apache-2.0"

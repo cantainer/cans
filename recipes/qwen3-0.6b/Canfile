@@ -48,10 +48,32 @@ exclude = [
   "**/llama-b13171/libllama.so",
   "**/llama-b13171/libllama-common.so",
   "**/llama-b13171/lib*.so.1.*",
+  # macOS (upstream's darwin archive): the same, as .dylib files, and Metal's tuning tool.
+  # libggml there links the RPC backend (libggml-rpc.1.dylib), so that one stays; the can has
+  # no network either way.
+  "**/llama-b13171/ggml-metal-tuning",
+  "**/llama-b13171/libllama-*-*-impl.dylib",
+  "**/llama-b13171/libllama-bench-impl.dylib",
+  "**/llama-b13171/libllama-cli-impl.dylib",
+  "**/llama-b13171/libllama-perplexity-impl.dylib",
+  "**/llama-b13171/libllama-quantize-impl.dylib",
+  "**/llama-b13171/libllama-server-impl.dylib",
+  "**/llama-b13171/libggml-rpc.dylib",
+  "**/llama-b13171/libmtmd*.dylib",
+  "**/llama-b13171/libggml.dylib",
+  "**/llama-b13171/libggml-base.dylib",
+  "**/llama-b13171/libggml-blas.dylib",
+  "**/llama-b13171/libggml-cpu.dylib",
+  "**/llama-b13171/libggml-metal.dylib",
+  "**/llama-b13171/libllama.dylib",
+  "**/llama-b13171/libllama-common.dylib",
+  "**/llama-b13171/lib*.1.*.dylib",
 ]
 # The model, and plain completion: the prompt is printed back by default, and the chat mode
 # would wait for input.
-args = ["-m", "$CAN/opt/can/qwen3-0.6b/models/Qwen3-0.6B-Q8_0.gguf", "-no-cnv", "--no-display-prompt"]
+# `-dev none`: the CPU only, on every platform (Linux's build has no other device; on macOS
+# Metal would need the GPU's services, which no cant gets).
+args = ["-m", "$CAN/opt/can/qwen3-0.6b/models/Qwen3-0.6B-Q8_0.gguf", "-no-cnv", "--no-display-prompt", "-dev", "none"]
 spdx = "MIT"
 base = "debian:trixie@20261215T000000Z"
 
@@ -65,6 +87,10 @@ license = "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3
 
 # The options a user gives. A file is read only when named after -f (the prompt) or -m
 # (another model); any other option that names a file reaches nothing.
+# macOS on Apple silicon: upstream's macOS archive (Metal and the CPU backend linked in).
+[build.darwin]
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b{version}/llama-b{version}-bin-macos-{arch}.tar.gz"
+
 [args.options]
 "-p" = "value"
 "-f" = "r"
@@ -98,6 +124,9 @@ path = "models/Qwen3-0.6B-Q8_0.gguf"
 spdx = "Apache-2.0"
 license = "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/LICENSE"
 
+[lock.inputs.darwin]
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b{version}/llama-b{version}-bin-macos-{arch}.tar.gz"
+
 [lock.source.amd64]
 url = "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-x64.tar.gz"
 sha256 = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
@@ -105,6 +134,10 @@ sha256 = "9dfd06783e12d2d03db426fa77497f380acea847b8b3ce1c24b9d6b11b401e9b"
 [lock.source.arm64]
 url = "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-ubuntu-arm64.tar.gz"
 sha256 = "3e4742f96a224d3e28f5eddb9e35dbe69927e63f9abde50fd42231038c4e237d"
+
+[lock.source."darwin/arm64"]
+url = "https://github.com/ggml-org/llama.cpp/releases/download/b13171/llama-b13171-bin-macos-arm64.tar.gz"
+sha256 = "2aabc6be47f7287c30c734c6af2118a765b8e1db17bde84af3a34c134561d84b"
 
 [lock.resources."qwen3-0.6b-q8_0"]
 url = "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf"

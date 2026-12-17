@@ -22,6 +22,9 @@ value_operands = 2
 "--rules" = "value"
 "--exclude-rules" = "value"
 
+# macOS on Apple silicon: the same packages, on the runtime's macOS build.
+[build.darwin]
+
 [capabilities]
 network = false
 fs.ensure_dirs = ["~/.cache/guarddog"]
@@ -39,6 +42,8 @@ runtime = "python@3.12.16+20261124"
 source = "pypi guarddog==3.2.0"
 base = "debian:trixie@20261215T000000Z"
 
+[lock.inputs.darwin]
+
 [lock.runtime.amd64]
 url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.12.16+20261124-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
 sha256 = "7e1adaea26c959d13aa1120be1ae62a1ea1bb52adcb382679fffe9217e22adff"
@@ -46,6 +51,10 @@ sha256 = "7e1adaea26c959d13aa1120be1ae62a1ea1bb52adcb382679fffe9217e22adff"
 [lock.runtime.arm64]
 url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.12.16+20261124-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
 sha256 = "518e24b37e356775d82d5609cd9d48e27e211381a39ae416381ba696bf76c25c"
+
+[lock.runtime."darwin/arm64"]
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.12.16+20261124-aarch64-apple-darwin-install_only_stripped.tar.gz"
+sha256 = "9d6d9d0d85feda3f9cb4eb3e048f0fed21ed280feda087927eaa4fbc7124826f"
 
 [lock.pypi.amd64.PyYAML]
 version = "6.0.5"
@@ -60,15 +69,15 @@ sha256 = "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0"
 license = "MIT"
 
 [lock.pypi.amd64.boto3]
-version = "1.45.0"
-url = "https://files.pythonhosted.org/packages/89/50/653a2948473562e1a8e6992262412c5760b3065c166fec339297c3618c15/boto3-1.45.0-py3-none-any.whl"
-sha256 = "20f5ccf84e3d75503cd15ecd8a2a4406aed0b2afcacf6fa254c02ca91f8358c1"
+version = "1.45.2"
+url = "https://files.pythonhosted.org/packages/6c/8c/7038b8b7f940d4bdf9789a3059667f6681a011390546909814c72ec21468/boto3-1.45.2-py3-none-any.whl"
+sha256 = "d657bb4ad994863fe4887b0be689d1c68f269d8c5794a5c18dca8994eca1b350"
 license = "Apache-2.0"
 
 [lock.pypi.amd64.botocore]
-version = "1.45.0"
-url = "https://files.pythonhosted.org/packages/78/23/19242f28a2215aa25476c84a8f960306b1fd69cb89c1587cec3699ad7954/botocore-1.45.0-py3-none-any.whl"
-sha256 = "7e6e691d806f1e055689cd11a2933669ed2fc92ca1e531d9b837db0d44684a6b"
+version = "1.45.2"
+url = "https://files.pythonhosted.org/packages/e6/0f/fd936a78098431494c176d4d42845ff0cd9ec12ddd79da1894e0b82834ce/botocore-1.45.2-py3-none-any.whl"
+sha256 = "6c9f7b49c613e695b5f1be5616b58f109978acbe3b6d9deba7ca073c02846e76"
 license = "Apache-2.0"
 
 [lock.pypi.amd64.certifi]
@@ -286,15 +295,15 @@ sha256 = "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0"
 license = "MIT"
 
 [lock.pypi.arm64.boto3]
-version = "1.45.0"
-url = "https://files.pythonhosted.org/packages/89/50/653a2948473562e1a8e6992262412c5760b3065c166fec339297c3618c15/boto3-1.45.0-py3-none-any.whl"
-sha256 = "20f5ccf84e3d75503cd15ecd8a2a4406aed0b2afcacf6fa254c02ca91f8358c1"
+version = "1.45.2"
+url = "https://files.pythonhosted.org/packages/6c/8c/7038b8b7f940d4bdf9789a3059667f6681a011390546909814c72ec21468/boto3-1.45.2-py3-none-any.whl"
+sha256 = "d657bb4ad994863fe4887b0be689d1c68f269d8c5794a5c18dca8994eca1b350"
 license = "Apache-2.0"
 
 [lock.pypi.arm64.botocore]
-version = "1.45.0"
-url = "https://files.pythonhosted.org/packages/78/23/19242f28a2215aa25476c84a8f960306b1fd69cb89c1587cec3699ad7954/botocore-1.45.0-py3-none-any.whl"
-sha256 = "7e6e691d806f1e055689cd11a2933669ed2fc92ca1e531d9b837db0d44684a6b"
+version = "1.45.2"
+url = "https://files.pythonhosted.org/packages/e6/0f/fd936a78098431494c176d4d42845ff0cd9ec12ddd79da1894e0b82834ce/botocore-1.45.2-py3-none-any.whl"
+sha256 = "6c9f7b49c613e695b5f1be5616b58f109978acbe3b6d9deba7ca073c02846e76"
 license = "Apache-2.0"
 
 [lock.pypi.arm64.certifi]
@@ -496,6 +505,232 @@ url = "https://files.pythonhosted.org/packages/df/7d/e51ecb0db87094976904a52eb52
 sha256 = "d29d0e137e0d77dd110186369276e88381f784bdc45b5932a2fb3463e2a1b1c7"
 
 [lock.pypi.arm64.yara-python.source]
+url = "https://files.pythonhosted.org/packages/51/38/347d1fcde4edabd338d5872ca5759ccfb95ff1cf5207dafded981fd08c4f/yara_python-4.5.4.tar.gz"
+sha256 = "4c682170f3d5cb3a73aa1bd0dc9ab1c0957437b937b7a83ff6d7ffd366415b9c"
+
+[lock.pypi."darwin/arm64".PyYAML]
+version = "6.0.5"
+url = "https://files.pythonhosted.org/packages/b1/7a/7f92e1d4288a0b20e2657a2438b3d1df8a07bc3c65dc16eed469a0e7bf7e/pyyaml-6.0.5-cp312-cp312-macosx_11_0_arm64.whl"
+sha256 = "33484b3c959ab405a3b120f664b0d8eb6aeae302b4e3fe3eab0e558d9eac7b5c"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".annotated-types]
+version = "0.8.0"
+url = "https://files.pythonhosted.org/packages/99/91/8acff4f5e50511b911bbccb72b8628a49c68ce14148cd9f6431094859a90/annotated_types-0.8.0-py3-none-any.whl"
+sha256 = "f072f4d804ea359e4eaf198b1af7a8b0943881a87f31bb764f8bf219bb9419e0"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".boto3]
+version = "1.45.2"
+url = "https://files.pythonhosted.org/packages/6c/8c/7038b8b7f940d4bdf9789a3059667f6681a011390546909814c72ec21468/boto3-1.45.2-py3-none-any.whl"
+sha256 = "d657bb4ad994863fe4887b0be689d1c68f269d8c5794a5c18dca8994eca1b350"
+license = "Apache-2.0"
+
+[lock.pypi."darwin/arm64".botocore]
+version = "1.45.2"
+url = "https://files.pythonhosted.org/packages/e6/0f/fd936a78098431494c176d4d42845ff0cd9ec12ddd79da1894e0b82834ce/botocore-1.45.2-py3-none-any.whl"
+sha256 = "6c9f7b49c613e695b5f1be5616b58f109978acbe3b6d9deba7ca073c02846e76"
+license = "Apache-2.0"
+
+[lock.pypi."darwin/arm64".certifi]
+version = "2026.11.20"
+url = "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
+sha256 = "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+license = "MPL-2.0"
+
+[lock.pypi."darwin/arm64".certifi.source]
+url = "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz"
+sha256 = "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e"
+
+[lock.pypi."darwin/arm64".cffi]
+version = "2.1.1"
+url = "https://files.pythonhosted.org/packages/54/7d/16e5a096677b5e313ca80cd5e5170efa3ea44624a82bb111925522da64b1/cffi-2.1.1-cp312-cp312-macosx_11_0_arm64.whl"
+sha256 = "f81b3b8f3d4e343550fa4baa0e479bba9f2d29ce9c2e9b51d1ce1718d7442fcf"
+license = "MIT-0"
+
+[lock.pypi."darwin/arm64".charset-normalizer]
+version = "3.5.3"
+url = "https://files.pythonhosted.org/packages/c6/3b/df144a2ee54de30605fb046b80c5948dca47499383e5efecfbca3c46c2f7/charset_normalizer-3.5.3-cp312-cp312-macosx_10_13_universal2.whl"
+sha256 = "92bf85ecec3ad6374ae50d870bd1deb34de12bc1158b5fd09036d4c435c6f58c"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".click]
+version = "8.5.1"
+url = "https://files.pythonhosted.org/packages/31/7d/164b7ffc8624fe9efb4221bf9af485d5c1e41b9ae118045d2b6dc5457d8b/click-8.5.1-py3-none-any.whl"
+sha256 = "8bb5376d2006950386f8c6427613334a2acadc5f559cb80e638d00b4df957e37"
+license = "BSD-3-Clause"
+
+[lock.pypi."darwin/arm64".configparser]
+version = "7.3.0"
+url = "https://files.pythonhosted.org/packages/48/07/6e0660b7d5012a4ad4459da74135f6487d51de5c8e43a80a5bc603f195b2/configparser-7.3.0-py3-none-any.whl"
+sha256 = "301444a02c87d115db7fb76eb8900cb5f79e1cb667c7e86537308dd822584a6a"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".cryptography]
+version = "51.0.1"
+url = "https://files.pythonhosted.org/packages/49/7f/8e4e67c45d820ac683a7c99e0542f2f2a30cc7431f1233bda41669edbd29/cryptography-51.0.1-cp311-abi3-macosx_11_0_arm64.whl"
+sha256 = "bd30acaa76c9f3a0037cb2a9250558bf207b98b9fc97dc1322654986f8a789c2"
+license = "Apache-2.0 OR BSD-3-Clause"
+
+[lock.pypi."darwin/arm64".disposable-email-domains]
+version = "0.0.237"
+url = "https://files.pythonhosted.org/packages/b1/12/6e21324dfd8750cb475114c48e42a876af7746a3f8818cabf35b1cd115a9/disposable_email_domains-0.0.237-py3-none-any.whl"
+sha256 = "d1bde8c216d117e001da3aa0d3f22dce2bbd7044e44e8dfbebc1aca33e0779a7"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".guarddog]
+version = "3.2.0"
+url = "https://files.pythonhosted.org/packages/52/8c/4fda2108f770d230e1c2702c7c2c2527b3ca668fbed7f1d2e5666e91119a/guarddog-3.2.0-py3-none-any.whl"
+sha256 = "e503812dc8cf79b74327b7a85a819d62bfb420e3fa8739a7f2f29a93a372c84d"
+license = "Apache-2.0"
+
+[lock.pypi."darwin/arm64".idna]
+version = "3.22"
+url = "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl"
+sha256 = "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+license = "BSD-3-Clause"
+
+[lock.pypi."darwin/arm64".jmespath]
+version = "1.1.0"
+url = "https://files.pythonhosted.org/packages/14/2f/967ba146e6d58cf6a652da73885f52fc68001525b4197effc174321d70b4/jmespath-1.1.0-py3-none-any.whl"
+sha256 = "a5663118de4908c91729bea0acadca56526eb2698e83de10cd116ae0f4e97c64"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".nono-py]
+version = "0.16.0"
+url = "https://files.pythonhosted.org/packages/38/8d/47e7e33796cb1fffc331760a6338abf18a381fa2613956c2d7931c77522a/nono_py-0.16.0-cp312-cp312-macosx_11_0_arm64.whl"
+sha256 = "70dcfad79ca7bc7354023b096b0b35daebfc4c36a8a17765cfddf3528ac0ba5a"
+license = "Apache-2.0"
+
+[lock.pypi."darwin/arm64".packaging]
+version = "26.4"
+url = "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl"
+sha256 = "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+license = "Apache-2.0 OR BSD-2-Clause"
+
+[lock.pypi."darwin/arm64".prettytable]
+version = "3.19.0"
+url = "https://files.pythonhosted.org/packages/b8/d0/2d400c99b00d83b6aa7a1e595f1ad48fc62e888d5848e9ecbc70622cf067/prettytable-3.19.0-py3-none-any.whl"
+sha256 = "66d0eaf75f21198e92ce09e59a12c140be76c78b8a89252e7e87ac8994f96383"
+license = "BSD-3-Clause"
+
+[lock.pypi."darwin/arm64".pycparser]
+version = "3.12"
+url = "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl"
+sha256 = "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
+license = "BSD-3-Clause"
+
+[lock.pypi."darwin/arm64".pydantic]
+version = "2.14.4"
+url = "https://files.pythonhosted.org/packages/8a/8c/824a686c4ba815ddb0722f9e66272088bccd4e1ae1d2f7015375e4a4fc7f/pydantic-2.14.4-py3-none-any.whl"
+sha256 = "653a2ad9f6d8858529c77c72717d0ea991d6c6837fe683246b2f4b2bbfc3fadc"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".pydantic_core]
+version = "2.50.5"
+url = "https://files.pythonhosted.org/packages/9f/6f/4e172894c2a4ca3bacd6c5f823ea5576df25eafe7593ffeb3576895b92aa/pydantic_core-2.50.5-cp312-cp312-macosx_11_0_arm64.whl"
+sha256 = "a9bcf23628860d5a90cacdc188ee3b7d0547a38eb985214f03e7002a6ca0e558"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".pygit2]
+version = "1.18.2"
+url = "https://files.pythonhosted.org/packages/bd/bf/469ec748d9d7989e5494eb5210f0752be4fb6b6bf892f9608cd2a1154dda/pygit2-1.18.2-cp312-cp312-macosx_10_13_universal2.whl"
+sha256 = "5eaf2855d78c5ad2a6c2ebf840f8717a8980c93567a91fbc0fc91650747454a4"
+
+[lock.pypi."darwin/arm64".pygit2.source]
+url = "https://files.pythonhosted.org/packages/2e/ea/762d00f6f518423cd889e39b12028844cc95f91a6413cf7136e184864821/pygit2-1.18.2.tar.gz"
+sha256 = "eca87e0662c965715b7f13491d5e858df2c0908341dee9bde2bc03268e460f55"
+
+[lock.pypi."darwin/arm64".python-dateutil]
+version = "2.9.0.post0"
+url = "https://files.pythonhosted.org/packages/ec/57/56b9bcc3c9c6a792fcbaf139543cee77261f3651ca9da0c93f5c1221264b/python_dateutil-2.9.0.post0-py2.py3-none-any.whl"
+sha256 = "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427"
+
+[lock.pypi."darwin/arm64".python-dateutil.source]
+url = "https://files.pythonhosted.org/packages/66/c0/0c8b6ad9f17a802ee498c46e004a0eb49bc148f2fd230864601a86dcf6db/python-dateutil-2.9.0.post0.tar.gz"
+sha256 = "37dd54208da7e1cd875388217d5e00ebd4179249f90fb72437e91a35459a0ad3"
+
+[lock.pypi."darwin/arm64".python-whois]
+version = "0.9.6"
+url = "https://files.pythonhosted.org/packages/46/53/d0ceb3ae30da8e8ec2d9af11050178f3b4114d5aa6a7f7074199db3c806f/python_whois-0.9.6-py3-none-any.whl"
+sha256 = "153261941a4d238b1278a4ca9b5b5e0590ed3b4d0c534ba111c4434d5d339410"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".requests]
+version = "2.34.2"
+url = "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl"
+sha256 = "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"
+license = "Apache-2.0"
+
+[lock.pypi."darwin/arm64".s3transfer]
+version = "0.19.4"
+url = "https://files.pythonhosted.org/packages/8a/ed/8594f59638e7c96391c6faa86ed7ff69c08ee18cc384af3cfcb374b711ab/s3transfer-0.19.4-py3-none-any.whl"
+sha256 = "9c2dbe1969cf080cbe1da01a99e96875c790dd4c98cfcc87b6f78a88b7b1d34b"
+
+[lock.pypi."darwin/arm64".s3transfer.source]
+url = "https://files.pythonhosted.org/packages/0d/61/1ae30166dbcdff16c5ede52db0c896a911f2ca8becd8efa5cce3fd283887/s3transfer-0.19.4.tar.gz"
+sha256 = "5a95b3b2406d40a141aaecc970015a4121fa7a34f6645284066cae069d1fa0e3"
+
+[lock.pypi."darwin/arm64".semantic-version]
+version = "2.10.0"
+url = "https://files.pythonhosted.org/packages/6a/23/8146aad7d88f4fcb3a6218f41a60f6c2d4e3a72de72da1825dc7c8f7877c/semantic_version-2.10.0-py2.py3-none-any.whl"
+sha256 = "de78a3b8e0feda74cabc54aab2da702113e33ac9d9eb9d2389bcf1f58b7d9177"
+license = "BSD"
+
+[lock.pypi."darwin/arm64".six]
+version = "1.17.0"
+url = "https://files.pythonhosted.org/packages/b7/ce/149a00dd41f10bc29e5921b496af8b574d8413afcd5e30dfa0ed46c2cc5e/six-1.17.0-py2.py3-none-any.whl"
+sha256 = "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".tarsafe]
+version = "0.0.5"
+url = "https://files.pythonhosted.org/packages/f1/8c/4aadcd0eca9001266ef026338df159cc5f75483abea8f9f97e2dc2fd705f/tarsafe-0.0.5-py3-none-any.whl"
+sha256 = "1a6aa8255c181d6070db3b083f6d969602c6306ba3dc7c836a288cc26a5c5bff"
+
+[lock.pypi."darwin/arm64".tarsafe.source]
+url = "https://files.pythonhosted.org/packages/17/a3/7787b1103146248f365528f1a4870e5d6c79c82175a1f8b5117617621bf3/tarsafe-0.0.5.tar.gz"
+sha256 = "cbdffc260d8a33f0e35ed7b70b2e2f56ad40e77019e5384bbe1cfc1ccccac79a"
+
+[lock.pypi."darwin/arm64".termcolor]
+version = "3.4.0"
+url = "https://files.pythonhosted.org/packages/af/8c/27924909b4745a90d931978b76d182b9fb3372e5b88dea6f0221e647ab7b/termcolor-3.4.0-py3-none-any.whl"
+sha256 = "eacb73868bc126e423bce347b91a8bbe437851dd2ac6adaf917bfcb087b44d76"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".typing-inspection]
+version = "0.4.5"
+url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl"
+sha256 = "bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".typing_extensions]
+version = "4.16.0"
+url = "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl"
+sha256 = "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+license = "PSF-2.0"
+
+[lock.pypi."darwin/arm64".urllib3]
+version = "2.8.1"
+url = "https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl"
+sha256 = "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"
+license = "MIT"
+
+[lock.pypi."darwin/arm64".wcwidth]
+version = "0.9.6"
+url = "https://files.pythonhosted.org/packages/68/30/899d780b74db3c81ab3ccf0d9b33e9c0ece66d44ef339d57522a27e73d97/wcwidth-0.9.6-cp310-abi3-macosx_11_0_arm64.whl"
+sha256 = "588d1eca0332b5032ac36d659a429f6a0ed37e30a9160101d08352568d9f7349"
+
+[lock.pypi."darwin/arm64".wcwidth.source]
+url = "https://files.pythonhosted.org/packages/26/a7/47de4acf6d05145685a9c8ac9de666af935a1cf491197e8add76d4c4f21d/wcwidth-0.9.6.tar.gz"
+sha256 = "17ed780897b9dcc95eb71324425b2bc0500a6f4d4f2461db6ac4fd212daa3f3c"
+
+[lock.pypi."darwin/arm64".yara-python]
+version = "4.5.4"
+url = "https://files.pythonhosted.org/packages/5a/cc/deaf10b6b31ee81842176affce79d57c3b6df50e894cf6cdbb1f0eb12af2/yara_python-4.5.4-cp312-cp312-macosx_14_0_arm64.whl"
+sha256 = "ade234700c492bce0efda96c1cdcd763425016e40df4a8d30c4c4e6897be5ace"
+
+[lock.pypi."darwin/arm64".yara-python.source]
 url = "https://files.pythonhosted.org/packages/51/38/347d1fcde4edabd338d5872ca5759ccfb95ff1cf5207dafded981fd08c4f/yara_python-4.5.4.tar.gz"
 sha256 = "4c682170f3d5cb3a73aa1bd0dc9ab1c0957437b937b7a83ff6d7ffd366415b9c"
 
@@ -840,6 +1075,89 @@ sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
 license = "Zlib"
 
 [lock.bundled.arm64.zlib-ng]
+version = "2.2.4"
+url = "https://github.com/python/cpython-source-deps/archive/refs/tags/zlib-ng-2.2.4.tar.gz"
+sha256 = "00bbd88709bc416cb96160ab61d3e1c8f76e106799af7328d0fe434dc7dd5004"
+license = "Zlib"
+
+[lock.bundled."darwin/arm64".bzip2]
+version = "1.0.8"
+url = "https://astral-sh.github.io/mirror/files/bzip2-1.0.8.tar.gz"
+sha256 = "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
+license = "bzip2-1.0.6"
+
+[lock.bundled."darwin/arm64".cpython]
+version = "3.12.16"
+url = "https://www.python.org/ftp/python/3.12.16/Python-3.12.16.tar.xz"
+sha256 = "b5796915dc45ff745cfb4e990a7e7c93d6f546328a102ce31448d69ebc37575c"
+license = "Python-2.0 AND CNRI-Python"
+
+[lock.bundled."darwin/arm64".expat]
+version = "2.11.0"
+url = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz"
+sha256 = "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+license = "MIT"
+
+[lock.bundled."darwin/arm64".libedit]
+version = "20260512-3.1"
+url = "https://thrysoee.dk/editline/libedit-20260512-3.1.tar.gz"
+sha256 = "432d5e7ea8b0116dd39f2eca7bc11d0eed77faa6b77ea526ace89907c23ea4a0"
+license = "BSD-3-Clause"
+
+[lock.bundled."darwin/arm64".libffi]
+version = "3.8.1"
+url = "https://github.com/libffi/libffi/releases/download/v3.8.1/libffi-3.8.1.tar.gz"
+sha256 = "81e879c094cc5ec3186c48510c6385ac6b3e866192e8bc71a35245703757ee40"
+license = "MIT"
+
+[lock.bundled."darwin/arm64".mpdecimal]
+version = "4.0.0"
+url = "https://astral-sh.github.io/mirror/files/mpdecimal-4.0.0.tar.gz"
+sha256 = "942445c3245b22730fd41a67a7c5c231d11cb1b9936b9c0f76334fb7d0b4468c"
+license = "BSD-2-Clause"
+
+[lock.bundled."darwin/arm64".ncurses]
+version = "6.5"
+url = "https://astral-sh.github.io/mirror/files/ncurses-6.5.tar.gz"
+sha256 = "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
+license = "X11"
+
+[lock.bundled."darwin/arm64"."openssl-3.5"]
+version = "3.5.9"
+url = "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz"
+sha256 = "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+license = "Apache-2.0"
+
+[lock.bundled."darwin/arm64".sqlite]
+version = "3540100"
+url = "https://www.sqlite.org/2026/sqlite-autoconf-3540100.tar.gz"
+sha256 = "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e"
+
+[lock.bundled."darwin/arm64".tcl]
+version = "9.0.4"
+url = "https://prdownloads.sourceforge.net/tcl/tcl9.0.4-src.tar.gz"
+sha256 = "d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f32573b467f7551ea"
+license = "TCL"
+
+[lock.bundled."darwin/arm64".uuid]
+version = "1.0.3"
+url = "https://sourceforge.net/projects/libuuid/files/libuuid-1.0.3.tar.gz"
+sha256 = "46af3275291091009ad7f1b899de3d0cea0252737550e7919d17237997db5644"
+license = "BSD-3-Clause"
+
+[lock.bundled."darwin/arm64".xz]
+version = "5.8.4"
+url = "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz"
+sha256 = "0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9"
+license = "0BSD"
+
+[lock.bundled."darwin/arm64".zlib]
+version = "1.4"
+url = "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz"
+sha256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+license = "Zlib"
+
+[lock.bundled."darwin/arm64".zlib-ng]
 version = "2.2.4"
 url = "https://github.com/python/cpython-source-deps/archive/refs/tags/zlib-ng-2.2.4.tar.gz"
 sha256 = "00bbd88709bc416cb96160ab61d3e1c8f76e106799af7328d0fe434dc7dd5004"

@@ -58,7 +58,10 @@ def say(msg):
 def main():
     canfile, can = sys.argv[1], sys.argv[2]
     lock = tomllib.load(open(canfile, "rb"))["lock"]
-    arch = {"x86_64": "amd64", "aarch64": "arm64"}[platform.machine()]
+    # The lock's key for this machine: Linux by architecture, macOS on Apple silicon as
+    # darwin/arm64 (upstream's macOS archive; no Docker there, and macOS's own C library).
+    darwin = platform.system() == "Darwin"
+    arch = "darwin/arm64" if darwin else {"x86_64": "amd64", "aarch64": "arm64"}[platform.machine()]
     runner = ["canx"] if os.environ.get("CAN_TEST_RUNNER") == "canx" else ["cant", "run"]
     work = pathlib.Path(tempfile.mkdtemp())
     home = work / "home"
@@ -95,7 +98,7 @@ def main():
     with tarfile.open(archive) as t:
         t.extractall(native_dir, filter="tar")
     program = next(native_dir.glob("*/llama-completion"))
-    base = ["-m", str(model), "-no-cnv", "--no-display-prompt"]
+    base = ["-m", str(model), "-no-cnv", "--no-display-prompt", "-dev", "none"]  # the Canfile's args
 
     def native_run(*args):
         return subprocess.run(
@@ -160,7 +163,9 @@ def main():
     # Inside Docker: `cant` and the store mounted at their own paths, this user.
     docker = os.environ.get("CAN_TEST_DOCKER", "docker").split()
     cant_bin = os.path.realpath(shutil.which("cant"))
-    if shutil.which(docker[-1]) is None:
+    if darwin:
+        say("SKIP: Docker runs Linux cans only (this is the darwin build)")
+    elif shutil.which(docker[-1]) is None:
         say("SKIP: no docker")
     else:
         mounts = [cant_bin, os.environ["XDG_DATA_HOME"], str(work)]
@@ -207,7 +212,11 @@ def main():
         ("time to first token (ms)", c["ttft"], n["ttft"], c["ttft"] / n["ttft"] - 1, False),
     ]
     # The can brings its own glibc (Debian's, from the lock's base); native uses the host's.
-    libcs = f"glibc {lock['libs'][arch]['libc6']['version']} in the can, {platform.libc_ver()[1]} native"
+    # On macOS both use the system's.
+    if darwin:
+        libcs = f"macOS {platform.mac_ver()[0]}'s libraries"
+    else:
+        libcs = f"glibc {lock['libs'][arch]['libc6']['version']} in the can, {platform.libc_ver()[1]} native"
     table = [f"### qwen3-0.6b on {arch}: the can against native (4 threads, best of 3; {libcs})", "",
              "| | can | native | can slower by |", "|---|---|---|---|"]
     table += [f"| {name} | {cv:.1f} | {nv:.1f} | {d:+.1%} |" for name, cv, nv, d, _ in rows]
