@@ -12,6 +12,9 @@ name: build
 # (five at a time on GitHub's Free plan), so the macOS row is one job each (test-darwin,
 # reports-darwin) that takes the run's recipes with [build.darwin], several side by side
 # (ci/darwin.sh). The per-recipe steps are shared scripts: ci/test-can.sh, ci/report-can.sh.
+# When no macOS runner picks test-darwin up at all, the Linux-only cans are published (the
+# `macos` job decides) and retry-macos.yml re-runs test-darwin later, which publishes the cans
+# with every platform under the same tags.
 #
 # A change that stays inside recipes/<name>/ builds only the recipes it touches; any other
 # change, and a manual run, builds every recipe (ci/recipes.py).
@@ -205,12 +208,39 @@ jobs:
           NAMES: ${{ needs.recipes.outputs.darwin }}
         run: ci/darwin.sh test "$NAMES"
 
+  # Which cans to publish, from how test-darwin ended (ci/macos-cans.sh): `full` (it passed, or
+  # the run has no darwin recipe), `linux` (no macOS runner picked it up: the Linux-only cans go
+  # out now, and retry-macos.yml re-runs test-darwin later, which re-runs this and the push with
+  # the full cans; a can's tags then move to the full can), or `blocked` (a real failure).
+  macos:
+    needs: [recipes, test-darwin]
+    if: ${{ !cancelled() && needs.recipes.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+    outputs:
+      cans: ${{ steps.verdict.outputs.cans }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.test-darwin.result }}
+        run: |
+          cans=$(ci/macos-cans.sh "$RESULT")
+          echo "test-darwin: $RESULT; publishing: $cans"
+          [ "$cans" != linux ] || echo "::warning::no macOS runner: the Linux-only cans are published now; retry-macos.yml brings the darwin builds"
+          echo "cans=$cans" >> "$GITHUB_OUTPUT"
+
   push:
-    needs: [recipes, test, test-darwin]
-    # test-darwin is skipped when no recipe of the run has a darwin build.
+    needs: [recipes, test, macos]
     if: >-
-      !cancelled() && needs.test.result == 'success'
-      && contains(fromJSON('["success", "skipped"]'), needs.test-darwin.result)
+      !cancelled() && needs.test.result == 'success' && needs.macos.result == 'success'
+      && needs.macos.outputs.cans != 'blocked'
     strategy:
       fail-fast: false
       # A few pushes at a time: GHCR answers 429 when many cans upload hundreds of blobs at
@@ -259,11 +289,11 @@ jobs:
       - name: Get cant (built from CANTAINER_REF)
         if: github.event_name != 'pull_request' && env.CANTAINER_REF != ''
         run: ci/get-cant.sh
-      - name: Get the merged can
+      - name: Get the merged can (every platform, or Linux only while macOS waits)
         if: github.event_name != 'pull_request'
         uses: actions/download-artifact@v4
         with:
-          name: ${{ matrix.recipe }}
+          name: ${{ needs.macos.outputs.cans == 'linux' && format('{0}-linux', matrix.recipe) || matrix.recipe }}
           path: ${{ matrix.recipe }}
       - name: Push
         if: github.event_name != 'pull_request'
@@ -388,8 +418,11 @@ jobs:
   # identity), the recipes side by side on one runner (ci/darwin.sh), as test-darwin. It also
   # runs each can through canx as anyone would on a Mac.
   reports-darwin:
-    if: github.event_name != 'pull_request' && needs.recipes.outputs.darwin != '[]'
-    needs: [recipes, push]
+    # Only when the cans with darwin builds went out (not the Linux-only ones).
+    if: >-
+      github.event_name != 'pull_request' && needs.recipes.outputs.darwin != '[]'
+      && needs.macos.outputs.cans == 'full'
+    needs: [recipes, macos, push]
     runs-on: macos-15
     permissions:
       contents: read

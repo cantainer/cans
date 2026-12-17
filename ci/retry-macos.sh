@@ -11,7 +11,9 @@
 # A run is retried only when every failed or cancelled job of its latest attempt was such a
 # cancellation: a real failure, a cancel by hand or by a newer push (no annotation), or a
 # timeout is left to a person. `gh run rerun --failed` re-runs those jobs and the ones that
-# waited on them (push, signing, reports), in the same run. The wait before each retry grows
+# depend on them, in the same run: after test-darwin, build.yml's `macos` verdict, the push
+# (now with the cans of every platform, where the first attempt published Linux-only ones),
+# signing and the reports. The wait before each retry grows
 # (10, 20, 40, 60 minutes); after MAX_ATTEMPTS attempts in all the run stays red. Needs GH_TOKEN
 # with actions: write (and checks: read for the annotations); GITHUB_REPOSITORY names the repo.
 set -euo pipefail
