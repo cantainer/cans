@@ -11,6 +11,9 @@
 #
 #   ci/macos-cans.sh RESULT    # RESULT: needs.test-darwin.result; prints full, linux or blocked
 #
+# A job no runner picked up reaches the jobs that need it as `abandoned` (the jobs API calls it
+# `cancelled`): both are checked for the annotation.
+#
 # Needs GH_TOKEN (actions: read, checks: read), GITHUB_REPOSITORY, GITHUB_RUN_ID and
 # GITHUB_RUN_ATTEMPT for the cancelled case.
 set -euo pipefail
@@ -27,7 +30,7 @@ api() {
 
 case "$result" in
 success | skipped) echo full ;;
-cancelled)
+cancelled | abandoned)
   job=$(api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=30" \
     --paginate --jq '.jobs[] | select(.name == "test-darwin") | .id' | head -n 1)
   notes=""
