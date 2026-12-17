@@ -82,7 +82,10 @@ can digest every time.
    (for an MCP server, `[[test.call]]`s of tools that work without an account, so the test,
    and `cant lint` on it, covers real work). Add `[build.darwin]` for a macOS build: empty
    for `node@` and `python@` recipes, upstream's darwin archive (`url = ...`) for `binary`
-   ones. CI then also builds it and runs the `[test]` on a macOS runner.
+   ones. CI then also builds it and runs the `[test]` on a macOS runner (one job for every
+   darwin recipe of a run; GitHub's macOS runners are scarce, and when none picks the job up,
+   [retry-macos.yml](.github/workflows/retry-macos.yml) re-runs it after a growing wait, up to
+   five attempts).
 2. `cant build --lock`, then `cant build` and `cant run` it to check it works. `cant lint` runs
    it the same way and then lists what the sandbox refused and what the label grants that the
    run never used; CI runs each `[test]` under it too and puts that in the test job's summary.
