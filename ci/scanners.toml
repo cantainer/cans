@@ -11,6 +11,15 @@ python = ["guarddog-pypi"]
 
 [recipes]
 
+# Where a scanner runs, if not everywhere ("linux", "darwin"; the machine running the scan).
+# GuardDog is Linux-only: on macOS something in it starts a sandbox of its own, which a program
+# already in a cant's Seatbelt sandbox may not do ("Sandbox initialization failed: Operation not
+# permitted"). The Linux reports cover the same npm and PyPI package code. Maintainer's choice,
+# 2026-12-17.
+[platforms]
+guarddog = ["linux"]
+guarddog-pypi = ["linux"]
+
 # What blocks, per scanner (default "high"):
 #   "any"     every result: a secret in a can is never fine;
 #   "warning" results at SARIF level warning or error;

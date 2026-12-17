@@ -119,7 +119,7 @@ the can. [scanners/](scanners/) has definitions for the scanner cans above; copy
 | Definition | What it looks for |
 |---|---|
 | [gitleaks.toml](scanners/gitleaks.toml) | secrets shipped by mistake, in every file of the can |
-| [guarddog.toml](scanners/guarddog.toml) (with [guarddog-to-sarif.jq](scanners/guarddog-to-sarif.jq)) | malicious code in the can's npm packages; GuardDog writes JSON, which the built-in `jq` cant turns into SARIF |
+| [guarddog.toml](scanners/guarddog.toml) (with [guarddog-to-sarif.jq](scanners/guarddog-to-sarif.jq)) | malicious code in the can's npm packages; GuardDog writes JSON, which the built-in `jq` cant turns into SARIF. Linux only: on macOS GuardDog starts a sandbox of its own, which a cant may not (macOS reports carry gitleaks and osv) |
 | [guarddog-pypi.toml](scanners/guarddog-pypi.toml) | the same for PyPI packages |
 | [osv.toml](scanners/osv.toml) | known vulnerabilities from OSV, through [ci/osv.py](ci/osv.py) as the cant `cans-osv` (the runner's python3, the SBOM, and only api.osv.dev); CI-only, set up by [ci/scan-setup.sh](ci/scan-setup.sh) |
 
