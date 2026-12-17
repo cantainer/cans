@@ -10,7 +10,7 @@ name: build
 #
 # Linux tests and reports run as a job per recipe and architecture. macOS runners are scarce
 # (five at a time on GitHub's Free plan), so the macOS row is one job each (test-darwin,
-# reports-darwin) that takes the run's recipes with [build.darwin] one after another
+# reports-darwin) that takes the run's recipes with [build.darwin], several side by side
 # (ci/darwin.sh). The per-recipe steps are shared scripts: ci/test-can.sh, ci/report-can.sh.
 #
 # A change that stays inside recipes/<name>/ builds only the recipes it touches; any other
@@ -173,10 +173,10 @@ jobs:
             registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
           ci/test-can.sh canx "$NAME" "$PWD/$NAME.can"
 
-  # The macOS row of the test job: every recipe of this run that has [build.darwin], one after
-  # another on one macos-15 runner (the oldest Apple silicon one), with ci/test-can.sh's steps
-  # (ci/darwin.sh). macOS runners are scarce, so not a job per recipe; when a change touches
-  # only some recipes, only those run here too.
+  # The macOS row of the test job: every recipe of this run that has [build.darwin], side by
+  # side on one macos-15 runner (the oldest Apple silicon one), with ci/test-can.sh's steps
+  # (ci/darwin.sh; a recipe with its own test.py runs alone). macOS runners are scarce, so not
+  # a job per recipe; when a change touches only some recipes, only those run here too.
   test-darwin:
     needs: [recipes, can]
     if: needs.recipes.outputs.darwin != '[]'
@@ -387,7 +387,7 @@ jobs:
         run: ci/report-can.sh check "$NAME" "ghcr.io/cantainer/$NAME@$(cat "digest/$NAME")"
 
   # The macOS row of the reports job (darwin/arm64 reports, attested by the same workflow
-  # identity), one recipe after another on one runner (ci/darwin.sh), as test-darwin. It also
+  # identity), the recipes side by side on one runner (ci/darwin.sh), as test-darwin. It also
   # runs each can through canx as anyone would on a Mac.
   reports-darwin:
     if: github.event_name != 'pull_request' && needs.recipes.outputs.darwin != '[]'

@@ -26,6 +26,12 @@ if [ "$(uname -s)" = Darwin ]; then
   # /usr/bin/python3 is a stub for the developer tools.
   python=$(py 'import os, sys; print(os.path.realpath(sys.executable))')
   pylib=$(py 'import os, sys; print(os.path.realpath(sys.base_prefix))')
+  # A framework build (python.org's, which setup-python installs on the runners) doesn't run
+  # in bin/python3.x: that program only starts Resources/Python.app/Contents/MacOS/Python, a
+  # second program the cant may not execute (the prefix is read-only). Run that one directly.
+  if [ -x "$pylib/Resources/Python.app/Contents/MacOS/Python" ]; then
+    python=$pylib/Resources/Python.app/Contents/MacOS/Python
+  fi
   # Every library python3 and its _ssl module load from outside macOS's own (/usr/lib,
   # /System): Homebrew's OpenSSL, gettext and so on, each by the path named and its real path.
   ssl_libs=$(python3 -I -S - "$python" "$ssl_module" <<'PY'
