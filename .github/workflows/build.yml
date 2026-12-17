@@ -40,7 +40,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.44
+        default: 0.0.45
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -53,10 +53,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.44' }}
-  # TEMPORARY (until cant 0.0.45 is released, then CANT_VERSION 0.0.45 instead): pull requests
-  # build cant from cantainer main, which reads [build.darwin]. Pull requests never push.
-  CANTAINER_REF: ${{ inputs.cantainer_ref || (github.event_name == 'pull_request' && 'main') || '' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.45' }}
+  CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:
   recipes:
