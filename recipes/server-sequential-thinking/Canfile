@@ -13,6 +13,9 @@ license = "https://raw.githubusercontent.com/modelcontextprotocol/servers/b502fd
 # The label: nothing. It keeps its thoughts in memory and prints them to stderr. Its
 # `--transport http` mode needs the network, which this can doesn't have: stdio only.
 base = "debian:trixie@20261215T000000Z"
+# macOS on Apple silicon: the same packages, on the runtime's macOS build.
+[build.darwin]
+
 [capabilities]
 network = false
 
@@ -35,6 +38,8 @@ source = "npm @modelcontextprotocol/server-sequential-thinking@2.2.0"
 license = "https://raw.githubusercontent.com/modelcontextprotocol/servers/b502fd9fc711de7285977396db3b8a732d1c9f64/LICENSE"
 base = "debian:trixie@20261215T000000Z"
 
+[lock.inputs.darwin]
+
 [lock.runtime.amd64]
 url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz"
 sha256 = "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
@@ -43,14 +48,18 @@ sha256 = "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
 url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.xz"
 sha256 = "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c"
 
+[lock.runtime."darwin/arm64"]
+url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.xz"
+sha256 = "1d64136c8a43d648d1b3bad10797a4c995b1ca032d2bde8799de43b37f058fe5"
+
 [lock.license]
 url = "https://raw.githubusercontent.com/modelcontextprotocol/servers/b502fd9fc711de7285977396db3b8a732d1c9f64/LICENSE"
 sha256 = "0382b0057770ca05e9c350a50aa3b1c1fea84da0bc81d723bf00b9aa841be58a"
 
 [lock.npm."node_modules/@hono/node-server"]
-version = "2.1.11"
-resolved = "https://registry.npmjs.org/@hono/node-server/-/node-server-2.1.11.tgz"
-integrity = "sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog=="
+version = "2.1.13"
+resolved = "https://registry.npmjs.org/@hono/node-server/-/node-server-2.1.13.tgz"
+integrity = "sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw=="
 license = "MIT"
 
 [lock.npm."node_modules/@hono/node-server".peerDependencies]
@@ -117,9 +126,9 @@ integrity = "sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXK
 license = "MIT"
 
 [lock.npm."node_modules/hono"]
-version = "4.13.26"
-resolved = "https://registry.npmjs.org/hono/-/hono-4.13.26.tgz"
-integrity = "sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ=="
+version = "4.13.27"
+resolved = "https://registry.npmjs.org/hono/-/hono-4.13.27.tgz"
+integrity = "sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ=="
 license = "MIT"
 
 [lock.npm."node_modules/zod"]

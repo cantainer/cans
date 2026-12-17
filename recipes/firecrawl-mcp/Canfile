@@ -12,6 +12,9 @@ run = "dist/index.js"
 # every cant that has the network.
 # FIRECRAWL_API_URL points it at a self-hosted Firecrawl instead.
 base = "debian:trixie@20261215T000000Z"
+# macOS on Apple silicon: the same packages, on the runtime's macOS build.
+[build.darwin]
+
 [capabilities]
 network = { allow = ["api.firecrawl.dev"], allow_env = ["FIRECRAWL_API_URL"] }
 
@@ -29,6 +32,8 @@ runtime = "node@24.22.3"
 source = "npm firecrawl-mcp@3.42.0"
 base = "debian:trixie@20261215T000000Z"
 
+[lock.inputs.darwin]
+
 [lock.runtime.amd64]
 url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz"
 sha256 = "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
@@ -36,6 +41,10 @@ sha256 = "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
 [lock.runtime.arm64]
 url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.xz"
 sha256 = "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c"
+
+[lock.runtime."darwin/arm64"]
+url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.xz"
+sha256 = "1d64136c8a43d648d1b3bad10797a4c995b1ca032d2bde8799de43b37f058fe5"
 
 [lock.npm."node_modules/@modelcontextprotocol/core"]
 version = "2.4.0"
@@ -285,9 +294,9 @@ license = "MIT"
 function-bind = "^1.1.2"
 
 [lock.npm."node_modules/hono"]
-version = "4.13.26"
-resolved = "https://registry.npmjs.org/hono/-/hono-4.13.26.tgz"
-integrity = "sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ=="
+version = "4.13.27"
+resolved = "https://registry.npmjs.org/hono/-/hono-4.13.27.tgz"
+integrity = "sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ=="
 license = "MIT"
 
 [lock.npm."node_modules/https-proxy-agent"]
