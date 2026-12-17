@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# One recipe's checks in build.yml's test job, step by step. On Linux each part is a step of a
+# job per recipe and architecture; on macOS, ci/darwin.sh runs all four for each recipe in turn
+# on one runner.
+#
+#   ci/test-can.sh test NAME CAN   [test], the recipe's test.py, and (Linux) the same test under
+#                                  `cant lint`; the SBOMs as installed go to $RUNNER_TEMP/sbom/NAME
+#   ci/test-can.sh osv  NAME       the known advisories in those SBOMs, a Markdown table on stdout
+#   ci/test-can.sh scan NAME CAN   the recipe's scanners (ci/scanners.toml) on the can, then the
+#                                  gate: fails on a blocking finding accepted.toml doesn't name
+#   ci/test-can.sh canx NAME CAN   pushed to the registry on 127.0.0.1:5000 (started by the
+#                                  caller), approved, and tested again through canx
+#
+# ARCH (amd64, arm64 or darwin) names the row in the job summary.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+step=${1:?step} name=${2:?recipe}
+arch=${ARCH:?set ARCH to amd64, arm64 or darwin}
+summary=${GITHUB_STEP_SUMMARY:-/dev/null}
+sboms="${RUNNER_TEMP:?}/sbom/$name"
+canfile="recipes/$name/Canfile"
+
+case "$step" in
+test)
+  can=${3:?can}
+  XDG_DATA_HOME=$(mktemp -d)
+  export XDG_DATA_HOME
+  cant inspect "$can"
+  python3 -I ci/can-test.py "$canfile" "$can"
+  # A recipe's own checks beyond [test] (recipes/qwen3-0.6b/test.py: against the engine's
+  # native build), with the same arguments.
+  if [ -f "recipes/$name/test.py" ]; then
+    python3 -I "recipes/$name/test.py" "$canfile" "$can"
+  fi
+  # The same test under `cant lint`: what the sandbox refused and what the label grants
+  # unused, into the job summary. Report-only (gating is PLAN-MCP-CANS.md 7.6). Not on macOS
+  # yet: `cant lint` is Linux-only until cantainer's step 12.10.
+  if [ "$arch" = darwin ]; then
+    echo "cant lint: Linux only for now"
+  elif CAN_TEST_RUNNER=lint python3 -I ci/can-test.py "$canfile" "$can" \
+      && sarif=$(ls -t "$XDG_DATA_HOME"/cantainer/cans/*/reports/*-lint.sarif | head -n 1); then
+    {
+      echo "### Label lint: $name ($arch)"
+      jq -r '.runs[0].results[] | "- `\(.ruleId)` \(.message.text)"' "$sarif"
+    } >> "$summary"
+  else
+    echo "::warning::cant lint couldn't run $name's test"
+  fi
+  # Its SBOM as installed for this platform, for the OSV table.
+  mkdir -p "$sboms"
+  for s in "$XDG_DATA_HOME"/cantainer/cans/*/sbom.json; do
+    cp "$s" "$sboms/$(basename "$(dirname "$s")").json"
+  done
+  ;;
+osv)
+  python3 -I ci/osv.py "$sboms"/*.json
+  ;;
+scan)
+  # The scanners run by `cant scan` on the can as built (the bytes the reports job attests
+  # after the push). A scan that can't finish fails here. --skip-unbuilt: a scanner can
+  # without a build for this platform yet (the scanners' first darwin builds) is skipped with
+  # a warning; the reports job never skips.
+  can=${3:?can}
+  XDG_DATA_HOME=$(mktemp -d)
+  XDG_CONFIG_HOME=$(mktemp -d)
+  export XDG_DATA_HOME XDG_CONFIG_HOME
+  for scanner in $(ci/scan-setup.sh --skip-unbuilt "$name"); do
+    cant scan "$can" "$scanner"
+  done
+  gate=$(mktemp)
+  python3 -I ci/gate.py "$name" "$XDG_DATA_HOME"/cantainer/cans/*/reports/*.sarif > "$gate" \
+    && status=0 || status=$?
+  cat "$gate"
+  sed "s/^### Gate: .*/&, $arch/" "$gate" >> "$summary"
+  exit "$status"
+  ;;
+canx)
+  # A local registry (plain HTTP), trusted for unsigned cans by a policy entry. A registry can
+  # runs only once approved: `cant approve` pulls it (checking the policy) and approves its
+  # rights, since CI has no terminal to ask on. Everything canx says must stay off the MCP
+  # stdout.
+  can=${3:?can}
+  XDG_DATA_HOME=$(mktemp -d)
+  XDG_CONFIG_HOME=$(mktemp -d)
+  export XDG_DATA_HOME XDG_CONFIG_HOME
+  mkdir -p "$XDG_CONFIG_HOME/cantainer"
+  printf '[[trust]]\nmatch = "localhost:5000/*"\nsignature = "none"\n' \
+    > "$XDG_CONFIG_HOME/cantainer/policy.toml"
+  ref="localhost:5000/cans/$name:test"
+  for _ in $(seq 30); do curl -fs http://127.0.0.1:5000/v2/ >/dev/null && break; sleep 1; done
+  cant push --quiet "$can" "$ref"
+  cant approve "$ref"
+  CAN_TEST_RUNNER=canx python3 -I ci/can-test.py "$canfile" "$ref"
+  if [ -f "recipes/$name/test.py" ]; then
+    CAN_TEST_RUNNER=canx python3 -I "recipes/$name/test.py" "$canfile" "$ref"
+  fi
+  ;;
+*)
+  echo "test-can.sh: unknown step $step (test, osv, scan or canx)" >&2
+  exit 2
+  ;;
+esac
