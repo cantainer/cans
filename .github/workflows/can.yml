@@ -71,7 +71,7 @@ jobs:
         run: |
           platform=()
           [ -z "$PLATFORM" ] || platform=(--platform "$PLATFORM")
-          cant build "${platform[@]}" --explain "recipes/$RECIPE/Canfile"
+          cant build --explain "recipes/$RECIPE/Canfile"
           cant build "${platform[@]}" "recipes/$RECIPE/Canfile" -o "$RECIPE-$ARCH.can"
           tar -cf can.tar "$RECIPE-$ARCH.can"
       - uses: actions/upload-artifact@v4
