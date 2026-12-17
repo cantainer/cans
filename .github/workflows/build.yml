@@ -49,7 +49,9 @@ concurrency:
 
 env:
   CANT_VERSION: ${{ inputs.cant_version || '0.0.44' }}
-  CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
+  # TEMPORARY (until cant 0.0.45 is released, then CANT_VERSION 0.0.45 instead): pull requests
+  # build cant from cantainer main, which reads [build.darwin]. Pull requests never push.
+  CANTAINER_REF: ${{ inputs.cantainer_ref || (github.event_name == 'pull_request' && 'main') || '' }}
 
 jobs:
   recipes:
