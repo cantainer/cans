@@ -6,9 +6,13 @@
 # Inside the job, recipes run side by side, DARWIN_JOBS at a time (default: twice the CPUs;
 # the tests mostly wait on processes starting and on the network). A recipe with its own
 # test.py (qwen3-0.6b: speed against native) runs alone afterwards, so its neighbours don't
-# skew what it measures. A failing recipe doesn't stop the others. Each recipe's output and
-# summary sections are kept apart and shown in order at the end (a log group each, a table
-# row each), and the job fails if any recipe did.
+# skew what it measures. Each recipe's output and summary sections are kept apart and shown in
+# order at the end (a log group each, a table row each), and the job fails if any recipe did.
+#
+# The test job stops at its first failure: one failing can already holds back the push, and
+# macOS runners are scarce, so recipes still running finish, none starts after that (they're
+# listed as not run), and the recipes that run alone are skipped. The reports job goes on: each
+# can's reports are attested and kept on their own, and a retry skips those already there.
 #
 #   ci/darwin.sh test    NAMES_JSON   ci/test-can.sh's four steps on each merged can, which is
 #                                     downloaded from this run (gh, GH_TOKEN with actions: read)
@@ -46,11 +50,21 @@ reports_one() {
 # out/NAME.md, its result and time to out/NAME.result, one line on stdout when it's done.
 if [ "${1:-}" = --one ]; then
   mode=$2 name=$3 out=$work/out start=$SECONDS
+  if [ -e "$out/STOP" ]; then
+    echo "not-run 0" > "$out/$name.result"
+    exit 0
+  fi
   export ARCH=darwin GITHUB_STEP_SUMMARY=$out/$name.md
   # Its files and temporary directories in a directory of its own, removed after.
   export TMPDIR=$work/$name/tmp
   mkdir -p "$TMPDIR"
-  if "${mode}_one" "$name" > "$out/$name.log" 2>&1; then result=passed; else result=failed; fi
+  if "${mode}_one" "$name" > "$out/$name.log" 2>&1; then
+    result=passed
+  else
+    result=failed
+    # The test job stops here (see above); the reports job goes on.
+    [ "$mode" != test ] || touch "$out/STOP"
+  fi
   rm -rf "${work:?}/$name" "${RUNNER_TEMP:?}/sbom/$name"
   echo "$result $((SECONDS - start))" > "$out/$name.result"
   echo "$name: $result ($((SECONDS - start)) s)"
@@ -77,10 +91,15 @@ fi
 if [ ${#alone[@]} -gt 0 ]; then
   printf '%s\n' "${alone[@]}" | xargs -P 1 -n 1 "$0" --one "$mode"
 fi
+[ ! -e "$work/out/STOP" ] || echo "::error::stopped at the first failure; the recipes listed as not run didn't run"
 
 failed=() rows=()
 for name in $names; do
   read -r result secs < "$work/out/$name.result" 2>/dev/null || { result=failed secs="?"; }
+  if [ "$result" = not-run ]; then
+    rows+=("| $name | not run (an earlier recipe failed) | |")
+    continue
+  fi
   echo "::group::$name: $result ($secs s)"
   cat "$work/out/$name.log" 2>/dev/null || true
   echo "::endgroup::"

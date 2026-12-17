@@ -1,0 +1,45 @@
+name: retry-macos
+
+# GitHub's hosted macOS arm64 runners are scarce: a job no runner picks up is cancelled after
+# about 15 minutes ("The job was not acquired by Runner of type hosted even after multiple
+# attempts"). build.yml then publishes the Linux-only cans right away (its `macos` job) and the
+# run ends failed. When a build run ends badly, this re-runs its failed jobs if every one of them
+# was such a cancellation, after a growing wait (10, 20, 40, 60 minutes): test-darwin, and with
+# it the jobs that depend on it, so the push publishes the cans with every platform this time
+# (their tags move from the Linux-only cans to them), then signs and attests. It goes on until
+# the run passes, fails for another reason, or has had five attempts (ci/retry-macos.sh). One
+# job loops through the attempts: a re-run started with this workflow's token may start no
+# workflow_run of its own.
+#
+# It never runs code from the build run: it checks out this repository's default branch and
+# passes the run's id to the script, for pull requests as for main.
+
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: ubuntu-24.04
+    # Four waits of up to an hour, and the re-runs themselves.
+    timeout-minutes: 360
+    permissions:
+      actions: write # gh run rerun
+      checks: read # the cancelled jobs' annotations
+      contents: read
+    concurrency:
+      group: retry-macos-${{ github.event.workflow_run.id }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Re-run what no macOS runner picked up
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: ci/retry-macos.sh "$RUN_ID" --rerun
