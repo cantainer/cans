@@ -23,7 +23,10 @@ and checks (cantainer design/AI-CANS.md, 13.3's acceptance criteria):
   on the runners (PR #20): the same program loads 12% faster with the can's glibc on one
   amd64 machine and 37% slower on another, 1% apart on arm64; under `cant` with the host's
   libraries it loads as fast as native, so the sandbox isn't what differs. The numbers go to
-  the job summary.
+  the job summary. Measured once, on the direct run: through canx (CAN_TEST_RUNNER=canx) it is
+  the same program and model, and a second measurement on a slow runner only adds noise and
+  time (the maintainer's choice, 2026-12-17, after a macOS run measured prompts 3.9% faster
+  directly and 14.4% slower through canx).
 """
 
 import hashlib
@@ -187,6 +190,11 @@ def main():
         if info(boxed.stderr) != info(want.stderr):
             fail(f"another CPU variant in Docker:\n {info(boxed.stderr)}\n {info(want.stderr)}")
         say("in Docker (the loader launch): same output and CPU variant as native")
+
+    if runner == ["canx"]:
+        say("speed: measured on the direct run (the same program and model), not through canx")
+        say("all checks passed")
+        return
 
     # Speed, warm, same threads: best of 3 each, alternating.
     long_prompt = "Explain in detail how a bicycle works, covering gears, brakes and steering."
