@@ -26,10 +26,10 @@ name: build
 
 on:
   pull_request:
-    paths: [recipes/**, ci/**, .github/workflows/build.yml, .github/workflows/can.yml]
+    paths: [recipes/**, ci/**, '!ci/hub*.py', '!ci/fixtures/hub/**', .github/workflows/build.yml, .github/workflows/can.yml]
   push:
     branches: [main]
-    paths: [recipes/**, ci/**, .github/workflows/build.yml, .github/workflows/can.yml]
+    paths: [recipes/**, ci/**, '!ci/hub*.py', '!ci/fixtures/hub/**', .github/workflows/build.yml, .github/workflows/can.yml]
   workflow_dispatch:
     inputs:
       cant_version:

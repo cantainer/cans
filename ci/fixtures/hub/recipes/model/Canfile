@@ -1,0 +1,19 @@
+canfile_version = 0
+name = "model"
+version = "0.6.0"
+description = "A small language model with its runtime"
+
+[build]
+runtime = "binary"
+url = "https://example.com/model-{version}.tar.gz"
+run = "bin/serve"
+
+[capabilities]
+network = false
+
+[test]
+run = ["--version"]
+
+[about]
+category = "ai-model"
+keywords = ["llm"]

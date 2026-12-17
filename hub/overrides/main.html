@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{#- The theme's own block, plus a Content-Security-Policy. Pages can't set headers on GitHub
+    Pages, so the policy is a <meta> tag. ci/hub_csp.py replaces HUB_CSP after the build with
+    the policy, including a hash of each inline script the theme writes. -#}
+{% block site_meta %}
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="HUB_CSP">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  {% if page.meta and page.meta.description %}
+    <meta name="description" content="{{ page.meta.description | e }}">
+  {% elif config.site_description %}
+    <meta name="description" content="{{ config.site_description | e }}">
+  {% endif %}
+  {% if config.site_author %}
+    <meta name="author" content="{{ config.site_author | e }}">
+  {% endif %}
+  {% if page.canonical_url %}
+    <link rel="canonical" href="{{ page.canonical_url }}">
+  {% endif %}
+  <link rel="icon" href="{{ config.theme.favicon | url }}">
+  <link rel="describedby" href="{{ 'llms.txt' | url }}">
+  <meta name="generator" content="{{ generator }}">
+{% endblock %}
+
+{% block extrahead %}
+  {% set title = config.site_name if (page.url == "" or page.url == "./") else (page.title | striptags) ~ " - " ~ config.site_name %}
+  {% set description = (page.meta.description if page.meta and page.meta.description else config.site_description) %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name | e }}">
+  <meta property="og:title" content="{{ title | e }}">
+  <meta property="og:description" content="{{ description | e }}">
+  {% if page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
+{% endblock %}

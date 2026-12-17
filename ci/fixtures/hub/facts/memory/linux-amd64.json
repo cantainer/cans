@@ -1,0 +1,97 @@
+{
+ "schema": 1,
+ "name": "memory",
+ "version": "2.2.3",
+ "description": "MCP knowledge-graph memory server (stdio)",
+ "source": {
+  "kind": "can",
+  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ "entrypoint": {
+  "path": "/x",
+  "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+ },
+ "rights": {
+  "write": [
+   "~/.local/share/mcp-memory"
+  ],
+  "env": [
+   "HOME"
+  ]
+ },
+ "label": [
+  {
+   "text": "read and write ~/.local/share/mcp-memory",
+   "notable": true
+  },
+  {
+   "text": "no network",
+   "notable": false
+  },
+  {
+   "text": "environment: HOME",
+   "notable": true
+  }
+ ],
+ "platform": "linux/amd64",
+ "pin": {
+  "reference": "ghcr.io/cantainer/memory:2.2.3",
+  "index": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "since": 1797456943
+ },
+ "signature": {
+  "index": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "logged": 1797456900,
+  "entry": "built-in entry ghcr.io/cantainer/*"
+ },
+ "preset": "node",
+ "sbom": {
+  "files": 412,
+  "bytes": 61234567,
+  "packages": 97,
+  "licensed": 94,
+  "copyleft": [],
+  "licenses": {
+   "MIT": 88,
+   "ISC": 6
+  },
+  "built": "2026-12-16T09:12:00Z"
+ },
+ "reports": [
+  {
+   "label": "gitleaks",
+   "tool": "gitleaks 8.30.1",
+   "started": "2026-12-16T09:40:02Z",
+   "summary": {
+    "tools": [
+     "gitleaks 8.30.1"
+    ],
+    "results": 0,
+    "levels": {},
+    "severities": {}
+   },
+   "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main"
+  },
+  {
+   "label": "osv",
+   "tool": "osv-scanner 2.3.1",
+   "started": "2026-12-16T09:41:00Z",
+   "summary": {
+    "tools": [
+     "osv-scanner 2.3.1"
+    ],
+    "results": 2,
+    "levels": {
+     "warning": 2
+    },
+    "severities": {
+     "medium": 2
+    }
+   },
+   "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main"
+  }
+ ]
+}

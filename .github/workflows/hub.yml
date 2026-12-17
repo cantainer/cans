@@ -1,0 +1,60 @@
+name: hub
+
+# Can Hub, the catalog site (https://cantainer.github.io/cans/; cantainer
+# design/CAN-HUB-SITE.md). ci/hub.py writes index.json and the pages from facts about each can,
+# Zensical builds the site, ci/hub_csp.py fills in its Content-Security-Policy, and
+# ci/hub_check.py checks it.
+#
+# For now (step 14.4 B3) the site is built from the fixtures in ci/fixtures/hub, on pull
+# requests and pushes that touch it, and uploaded as an artifact to look at. It deploys
+# nothing. Facts from the published cans (`cant inspect --json`, cant 0.0.45) and the Pages
+# deploy come with B4, as a job of build.yml that calls this workflow.
+
+on:
+  pull_request:
+    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml]
+  push:
+    branches: [main]
+    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Self-tests
+        run: |
+          python3 -I ci/hub.py --self-test
+          python3 -I ci/hub_csp.py --self-test
+          python3 -I ci/hub_check.py --self-test
+      - name: Zensical (hashed pins, the same as cantainer's docs)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zensical"
+          "$RUNNER_TEMP/zensical/bin/pip" install --quiet --require-hashes -r hub/requirements.txt
+      - name: Generate (fixtures)
+        run: |
+          python3 -I ci/hub.py generate --facts ci/fixtures/hub/facts \
+            --recipes ci/fixtures/hub/recipes --src hub/src --out hub/pages \
+            --commit "${GITHUB_SHA::12}" --skip-unpublished
+      - name: Build
+        working-directory: hub
+        run: NO_COLOR=1 "$RUNNER_TEMP/zensical/bin/zensical" build --clean --strict
+      - name: Content-Security-Policy and checks
+        run: |
+          python3 -I ci/hub_csp.py hub/site
+          python3 -I ci/hub_check.py hub/site --recipes ci/fixtures/hub/recipes
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hub-site
+          path: hub/site
+          retention-days: 7

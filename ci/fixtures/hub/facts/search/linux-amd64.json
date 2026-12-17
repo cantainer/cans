@@ -1,0 +1,68 @@
+{
+ "schema": 1,
+ "name": "search",
+ "version": "1.0.0",
+ "description": "A search API as MCP tools",
+ "source": {
+  "kind": "can",
+  "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+ },
+ "entrypoint": {
+  "path": "/x",
+  "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+ },
+ "rights": {
+  "network": {
+   "hosts": {
+    "hosts": [
+     "api.search.example:443"
+    ]
+   }
+  },
+  "env": [
+   "LC_*",
+   "SEARCH_API_KEY"
+  ]
+ },
+ "label": [
+  {
+   "text": "network: api.search.example:443",
+   "notable": false
+  },
+  {
+   "text": "environment: LC_*, SEARCH_API_KEY",
+   "notable": true
+  }
+ ],
+ "platform": "linux/amd64",
+ "pin": {
+  "reference": "ghcr.io/cantainer/search:1.0.0",
+  "index": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "manifest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "since": 1797456943
+ },
+ "signature": {
+  "index": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+  "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "logged": 1797456900,
+  "entry": "built-in entry ghcr.io/cantainer/*"
+ },
+ "preset": "binary",
+ "sbom": {
+  "files": 3,
+  "bytes": 9000000,
+  "packages": 40,
+  "licensed": 40,
+  "copyleft": [
+   "libc6 2.41-12+deb13u6"
+  ],
+  "licenses": {
+   "Apache-2.0": 30,
+   "LGPL-2.1-or-later": 1,
+   "MIT": 9
+  },
+  "built": "2026-12-15T10:00:00Z"
+ },
+ "reports": []
+}

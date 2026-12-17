@@ -1,0 +1,42 @@
+---
+title: About Can Hub
+description: >-
+  How Can Hub works: cans built from public recipes, signed by their build, checked again by
+  cant pull, and approved by you before they run.
+---
+
+# About Can Hub
+
+Can Hub lists the cans built from the recipes in
+[cantainer/cans](https://github.com/cantainer/cans). A **can** is one program packed with its
+libraries and a **label**: the files, network and programs it may use. [Cantainer](https://cantainer.github.io/cantainer/latest/)
+enforces the label with the kernel (Landlock and seccomp), and asks you to approve it before a
+can runs.
+
+## How trust works
+
+This site helps you find cans. It isn't what makes them safe to run:
+
+- **Signed by their build.** Every can is built from its recipe by this repository's build
+  workflow on `main`, and signed there, keyless (Sigstore). `cant` trusts exactly that signer
+  for `ghcr.io/cantainer/*`; `cant pull` refuses a can it didn't sign.
+- **Checked again on your machine.** What a page says (the label, digests, signer, licenses,
+  reports) was read from the published can when the page was generated. `cant pull` checks
+  the can itself, and `cant inspect` shows what it found.
+- **Approved by you.** `cant approve NAME` (or the first run, on a terminal) shows the label
+  and records your approval. An update that asks for more asks again.
+- **Short names stay put.** `canx NAME` always means `ghcr.io/cantainer/NAME`, whatever any
+  catalog says.
+
+## The catalog
+
+The same facts are in [`index.json`](index.json), in the
+[catalog format](https://cantainer.github.io/cantainer/latest/reference/catalog-format/).
+Tools and agents can read it; it's regenerated whenever a can is published.
+
+## Adding a can
+
+Open a pull request in [cantainer/cans](https://github.com/cantainer/cans) with a
+`recipes/NAME/Canfile` ([the Canfile reference](https://cantainer.github.io/cantainer/latest/reference/canfile/)).
+CI builds it, tests it and shows its label; once merged, it's built, signed, published and
+listed here.

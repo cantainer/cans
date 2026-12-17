@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Checks the built Can Hub site: `hub_check.py SITE_DIR [--recipes DIR]`.
+
+  - every internal link and asset reference resolves to a file in the site;
+  - every page has one <meta name="description"> of at most 160 characters, a canonical URL
+    and a filled-in Content-Security-Policy (ci/hub_csp.py ran);
+  - no inline event handlers (on...=), javascript: or data: links, <iframe>, <object> or
+    <embed> anywhere in the output;
+  - with --recipes: every published can listed in index.json has its page, and index.json
+    names no can without one.
+
+    hub_check.py SITE_DIR [--recipes DIR]
+    hub_check.py --self-test
+"""
+
+import html.parser
+import json
+import os
+import posixpath
+import sys
+import tempfile
+import urllib.parse
+
+SITE_URL = "https://cantainer.github.io/cans/"
+
+
+class Page(html.parser.HTMLParser):
+    """What the checks need from one page."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.links = []  # (tag, attribute, value)
+        self.descriptions = []
+        self.canonical = []
+        self.csp = []
+        self.problems = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        for name, value in attrs:
+            if name.startswith("on"):
+                self.problems.append(f"<{tag} {name}=…>: an inline event handler")
+            if name in ("href", "src", "action", "formaction") and value:
+                scheme = urllib.parse.urlsplit(value.strip()).scheme.lower()
+                if scheme in ("javascript", "vbscript") or (scheme == "data" and tag != "img"):
+                    self.problems.append(f"<{tag} {name}={value[:40]!r}>: a {scheme}: link")
+                self.links.append((tag, name, value))
+        if tag in ("iframe", "object", "embed", "frame", "base"):
+            self.problems.append(f"<{tag}>: not allowed on the hub")
+        if tag == "meta" and a.get("name") == "description":
+            self.descriptions.append(a.get("content") or "")
+        if tag == "meta" and (a.get("http-equiv") or "").lower() == "content-security-policy":
+            self.csp.append(a.get("content") or "")
+        if tag == "link" and a.get("rel") == "canonical":
+            self.canonical.append(a.get("href") or "")
+
+
+def target(site, page_rel, value):
+    """The file an internal link points to, or None for an external or in-page one."""
+    parts = urllib.parse.urlsplit(value)
+    if parts.scheme or parts.netloc:
+        if value.startswith(SITE_URL):
+            path = value[len(SITE_URL) :]
+        else:
+            return None
+    elif not parts.path:
+        return None  # #fragment or ?query on the same page
+    else:
+        base = posixpath.dirname(page_rel)
+        path = posixpath.normpath(posixpath.join(base, urllib.parse.unquote(parts.path)))
+        if path.startswith(".."):
+            return ("outside", path)
+    path = path.split("#")[0].split("?")[0]
+    full = os.path.join(site, path)
+    if path == "" or path.endswith("/") or os.path.isdir(full):
+        full = os.path.join(full, "index.html")
+    return full
+
+
+def check(site, recipes=None):
+    problems = []
+    pages = 0
+    for root, _, files in os.walk(site):
+        for f in files:
+            if not f.endswith(".html"):
+                continue
+            path = os.path.join(root, f)
+            rel = os.path.relpath(path, site).replace(os.sep, "/")
+            p = Page()
+            with open(path, encoding="utf-8") as fh:
+                p.feed(fh.read())
+            pages += 1
+            where = lambda msg, rel=rel: problems.append(f"{rel}: {msg}")  # noqa: E731
+            for msg in p.problems:
+                where(msg)
+            if len(p.descriptions) != 1:
+                where(f"{len(p.descriptions)} meta descriptions (want 1)")
+            elif not p.descriptions[0] or len(p.descriptions[0]) > 160:
+                where(f"description of {len(p.descriptions[0])} characters (want 1-160)")
+            if rel != "404.html" and (len(p.canonical) != 1 or not p.canonical[0].startswith(SITE_URL)):
+                where(f"canonical URL {p.canonical!r}")
+            if len(p.csp) != 1 or "HUB_CSP" in p.csp[0] or "default-src 'self'" not in p.csp[0]:
+                where("no filled-in Content-Security-Policy (run ci/hub_csp.py)")
+            for tag, attr, value in p.links:
+                t = target(site, rel, value)
+                if t is None or rel == "404.html":
+                    continue
+                if isinstance(t, tuple):
+                    where(f"<{tag} {attr}={value!r}> leaves the site")
+                elif not os.path.isfile(t):
+                    where(f"<{tag} {attr}={value!r}>: no such file")
+    if not pages:
+        problems.append(f"no pages in {site}")
+    if recipes is not None:
+        with open(os.path.join(site, "index.json"), encoding="utf-8") as fh:
+            cat = json.load(fh)
+        for c in cat["cans"]:
+            if not os.path.isfile(os.path.join(site, c["name"], "index.html")):
+                problems.append(f"index.json lists {c['name']}, which has no page")
+            if not os.path.isfile(os.path.join(recipes, c["name"], "Canfile")):
+                problems.append(f"index.json lists {c['name']}, which has no recipe")
+    return problems, pages
+
+
+def self_test():
+    with tempfile.TemporaryDirectory() as site:
+        good = (
+            '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">'
+            '<meta name="description" content="A can.">'
+            f'<link rel="canonical" href="{SITE_URL}x/">'
+            '<a href="../">up</a><a href="#top">top</a><a href="https://example.com/">ext</a>'
+            '<img src="data:image/png;base64,AA=="><link href="../assets/a.css" rel="stylesheet">'
+        )
+        os.makedirs(os.path.join(site, "x"))
+        os.makedirs(os.path.join(site, "assets"))
+        for rel, text in [("index.html", good.replace("x/", "").replace('"../', '"./').replace('"./"', '"x/"')), ("x/index.html", good),
+                          ("assets/a.css", "")]:
+            with open(os.path.join(site, rel), "w") as f:
+                f.write(text)
+        problems, pages = check(site)
+        assert problems == [] and pages == 2, problems
+        bad = (
+            good.replace("A can.", "x" * 161)
+            + '<a href="javascript:alert(1)">x</a><img src=x onerror="alert(1)">'
+            + '<a href="missing/">m</a><iframe></iframe><a href="../../../etc">o</a>'
+            + '<a href="data:text/html,x">d</a>'
+        ).replace("default-src 'self'", "HUB_CSP")
+        with open(os.path.join(site, "x", "index.html"), "w") as f:
+            f.write(bad)
+        problems, _ = check(site)
+        text = "\n".join(problems)
+        for want in ("description of 161", "javascript: link", "inline event handler",
+                     "missing/", "<iframe>", "leaves the site", "data: link",
+                     "Content-Security-Policy"):
+            assert want in text, (want, text)
+    print("hub_check.py: self-test passed")
+
+
+def main():
+    args = sys.argv[1:]
+    if args == ["--self-test"]:
+        self_test()
+        return
+    if len(args) not in (1, 3) or (len(args) == 3 and args[1] != "--recipes"):
+        sys.exit(__doc__.split("\n\n")[2])
+    problems, pages = check(args[0], args[2] if len(args) == 3 else None)
+    if problems:
+        sys.exit("hub_check:\n  " + "\n  ".join(problems))
+    print(f"hub_check: {pages} pages checked")
+
+
+if __name__ == "__main__":
+    main()
