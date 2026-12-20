@@ -10,8 +10,8 @@ description: >-
 Can Hub lists the cans built from the recipes in
 [cantainer/cans](https://github.com/cantainer/cans). A **can** is one program packed with its
 libraries and a **label**: the files, network and programs it may use. [Cantainer](https://cantainer.github.io/cantainer/latest/)
-enforces the label with the kernel (Landlock and seccomp), and asks you to approve it before a
-can runs.
+enforces the label (on Linux with the kernel's Landlock and seccomp, on a Mac with macOS's own
+sandbox, Seatbelt), and asks you to approve it before a can runs.
 
 ## How trust works
 
