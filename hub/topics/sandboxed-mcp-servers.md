@@ -1,5 +1,5 @@
 +++
-title = "Sandboxed MCP servers"
+title = "Sandboxed MCP servers: a catalog with each one's permissions"
 description = "MCP servers that run with only the files, network hosts and environment variables they declare, enforced by the kernel. What each may access."
 filter = ["mcp"]
 order = 1
@@ -7,7 +7,7 @@ docs = "mcp/"
 related = ["mcp-without-docker", "claude-code-mcp-security", "offline-mcp-servers"]
 +++
 
-# Sandboxed MCP servers
+# Sandboxed MCP servers: a catalog with each one's permissions
 
 A local MCP server is a program your AI client starts on your machine. Started the usual way,
 with `npx -y some-server` or `uvx some-server`, it runs as you: it can read your SSH keys, your
