@@ -20,6 +20,7 @@
   {% endif %}
   <link rel="icon" href="{{ config.theme.favicon | url }}">
   <link rel="describedby" href="{{ 'llms.txt' | url }}">
+  <link rel="alternate" type="application/atom+xml" title="Can Hub releases" href="{{ 'feed.xml' | url }}">
   <meta name="generator" content="{{ generator }}">
   {% if config.extra.google_site_verification %}
     <meta name="google-site-verification" content="{{ config.extra.google_site_verification | e }}">
@@ -32,9 +33,7 @@
 {#- Titles end with "Cantainer Hub": "CAN hub" is also a hardware term (the CAN bus), and the
     longer name is the one people and search engines can find unambiguously. -#}
 {% block htmltitle %}
-  {% if page.is_homepage or page.url == "" or page.url == "./" %}
-    <title>Can Hub: sandboxed, signed cans | {{ config.extra.alt_name }}</title>
-  {% elif page.meta and page.meta.title %}
+  {% if page.meta and page.meta.title %}
     <title>{{ page.meta.title }} | {{ config.extra.alt_name }}</title>
   {% elif page.title %}
     <title>{{ page.title | striptags }} | {{ config.extra.alt_name }}</title>
@@ -45,7 +44,7 @@
 {% endblock %}
 
 {% block extrahead %}
-  {% set title = "Can Hub: sandboxed, signed cans | " ~ config.extra.alt_name if (page.url == "" or page.url == "./") else ((page.title | striptags) or "Not found") ~ " | " ~ config.extra.alt_name %}
+  {% set title = ((page.meta.title if page.meta and page.meta.title else (page.title | striptags)) or "Not found") ~ " | " ~ config.extra.alt_name %}
   {% set description = (page.meta.description if page.meta and page.meta.description else config.site_description) %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ config.extra.alt_name | e }}">

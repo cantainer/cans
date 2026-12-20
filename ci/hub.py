@@ -3,7 +3,7 @@
 design/CAN-HUB-SITE.md, spec/catalog-format.md).
 
     hub.py generate --facts DIR --src DIR --out DIR --commit SHA [--recipes DIR]
-                    [--generated TIME] [--skip-unpublished]
+                    [--generated TIME] [--skip-unpublished] [--lastmod FILE] [--featured FILE]
     hub.py readme --recipes DIR [--check] README.md
     hub.py --self-test
 
@@ -772,55 +772,138 @@ def category_title(c):
     return CATEGORIES.get(c, OTHER)
 
 
-def hub_page(cat):
-    """The search page: filters on the left, the results with their count and order on the
-    right (like a registry's search). Without JavaScript it's the full list, by name, and the
-    categories as links."""
+HOME_TITLE = "Sandboxed MCP servers, AI models and CLI tools"
+HOME_DESCRIPTION = ("Signed MCP servers, local AI models and CLI tools that run with only the files, "
+                    "network and secrets they declare, on Linux and macOS, without Docker.")
+
+
+def home_of(cat, featured_file, facts, recipes):
+    """What the home page shows beyond the list: the featured cans (hub/featured.toml) that are
+    published, and the approval the collect job recorded (FACTS/first-run.json), if it is of
+    the can's current version. A featured name that isn't a recipe stops the build."""
+    names = {e["name"]: e for e in cat["cans"]}
+    home = {"featured": [], "first_run": None}
+    if not featured_file:
+        return home
+    with open(featured_file, "rb") as f:
+        conf = tomllib.load(f)
+    for name in conf.get("featured", []):
+        if not isinstance(name, str) or not NAME.fullmatch(name):
+            raise Refused(f"{featured_file}: {clean(name, 80)!r} isn't a can name")
+        if name in names:
+            home["featured"].append(name)
+        elif os.path.isfile(os.path.join(recipes, name, "Canfile")):
+            print(f"hub: featured {name} isn't published yet; left out", file=sys.stderr)
+        else:
+            raise Refused(f"{featured_file}: featured {name} isn't a recipe")
+    shown = os.path.join(facts, "first-run.json") if facts else None
+    want = conf.get("first_run")
+    if shown and os.path.isfile(shown) and want in names:
+        j = read_json(shown)
+        lines = [clean(l, 400) for l in str(j.get("output", "")).split("\n")][:20]
+        if j.get("name") == want and j.get("version") == names[want]["latest"] and any(lines):
+            home["first_run"] = {"name": want, "version": names[want]["latest"], "lines": lines}
+    return home
+
+
+def counts(cans):
+    """The numbers the home page states, each from the catalog. hub_check.py counts again."""
+    return {
+        "cans": len(cans),
+        "mcp": sum(1 for e in cans if e.get("category") == "mcp-server"),
+        "offline": sum(1 for e in cans if network_of(e["rights"]) == "none"),
+        "macos": sum(1 for e in cans if any(p["platform"].startswith("darwin") for p in e["versions"][0]["platforms"])),
+    }
+
+
+def count(key, n, one, many):
+    """A number hub_check.py can find and recount: <strong data-hub-count="KEY">N</strong>."""
+    return f'<strong data-hub-count="{key}">{n}</strong> {one if n == 1 else many}'
+
+
+def hub_page(cat, home=None):
+    """The home page: what Can Hub is, three ways in, the counts, a real approval, the featured
+    cans; then the search (filters on the left, results with their count and order on the
+    right, like a registry's search). Without JavaScript the search is the full list, by name,
+    and the categories as links."""
+    home = home or {"featured": [], "first_run": None}
     cans = sorted(cat["cans"], key=lambda e: e["name"])
+    by_name = {e["name"]: e for e in cans}
+    n = counts(cans)
     links = " · ".join(
         f'<a href="category/{h(c if c in CATEGORIES else "other")}/">{h(category_title(c))}</a> ({len(g)})'
         for c, g in grouped(cans)
     )
-    return "\n".join(
-        [
-            front(
-                "Can Hub",
-                "Cantainer Hub: find signed, sandboxed cans, MCP servers and tools that run with only "
-                "the files, network and programs their label grants.",
-                hide=("navigation", "toc"),
-                jsonld=site_jsonld(cat),
-            ),
-            "# Can Hub",
+    out = [
+        front(HOME_TITLE, HOME_DESCRIPTION, hide=("navigation", "toc"), jsonld=site_jsonld(cat)),
+        f"# {HOME_TITLE}",
+        "",
+        '<p class="hub-lead">Can Hub, the Cantainer Hub, lists <strong>cans</strong>: programs packed with their '
+        "libraries and a <strong>label</strong>, the files, network hosts and environment variables they may use. "
+        "Cantainer enforces the label with the kernel on Linux (Landlock and seccomp) and with macOS's own "
+        "sandbox (Seatbelt) on Apple silicon: no Docker, no daemon, no virtual machine. "
+        "You see the label and approve it once before a can runs.</p>",
+        "",
+        '<p class="hub-actions">'
+        f'<a class="md-button md-button--primary" href="{DOCS}getting-started/install/">Install Cantainer</a> '
+        '<a class="md-button" href="category/mcp-server/">Browse MCP servers</a> '
+        f'<a class="md-button" href="{REPO}#recipes">Publish a can</a></p>',
+        "",
+        '<p class="hub-counts">'
+        + ", ".join([count("cans", n["cans"], "can", "cans"), count("mcp", n["mcp"], "MCP server", "MCP servers"),
+                     count("offline", n["offline"], "with no network", "with no network"),
+                     count("macos", n["macos"], "built for macOS too", "built for macOS too")])
+        + ". Each built from a public recipe, signed by its build and scanned.</p>",
+        "",
+    ]
+    shown = home.get("first_run")
+    if shown:
+        e = by_name[shown["name"]]
+        out += [
+            '<div class="hub-first-run" markdown>',
             "",
-            "**Can Hub**, the Cantainer Hub, lists Cantainer's cans.",
-            "Cans are programs packed with their libraries and a **label**: the files, network and",
-            "programs they may use. Cantainer enforces the label, and you approve it before a can runs.",
-            "Every can here is built from a public recipe, signed by its build, and scanned.",
-            "[How Can Hub works](about.md).",
+            f'**A first run.** What <code>cant approve {h(e["name"])}</code> printed when this site '
+            f"was built ({h(e['name'])} {h(e['latest'])}, as CI ran it). `!` marks what deserves a second look:",
             "",
-            f'<p class="hub-nojs">Browse by category: {links}</p>',
+            '<pre class="hub-console"><code>' + h(f"$ cant approve {e['name']}") + "\n"
+            + "\n".join(h(l) for l in shown["lines"]) + "</code></pre>",
             "",
-            '<form class="hub-search" role="search">',
-            '<div class="hub-layout">',
-            filters(cans),
-            '<div class="hub-results">',
-            '<div class="hub-bar hub-js" hidden>',
-            '<input type="search" name="q" placeholder="Search cans" aria-label="Search cans">',
-            f'<span class="hub-count" aria-live="polite">{len(cans)} cans</span>',
-            '<label>Sort by <select name="sort">'
-            '<option value="">Best match</option><option value="name">Name</option>'
-            '<option value="released">Recently released</option></select></label>',
+            f'Then <code>canx {h(e["name"])}</code> runs it, or an MCP client does: [its page]({h(e["name"])}/).',
+            "",
             "</div>",
-            '<ul class="hub-list">',
-            *[card(e, f"{e['name']}/") for e in cans],
-            "</ul>",
-            '<p class="hub-empty" hidden>No can matches.</p>',
-            "</div>",
-            "</div>",
-            "</form>",
             "",
         ]
-    )
+    if home.get("featured"):
+        out += ["## Featured", "", '<ul class="hub-list hub-featured">',
+                *[card(by_name[x], f"{x}/") for x in home["featured"]], "</ul>", ""]
+    out += [
+        "## All cans",
+        "",
+        f'<p class="hub-nojs">Browse by category: {links}</p>',
+        "",
+        '<form class="hub-search" role="search">',
+        '<div class="hub-layout">',
+        filters(cans),
+        '<div class="hub-results">',
+        '<div class="hub-bar hub-js" hidden>',
+        '<input type="search" name="q" placeholder="Search cans" aria-label="Search cans">',
+        f'<span class="hub-count" aria-live="polite">{len(cans)} cans</span>',
+        '<label>Sort by <select name="sort">'
+        '<option value="">Best match</option><option value="name">Name</option>'
+        '<option value="released">Recently released</option></select></label>',
+        "</div>",
+        '<ul class="hub-list hub-all">',
+        *[card(e, f"{e['name']}/") for e in cans],
+        "</ul>",
+        '<p class="hub-empty" hidden>No can matches.</p>',
+        "</div>",
+        "</div>",
+        "</form>",
+        "",
+        "[How Can Hub works](about.md) · [Releases (Atom feed)](feed.xml) · [The catalog as JSON](index.json)",
+        "",
+    ]
+    return "\n".join(out)
 
 
 def filters(cans):
@@ -1284,6 +1367,43 @@ def category_page(c, group):
     )
 
 
+def feed(cat, limit=50):
+    """An Atom feed (RFC 4287) of releases: each can version with a release date, newest first.
+    Built with ElementTree, so every value is XML-escaped."""
+    import xml.etree.ElementTree as ET
+
+    atom = "http://www.w3.org/2005/Atom"
+    ET.register_namespace("", atom)
+
+    def el(parent, tag, text=None, **attrs):
+        x = ET.SubElement(parent, f"{{{atom}}}{tag}", attrs)
+        if text is not None:
+            x.text = text
+        return x
+
+    entries = sorted(
+        ((utc(v["released"]), e, v) for e in cat["cans"] for v in e["versions"] if RFC3339.fullmatch(v.get("released", ""))),
+        key=lambda t: (t[0], t[1]["name"]), reverse=True,
+    )[:limit]
+    root = ET.Element(f"{{{atom}}}feed")
+    el(root, "title", "Can Hub releases")
+    el(root, "subtitle", "New versions of signed, sandboxed cans: MCP servers, AI models and CLI tools.")
+    el(root, "id", f"{SITE}feed.xml")
+    el(root, "link", href=f"{SITE}feed.xml", rel="self")
+    el(root, "link", href=SITE)
+    el(root, "updated", entries[0][0] if entries else cat["generated"])
+    el(el(root, "author"), "name", "Cantainer")
+    for when_, e, v in entries:
+        name, version = e["name"], v["version"]
+        entry = el(root, "entry")
+        el(entry, "title", f"{name} {version}")
+        el(entry, "id", f"{SITE}{name}/tags/#v-{urllib.parse.quote(version)}")
+        el(entry, "link", href=f"{SITE}{name}/tags/#v-{urllib.parse.quote(version)}")
+        el(entry, "updated", when_)
+        el(entry, "summary", f"{clean(e['description'], 300)} Run it with: canx {name}:{version}")
+    return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
+
+
 def llms(cat):
     lines = [
         "# Can Hub",
@@ -1393,13 +1513,14 @@ def sitemap(site, lastmod_file):
 
 
 def generate(args):
-    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod"], ["--skip-unpublished"])
+    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured"], ["--skip-unpublished"])
     recipes = opts.get("--recipes", "recipes")
     generated = opts.get("--generated") or __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc
     ).strftime("%Y-%m-%dT%H:%M:%SZ")
     cat, pages, missing = catalog(recipes, opts["--facts"], opts["--commit"], generated, "--skip-unpublished" in opts)
-    write_site(cat, pages, opts["--src"], opts["--out"])
+    home = home_of(cat, opts.get("--featured"), opts["--facts"], recipes)
+    write_site(cat, pages, opts["--src"], opts["--out"], home)
     if opts.get("--lastmod"):
         with open(opts["--lastmod"], "w", encoding="utf-8") as f:
             json.dump(last_changes(cat, opts["--src"]), f, indent=1, sort_keys=True)
@@ -1408,7 +1529,7 @@ def generate(args):
     print(f"hub: {len(cat['cans'])} cans written to {opts['--out']}")
 
 
-def write_site(cat, pages, src, out):
+def write_site(cat, pages, src, out, home=None):
     if os.path.exists(out):
         shutil.rmtree(out)
     shutil.copytree(src, out)
@@ -1419,7 +1540,8 @@ def write_site(cat, pages, src, out):
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
 
-    write("index.md", hub_page(cat))
+    write("index.md", hub_page(cat, home))
+    write("feed.xml", feed(cat))
     write("index.json", json.dumps(cat, indent=1, ensure_ascii=False) + "\n")
     write("llms.txt", llms(cat))
     write("llms-full.txt", llms_full(cat))
@@ -1606,6 +1728,52 @@ def self_test():
             raise AssertionError("a README without markers")
         except Refused:
             pass
+
+    # The home page: featured cans that are published, the recorded approval of the current
+    # version only, counts from the catalog; a featured name that isn't a recipe stops it.
+    featured = os.path.join(FIXTURES, "featured.toml")
+    home = home_of(cat, featured, facts, recipes)
+    assert home["featured"] == ["search", "memory"], home
+    assert home["first_run"]["name"] == "memory" and home["first_run"]["lines"][1] == "  ! read and write ~/.local/share/mcp-memory", home
+    assert home_of(cat, None, facts, recipes) == {"featured": [], "first_run": None}
+    assert counts(cat["cans"]) == {"cans": 3, "mcp": 1, "offline": 2, "macos": 0}, counts(cat["cans"])
+    with tempfile.TemporaryDirectory() as tmp:
+        bad = os.path.join(tmp, "featured.toml")
+        with open(bad, "w") as f:
+            f.write('featured = ["nope"]\n')
+        try:
+            home_of(cat, bad, facts, recipes)
+            raise AssertionError("a featured can that isn't a recipe")
+        except Refused as e:
+            assert "nope isn't a recipe" in str(e)
+        # An approval of another version, or of another can, isn't shown.
+        f2 = os.path.join(tmp, "facts")
+        os.makedirs(f2)
+        with open(os.path.join(f2, "first-run.json"), "w") as f:
+            json.dump({"name": "memory", "version": "2.2.1", "output": "old"}, f)
+        assert home_of(cat, featured, f2, recipes)["first_run"] is None
+        with open(os.path.join(f2, "first-run.json"), "w") as f:
+            json.dump({"name": "memory", "version": "2.2.3", "output": "<script>x</script>\n\x1b[31m! red\x1b[0m"}, f)
+        page = hub_page(cat, home_of(cat, featured, f2, recipes))
+        assert "<script>x" not in page and "\x1b" not in page and "&#60;script&#62;x" in page, page
+    page = hub_page(cat, home)
+    assert '<strong data-hub-count="cans">3</strong> cans' in page and '<strong data-hub-count="mcp">1</strong> MCP server' in page
+    assert page.index("## Featured") < page.index("## All cans") and "cant approve memory" in page
+    assert json.loads(re.search(r"^title: (.*)$", page, re.M).group(1)) == HOME_TITLE
+
+    # The Atom feed: valid, newest release first, every value escaped.
+    import xml.etree.ElementTree as ET
+
+    atom = "{http://www.w3.org/2005/Atom}"
+    root = ET.fromstring(feed(cat).split("\n", 1)[1])
+    entries = root.findall(f"{atom}entry")
+    assert [e.findtext(f"{atom}title") for e in entries] == ["memory 2.2.3", "memory 2.2.1"], [e.findtext(f"{atom}title") for e in entries]
+    assert entries[0].findtext(f"{atom}updated") == "2026-12-15T10:00:00Z" and entries[1].findtext(f"{atom}updated") == "2026-11-20T06:30:00Z"
+    assert entries[0].find(f"{atom}link").get("href") == f"{SITE}memory/tags/#v-2.2.3"
+    assert root.findtext(f"{atom}updated") == "2026-12-15T10:00:00Z"
+    evil_cat = dict(cat, cans=[dict(cat["cans"][0], description="</summary><x>&")])
+    assert ET.fromstring(feed(evil_cat).split("\n", 1)[1]).find(f"{atom}entry").findtext(f"{atom}summary").startswith("</summary><x>&")
+    assert ET.fromstring(feed(dict(cat, cans=[])).split("\n", 1)[1]).findtext(f"{atom}updated") == cat["generated"]
 
     # The site: pages exist, the catalog round-trips, nothing hostile in the output.
     with tempfile.TemporaryDirectory() as tmp:

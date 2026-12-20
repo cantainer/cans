@@ -1,0 +1,10 @@
+# Can Hub's home page (ci/hub.py; cantainer design/CAN-HUB-UX.md, decision 3, and
+# design/CAN-HUB-GROWTH.md 17.4). Names are recipes in recipes/; one that doesn't exist stops
+# the build, one not published yet is left out with a note.
+
+# The cans shown first, in this order.
+featured = ["github-mcp-server", "context7", "kubernetes-mcp-server", "gitleaks", "qwen3-0.6b", "server-filesystem"]
+
+# The can whose `cant approve` the home page shows, as the collect job ran it
+# (ci/hub_collect.py --featured): one with no credentials and no network.
+first_run = "server-memory"

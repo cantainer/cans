@@ -196,6 +196,11 @@ reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.c
 3. **Sign and deploy**: `index.json` is signed with cosign, keyless, by `hub.yml` on main
    (`index.json.sigstore.json` beside it), and the site goes to Pages.
 
+The home page's featured cans, and the can whose `cant approve` it shows as CI ran it, are
+named in [hub/featured.toml](hub/featured.toml); its counts are computed from the catalog at
+each build, and `hub_check.py` counts again. [feed.xml](https://cantainer.github.io/cans/feed.xml)
+is an Atom feed of releases.
+
 It runs after the build workflow publishes cans, when the hub changes on main, every Monday and
 by hand; pull requests build it from [fixtures](ci/fixtures/hub/) and never deploy. When no
 macOS runner is free nothing is deployed and the site stays as it was. A valid signature on

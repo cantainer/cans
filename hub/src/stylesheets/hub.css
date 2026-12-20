@@ -240,3 +240,16 @@
   vertical-align: middle;
   margin-right: 0.4rem;
 }
+
+/* The home page (ci/hub.py hub_page): the lead, the three actions, the counts, the approval
+   CI recorded, and the featured cans as a grid of the same cards. */
+.md-typeset .hub-lead { font-size: 0.86rem; }
+.md-typeset .hub-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.md-typeset .hub-actions .md-button { margin: 0; }
+.md-typeset pre.hub-console > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.md-typeset ul.hub-featured {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 0.6rem;
+}
+.md-typeset ul.hub-featured > li.hub-can { margin: 0; }
