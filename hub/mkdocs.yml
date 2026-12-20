@@ -63,7 +63,7 @@ extra:
   alt_name: Cantainer Hub
   # Search Console and Bing Webmaster ownership for https://cantainer.github.io/cans/ (the
   # HTML-tag method; values from the maintainer). Empty: no tag.
-  google_site_verification: ""
+  google_site_verification: i77BcKjpKR5vvDr7QvJiDaJN9hOBn8oI8Q4DK7Lju7s
   bing_site_verification: ""
   social:
     - icon: fontawesome/brands/github
