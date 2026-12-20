@@ -464,10 +464,11 @@ def card(e, link):
     )
     return (
         f'<li class="hub-can" data-can="{h(e["name"])}">'
+        '<span class="hub-icon" aria-hidden="true"></span><span class="hub-body">'
         f'<a href="{h(link)}"><strong>{h(e["name"])}</strong></a> '
         f'<span class="hub-version">{h(e["latest"])}</span>'
         f'<span class="hub-description">{h(e["description"])}</span>'
-        f'<span class="hub-badges">{b}</span></li>'
+        f'<span class="hub-badges">{b}</span></span></li>'
     )
 
 
