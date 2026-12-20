@@ -10,6 +10,12 @@ description = "Qwen3 0.6B (Q8_0) on llama.cpp: text in, text out; no network, fi
 # (Docker, no user namespaces), it starts through the can's loader, so the variants are beside
 # the loader too (beside_loader, cant 0.0.36: the same files, stored once). Everything else in
 # the archive (other programs, the RPC backend, multimodal support) is left out.
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "ai-model"
+keywords = ["llm", "qwen", "llama-cpp", "local", "offline", "gguf"]
+homepage = "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF"
+
 [build]
 runtime = "binary"
 url = "https://github.com/ggml-org/llama.cpp/releases/download/b{version}/llama-b{version}-bin-ubuntu-{arch}.tar.gz"

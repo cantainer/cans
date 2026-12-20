@@ -3,6 +3,12 @@ name = "terraform-mcp-server"
 version = "1.4.1"
 description = "HashiCorp's Terraform MCP server (stdio): the Terraform Registry and HCP Terraform (or your Terraform Enterprise) only, with your token; none of your files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["terraform", "hashicorp", "infrastructure", "cloud"]
+homepage = "https://github.com/hashicorp/terraform-mcp-server"
+
 [build]
 runtime = "binary"
 url = "https://releases.hashicorp.com/terraform-mcp-server/{version}/terraform-mcp-server_{version}_linux_{arch}.zip"

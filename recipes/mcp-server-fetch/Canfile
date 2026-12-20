@@ -3,6 +3,12 @@ name = "mcp-server-fetch"
 version = "2026.11.27"
 description = "MCP fetch server (stdio): fetches web pages as markdown, with none of your files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["web", "fetch", "markdown", "reference-server"]
+homepage = "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch"
+
 [build]
 runtime = "python@3.12.16+20261124"
 pypi = "mcp-server-fetch==2026.11.27"

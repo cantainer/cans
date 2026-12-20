@@ -3,6 +3,12 @@ name = "context7"
 version = "4.9.1"
 description = "Context7's MCP server (stdio): current library docs for coding agents. Context7's API only; no files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["documentation", "libraries", "coding", "upstash"]
+homepage = "https://github.com/upstash/context7"
+
 [build]
 runtime = "node@24.22.3"
 npm = "@upstash/context7-mcp@4.9.1"

@@ -3,6 +3,12 @@ name = "kubernetes-mcp-server"
 version = "0.1.3"
 description = "Kubernetes MCP server (stdio): the network and your kubeconfig, read-only; no other files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["kubernetes", "k8s", "cloud", "containers"]
+homepage = "https://github.com/containers/kubernetes-mcp-server"
+
 [build]
 runtime = "binary"
 url = "https://github.com/containers/kubernetes-mcp-server/releases/download/v{version}/kubernetes-mcp-server-linux-{arch}"

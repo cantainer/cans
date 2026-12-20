@@ -3,6 +3,12 @@ name = "server-sequential-thinking"
 version = "2.2.0"
 description = "MCP sequential-thinking server (stdio): no network, no files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["reasoning", "thinking", "reference-server"]
+homepage = "https://github.com/modelcontextprotocol/servers"
+
 [build]
 runtime = "node@24.22.3"
 npm = "@modelcontextprotocol/server-sequential-thinking@2.2.0"

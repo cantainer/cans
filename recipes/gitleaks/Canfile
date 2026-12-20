@@ -3,6 +3,12 @@ name = "gitleaks"
 version = "8.30.1"
 description = "Finds secrets (keys, tokens, passwords) in files and git history: reads only what it is given, no network"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "security"
+keywords = ["secrets", "scanner", "git", "credentials"]
+homepage = "https://github.com/gitleaks/gitleaks"
+
 [build]
 runtime = "binary"
 url = "https://github.com/gitleaks/gitleaks/releases/download/v{version}/gitleaks_{version}_linux_{arch}.tar.gz"

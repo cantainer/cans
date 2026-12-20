@@ -3,6 +3,12 @@ name = "mcp-remote"
 version = "0.17.2"
 description = "Bridges stdio to a hosted MCP server: only the server you name, and its own token cache; none of your files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["proxy", "remote", "oauth", "stdio"]
+homepage = "https://github.com/punkpeye/mcp-remote"
+
 [build]
 runtime = "node@24.22.3"
 npm = "mcp-remote@0.17.2"

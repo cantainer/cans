@@ -3,6 +3,12 @@ name = "server-filesystem"
 version = "2.4.1"
 description = "MCP filesystem server (stdio): only the directories named on its command line"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["files", "filesystem", "reference-server"]
+homepage = "https://github.com/modelcontextprotocol/servers"
+
 [build]
 runtime = "node@24.22.3"
 npm = "@modelcontextprotocol/server-filesystem@2.4.1"

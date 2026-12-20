@@ -3,6 +3,12 @@ name = "brave-search-mcp-server"
 version = "2.2.0"
 description = "Brave Search's MCP server (stdio): Brave Search's API only, with your API key; no files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["search", "web-search", "brave"]
+homepage = "https://github.com/brave/brave-search-mcp-server"
+
 [build]
 runtime = "node@24.22.3"
 npm = "@brave/brave-search-mcp-server@2.2.0"

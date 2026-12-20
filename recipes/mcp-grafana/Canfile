@@ -3,6 +3,12 @@ name = "mcp-grafana"
 version = "2.4.0"
 description = "Grafana's MCP server (stdio): your Grafana only, with your Grafana token; none of your files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["grafana", "observability", "dashboards", "monitoring"]
+homepage = "https://github.com/grafana/mcp-grafana"
+
 [build]
 runtime = "binary"
 url = "https://github.com/grafana/mcp-grafana/releases/download/v{version}/mcp-grafana_Linux_{arch}.tar.gz"

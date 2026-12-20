@@ -3,6 +3,12 @@ name = "supabase-mcp-server"
 version = "0.21.0"
 description = "Supabase's MCP server (stdio): Supabase's API only, with your access token; no files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["supabase", "postgres", "database", "data"]
+homepage = "https://github.com/supabase/mcp"
+
 [build]
 runtime = "node@24.22.3"
 npm = "@supabase/mcp-server-supabase@0.21.0"

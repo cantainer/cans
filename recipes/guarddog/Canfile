@@ -3,6 +3,12 @@ name = "guarddog"
 version = "3.2.0"
 description = "Finds malicious code in npm, PyPI and Go packages (Datadog's GuardDog): reads only the directory it is given, no network"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "security"
+keywords = ["malware", "supply-chain", "npm", "pypi", "go", "scanner"]
+homepage = "https://github.com/DataDog/guarddog"
+
 [build]
 runtime = "python@3.12.16+20261124"
 pypi = "guarddog==3.2.0"

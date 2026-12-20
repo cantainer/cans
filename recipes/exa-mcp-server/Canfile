@@ -3,6 +3,12 @@ name = "exa-mcp-server"
 version = "3.5.1"
 description = "Exa's MCP server (stdio): web search through Exa's API. Exa's API only, with your API key; no files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["search", "web-search", "exa"]
+homepage = "https://github.com/exa-labs/exa-mcp-server"
+
 [build]
 runtime = "node@24.22.3"
 npm = "exa-mcp-server@3.5.1"
