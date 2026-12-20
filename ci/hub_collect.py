@@ -25,6 +25,7 @@ import platform as host
 import re
 import subprocess
 import sys
+import time
 import tomllib
 import urllib.error
 import urllib.request
@@ -178,6 +179,24 @@ def cant(*args):
     return subprocess.run(["cant", *args], capture_output=True, text=True)
 
 
+# The build workflow pushes a can, then signs it: for a moment its tag names a can with no
+# signature yet, which `cant pull` refuses. A pull refused only for that is tried again.
+UNSIGNED = "isn't signed"
+WAITS = (30, 60, 90, 120, 180)
+
+
+def pull(ref, run=cant, sleep=time.sleep, waits=WAITS):
+    """`cant pull --quiet REF`, waiting out a can being signed; the last result."""
+    p = run("pull", "--quiet", ref)
+    for wait in waits:
+        if p.returncode == 0 or UNSIGNED not in p.stderr:
+            break
+        print(f"{ref} isn't signed yet (being published?); trying again in {wait} s", flush=True)
+        sleep(wait)
+        p = run("pull", "--quiet", ref)
+    return p
+
+
 def collect(recipes, out, with_versions):
     here = this_platform()
     file = here.replace("/", "-") + ".json"
@@ -195,7 +214,7 @@ def collect(recipes, out, with_versions):
             continue
         ref = f"{REGISTRY}/{NAMESPACE}/{name}@{digest}"
         tagged = f"{REGISTRY}/{NAMESPACE}/{name}:{version}"
-        p = cant("pull", "--quiet", tagged)
+        p = pull(tagged)
         if p.returncode != 0:
             sys.exit(f"hub_collect: cant pull {tagged}: {p.stderr.strip()}")
         i = cant("inspect", "--json", tagged)
@@ -274,6 +293,21 @@ def self_test():
     ) == {"linux/amd64": a, "darwin/arm64": b}
     assert size_of({"config": {"size": 10}, "layers": [{"size": 100}, {"size": 5}, {"size": "x"}]}) == 115
     assert size_of({}) == 0
+    # A pull refused for a missing signature is tried again; other failures aren't.
+    class R:
+        def __init__(self, code, err=""):
+            self.returncode, self.stderr = code, err
+
+    unsigned = R(125, "cant: can't pull x: x isn't signed, and the built-in entry ...")
+    answers, slept = [unsigned, unsigned, R(0)], []
+    assert pull("x", run=lambda *a: answers.pop(0), sleep=slept.append, waits=(1, 2, 3)).returncode == 0
+    assert slept == [1, 2]
+    answers, slept = [unsigned] * 4, []
+    assert pull("x", run=lambda *a: answers.pop(0), sleep=slept.append, waits=(1, 2, 3)).returncode == 125
+    assert slept == [1, 2, 3]
+    answers, slept = [R(125, "manifest unknown")], []
+    assert pull("x", run=lambda *a: answers.pop(0), sleep=slept.append, waits=(1, 2, 3)).returncode == 125
+    assert slept == []
     assert this_platform() in {"linux/amd64", "linux/arm64", "darwin/arm64"}
     print("hub_collect.py: self-test passed")
 
