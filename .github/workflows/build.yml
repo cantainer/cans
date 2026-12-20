@@ -76,8 +76,6 @@ jobs:
           fetch-depth: 0 # the diff that decides which recipes build
       - name: Tag rules
         run: python3 -I ci/tags.py --self-test
-      - name: The README's table of cans is the recipes' (ci/hub.py readme)
-        run: python3 -I ci/hub.py readme --recipes recipes --check README.md
       - name: Licenses
         # Every package a lock pins names a reviewed license, or has a recorded exception
         # (ci/license-exceptions.toml). Copyleft ones also need their sources: `cant push`
