@@ -17,6 +17,7 @@ import html.parser
 import json
 import os
 import posixpath
+import re
 import sys
 import tempfile
 import urllib.parse
@@ -34,6 +35,9 @@ class Page(html.parser.HTMLParser):
         self.canonical = []
         self.csp = []
         self.problems = []
+        self.titles = []
+        self.jsonld = []
+        self._in = None  # "title" or "jsonld" while inside one
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -53,6 +57,22 @@ class Page(html.parser.HTMLParser):
             self.csp.append(a.get("content") or "")
         if tag == "link" and a.get("rel") == "canonical":
             self.canonical.append(a.get("href") or "")
+        if tag == "title":
+            self._in, self._text = "title", ""
+        if tag == "script" and (a.get("type") or "").lower() == "application/ld+json":
+            self._in, self._text = "jsonld", ""
+
+    def handle_data(self, data):
+        if self._in:
+            self._text += data
+
+    def handle_endtag(self, tag):
+        if self._in == "title" and tag == "title":
+            self.titles.append(self._text.strip())
+            self._in = None
+        elif self._in == "jsonld" and tag == "script":
+            self.jsonld.append(self._text)
+            self._in = None
 
 
 def target(site, page_rel, value):
@@ -104,6 +124,16 @@ def check(site, recipes=None):
                 where(f"{len(p.descriptions)} meta descriptions (want 1)")
             elif not p.descriptions[0] or len(p.descriptions[0]) > 160:
                 where(f"description of {len(p.descriptions[0])} characters (want 1-160)")
+            if len(p.titles) != 1 or not p.titles[0].endswith("| Cantainer Hub"):
+                where(f"title {p.titles!r} (want one, ending with \"| Cantainer Hub\")")
+            for block in p.jsonld:
+                try:
+                    ld = json.loads(block)
+                except json.JSONDecodeError as e:
+                    where(f"JSON-LD doesn't parse: {e}")
+                    continue
+                if ld.get("@context") != "https://schema.org" or not (ld.get("@type") or ld.get("@graph")):
+                    where("JSON-LD without @context https://schema.org and a @type or @graph")
             if rel != "404.html" and (len(p.canonical) != 1 or not p.canonical[0].startswith(SITE_URL)):
                 where(f"canonical URL {p.canonical!r}")
             if len(p.csp) != 1 or "HUB_CSP" in p.csp[0] or "default-src 'self'" not in p.csp[0]:
@@ -118,6 +148,19 @@ def check(site, recipes=None):
                     where(f"<{tag} {attr}={value!r}>: no such file")
     if not pages:
         problems.append(f"no pages in {site}")
+    sitemap = os.path.join(site, "sitemap.xml")
+    if os.path.isfile(sitemap):
+        import xml.etree.ElementTree as ET
+
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        seen = set()
+        for url in ET.parse(sitemap).getroot().findall(f"{ns}url"):
+            loc = url.findtext(f"{ns}loc") or ""
+            if loc in seen:
+                problems.append(f"sitemap: {loc} twice")
+            seen.add(loc)
+            if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", url.findtext(f"{ns}lastmod") or ""):
+                problems.append(f"sitemap: {loc} has no lastmod (run ci/hub.py sitemap)")
     if recipes is not None:
         with open(os.path.join(site, "index.json"), encoding="utf-8") as fh:
             cat = json.load(fh)
@@ -134,6 +177,8 @@ def self_test():
         good = (
             '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">'
             '<meta name="description" content="A can.">'
+            '<title>A can | Cantainer Hub</title>'
+            '<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite"}</script>'
             f'<link rel="canonical" href="{SITE_URL}x/">'
             '<a href="../">up</a><a href="#top">top</a><a href="https://example.com/">ext</a>'
             '<img src="data:image/png;base64,AA=="><link href="../assets/a.css" rel="stylesheet">'
@@ -151,15 +196,23 @@ def self_test():
             + '<a href="javascript:alert(1)">x</a><img src=x onerror="alert(1)">'
             + '<a href="missing/">m</a><iframe></iframe><a href="../../../etc">o</a>'
             + '<a href="data:text/html,x">d</a><p>Brave&amp;&#35;x27;s</p>'
-        ).replace("default-src 'self'", "HUB_CSP")
+            + '<script type="application/ld+json">{"@type": oops}</script>'
+        ).replace("A can | Cantainer Hub", "A can - Can Hub").replace("default-src 'self'", "HUB_CSP")
         with open(os.path.join(site, "x", "index.html"), "w") as f:
             f.write(bad)
         problems, _ = check(site)
         text = "\n".join(problems)
         for want in ("description of 161", "javascript: link", "inline event handler",
                      "missing/", "<iframe>", "leaves the site", "data: link",
-                     "Content-Security-Policy", "escaped twice"):
+                     "Content-Security-Policy", "escaped twice", "ending with", "JSON-LD doesn't parse"):
             assert want in text, (want, text)
+        # The sitemap: a page twice, or without lastmod, is a problem.
+        with open(os.path.join(site, "sitemap.xml"), "w") as f:
+            f.write('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                    f"<url><loc>{SITE_URL}</loc><lastmod>2026-12-16T00:00:00Z</lastmod></url>"
+                    f"<url><loc>{SITE_URL}x/</loc></url><url><loc>{SITE_URL}x/</loc></url></urlset>")
+        text = "\n".join(check(site)[0])
+        assert "x/ has no lastmod" in text and "x/ twice" in text and f"{SITE_URL} has" not in text, text
     print("hub_check.py: self-test passed")
 
 

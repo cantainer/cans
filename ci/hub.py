@@ -219,6 +219,15 @@ def about_of(canfile):
 RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)")
 
 
+def utc(iso):
+    """An RFC 3339 time in UTC with Z, so times from git (local offsets) and from reports
+    compare as text."""
+    import datetime
+
+    t = datetime.datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    return t.astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def releases_of(recipe_dir):
     """{version: when it was released}: for each version a recipe ever had, the time of the
     earliest commit that set it (git). A release is that commit, not a rebuild: a recipe edit
@@ -242,7 +251,7 @@ def releases_of(recipe_dir):
         except tomllib.TOMLDecodeError:
             continue
         if TOKEN.fullmatch(version):
-            out[version] = when
+            out[version] = utc(when)
     return out
 
 
@@ -484,13 +493,21 @@ def check_catalog(cat):
 # ---- Pages ------------------------------------------------------------------------------------
 
 
-def front(title, description, hide=("navigation",)):
+def front(title, description, hide=("navigation",), jsonld=None):
     """YAML front matter: JSON strings are valid YAML, so nothing in them can escape."""
     # Templates escape these, but no template has to: the characters that make markup go.
     def plain(s, limit):
         return re.sub(r"[<>&]", "", clean(s, limit + 20))[:limit]
 
     lines = ["---", f"title: {json.dumps(plain(title, 120))}", f"description: {json.dumps(plain(description, 160))}"]
+    if jsonld is not None:
+        # Written raw into <script type="application/ld+json"> by overrides/main.html. JSON
+        # (a JSON string is a YAML string) with <, > and & as \u escapes: nothing in it can end
+        # the element or change how the HTML parser reads it ("</script", "<!--").
+        ld = json.dumps(jsonld, ensure_ascii=False)
+        for c, esc in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026")):
+            ld = ld.replace(c, esc)
+        lines.append(f"jsonld: {json.dumps(ld)}")
     if hide:
         lines.append("hide:")
         lines += [f"  - {x}" for x in hide]
@@ -604,12 +621,14 @@ def hub_page(cat):
         [
             front(
                 "Can Hub",
-                "Find signed, sandboxed cans: MCP servers and tools that run with only the files, "
-                "network and programs their label grants.",
+                "Cantainer Hub: find signed, sandboxed cans, MCP servers and tools that run with only "
+                "the files, network and programs their label grants.",
                 hide=("navigation", "toc"),
+                jsonld=site_jsonld(cat),
             ),
             "# Can Hub",
             "",
+            "**Can Hub**, the Cantainer Hub, lists Cantainer's cans.",
             "Cans are programs packed with their libraries and a **label**: the files, network and",
             "programs they may use. Cantainer enforces the label, and you approve it before a can runs.",
             "Every can here is built from a public recipe, signed by its build, and scanned.",
@@ -688,6 +707,97 @@ def code(lang, text):
     return f"```{lang}\n{text}\n```"
 
 
+KINDS = {"mcp-server": "MCP server", "security": "security tool", "ai-model": "AI model"}
+ALT_NAME = "Cantainer Hub"  # "Can Hub" alone is also a CAN-bus hardware term
+
+
+def site_jsonld(cat):
+    """The site itself, with both its names, for the homepage."""
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Can Hub",
+        "alternateName": [ALT_NAME, "Cantainer Can Hub"],
+        "url": SITE,
+        "description": "Signed, sandboxed cans (MCP servers, tools and AI models) that run with only "
+        "the files, network and programs their label grants, enforced by Cantainer.",
+        "publisher": {"@type": "Organization", "name": "Cantainer", "url": DOCS.rsplit("latest/", 1)[0]},
+    }
+TITLE_MAX = 70  # before the theme's " - Can Hub"
+
+
+def upstream_label(e):
+    """How people know what a can runs: its npm or PyPI package, or its GitHub repository."""
+    u = e.get("upstream") or {}
+    if u.get("type") in ("npm", "pypi") and u.get("name"):
+        return clean(u["name"], 80)
+    m = re.match(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)$", e.get("homepage") or "")
+    return m.group(1) if m else None
+
+
+def seo_title(e):
+    """A title people search with: the can, what it runs, and what kind of thing it is."""
+    name, kind = e["name"], KINDS.get(e.get("category"), "tool")
+    offline = " (no network)" if network_of(e["rights"]) == "none" else ""
+    label = upstream_label(e)
+    for t in (
+        f"{name}: {label}, sandboxed {kind}{offline}" if label and label != name else None,
+        f"{name}: {label}, sandboxed {kind}" if label and label != name else None,
+        f"{name}: sandboxed {kind}{offline}",
+        f"{name}: sandboxed {kind}",
+    ):
+        if t and len(t) <= TITLE_MAX:
+            return t
+    return name[:TITLE_MAX]
+
+
+def seo_description(e):
+    """At most 160 characters: what it does, what it may touch, how to run it."""
+    rights = ", ".join(t for t, _ in badges(e))
+    desc = clean(e["description"], 300).rstrip(".")
+    tail = f". Sandboxed: {rights}. Run it with canx {e['name']}."
+    if len(desc) + len(tail) > 160:
+        tail = f". Sandboxed: {rights}."
+    if len(desc) + len(tail) > 160:
+        desc = desc[: 160 - len(tail) - 1].rstrip() + "…"
+    return desc + tail
+
+
+def can_jsonld(e):
+    """schema.org facts for search engines, every value from the catalog."""
+    name = e["name"]
+    systems = sorted({"macOS" if p["platform"].startswith("darwin") else "Linux"
+                      for p in e["versions"][0]["platforms"]})
+    app = {
+        "@type": "SoftwareApplication",
+        "name": name,
+        "description": clean(e["description"], 300),
+        "softwareVersion": e["latest"],
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": ", ".join(systems),
+        "url": f"{SITE}{name}/",
+        "downloadUrl": f"{REPO}/pkgs/container/{name}",
+        "isAccessibleForFree": True,
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+        "publisher": {"@type": "Organization", "name": "Cantainer", "url": DOCS.rsplit("latest/", 1)[0]},
+    }
+    if e.get("homepage"):
+        app["isBasedOn"] = e["homepage"]
+    if released_of(e):
+        app["datePublished"] = released_of(e)[:10]
+    crumbs = [("Can Hub", SITE)]
+    if e.get("category"):
+        crumbs.append((category_title(e["category"]), f"{SITE}category/{e['category']}/"))
+    crumbs.append((name, f"{SITE}{name}/"))
+    trail = {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": t, "item": u} for i, (t, u) in enumerate(crumbs)
+        ],
+    }
+    return {"@context": "https://schema.org", "@graph": [app, trail]}
+
+
 def can_head(e, tab, up):
     """The top of a can's pages: icon, name, signed badge, facts, description, and the tabs
     (Overview, Tags) as links, each tab its own page. `up` leads from the page to the can's."""
@@ -749,7 +859,7 @@ def run_box(e, page):
 def can_page(e, page, generated):
     name, version = e["name"], e["latest"]
     v0 = e["versions"][0]
-    out = [front(f"{name}", f"{name}: {e['description']}", hide=("navigation", "toc"))]
+    out = [front(seo_title(e), seo_description(e), hide=("navigation", "toc"), jsonld=can_jsonld(e))]
     out += can_head(e, "overview", "./")
     out += ['<div class="hub-columns" markdown>', "", '<div class="hub-main" markdown>', ""]
     facts = []
@@ -854,7 +964,7 @@ def tags_page(e, generated):
     tags_of = {}
     for tag, v in e.get("tags", {}).items():
         tags_of.setdefault(v, []).append(tag)
-    out = [front(f"{name} tags", f"{name}: every version and tag, with digests per platform.", hide=("navigation", "toc"))]
+    out = [front(f"{name} versions and tags", f"{name}: every version and tag of the sandboxed can, with its digest and download size per platform.", hide=("navigation", "toc"))]
     out += can_head(e, "tags", "../")
     out += [
         f"{len(e['versions'])} version{'s' if len(e['versions']) != 1 else ''}, newest first. "
@@ -921,14 +1031,106 @@ def llms(cat):
     return "\n".join(lines) + "\n"
 
 
+def llms_full(cat):
+    """Every can's facts in one file for agents: what it does, its label, how to run it."""
+    lines = [
+        "# Can Hub: every can",
+        "",
+        "> Signed, sandboxed cans. Each runs with only what its label grants, enforced by "
+        "Cantainer; `cant pull` checks the signature, and you approve the label once.",
+        "",
+    ]
+    for e in cat["cans"]:
+        lines += [
+            f"## {e['name']}",
+            "",
+            clean(e["description"], 300).replace("\n", " "),
+            "",
+            f"- Page: {SITE}{e['name']}/",
+            f"- Run: canx {e['name']}",
+            f"- Reference: {NAMESPACE}/{e['name']}:{e['latest']}@{e['versions'][0]['index']}",
+            f"- Platforms: {', '.join(p['platform'] for p in e['versions'][0]['platforms'])}",
+            "- Label:",
+            *[f"  - {clean(l['text'], 256)}" for l in e["label"]],
+            "",
+        ]
+    return "\n".join(lines)
+
+
+def last_changes(cat, src):
+    """{site path: when it last changed}, for the sitemap's lastmod: a can's pages change
+    with a release or a newer signed report, a list with its newest can, a hand-written page
+    with its last commit. Never the time of the build."""
+    def newest(e):
+        r = released_of(e) or ""
+        dates = [utc(r)] if RFC3339.fullmatch(r) else []
+        dates += [utc(r["started"]) for p in e["versions"][0]["platforms"] for r in p.get("reports", [])
+                  if RFC3339.fullmatch(r.get("started", ""))]
+        return max(dates) if dates else None
+
+    out = {}
+    for e in cat["cans"]:
+        d = newest(e)
+        if d:
+            out[f"{e['name']}/"] = out[f"{e['name']}/tags/"] = d
+    all_dates = [d for d in out.values()]
+    if all_dates:
+        out[""] = max(all_dates)
+    for c, group in grouped(cat["cans"]):
+        ds = [newest(e) for e in group if newest(e)]
+        if ds:
+            out[f"category/{c if c in CATEGORIES else 'other'}/"] = max(ds)
+    for root, _, files in os.walk(src):
+        for f in files:
+            if not f.endswith(".md"):
+                continue
+            rel = os.path.relpath(os.path.join(root, f), src).replace(os.sep, "/")
+            page = "" if rel == "index.md" else rel[: -len("index.md")] if rel.endswith("/index.md") else rel[:-3] + "/"
+            log = subprocess.run(["git", "-C", src, "log", "-1", "--format=%cI", "--", rel], capture_output=True, text=True)
+            when = log.stdout.strip()
+            if log.returncode == 0 and RFC3339.fullmatch(when):
+                out[page] = utc(when)
+            elif "" in out:
+                out.setdefault(page, out[""])  # outside git: the newest can, never the build
+    return out
+
+
+def sitemap(site, lastmod_file):
+    """Adds <lastmod> to the sitemap Zensical wrote, from `generate --lastmod`."""
+    import xml.etree.ElementTree as ET
+
+    ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    ET.register_namespace("", ns)
+    with open(lastmod_file, encoding="utf-8") as f:
+        dates = json.load(f)
+    path = os.path.join(site, "sitemap.xml")
+    tree = ET.parse(path)
+    missing = []
+    for url in tree.getroot().findall(f"{{{ns}}}url"):
+        loc = url.find(f"{{{ns}}}loc").text or ""
+        page = loc[len(SITE):] if loc.startswith(SITE) else None
+        for old in url.findall(f"{{{ns}}}lastmod"):
+            url.remove(old)
+        if page in dates:
+            ET.SubElement(url, f"{{{ns}}}lastmod").text = dates[page]
+        else:
+            missing.append(loc)
+    if missing:
+        raise Refused("sitemap: no date for " + ", ".join(missing[:5]))
+    tree.write(path, encoding="UTF-8", xml_declaration=True)
+
+
 def generate(args):
-    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated"], ["--skip-unpublished"])
+    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod"], ["--skip-unpublished"])
     recipes = opts.get("--recipes", "recipes")
     generated = opts.get("--generated") or __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc
     ).strftime("%Y-%m-%dT%H:%M:%SZ")
     cat, pages, missing = catalog(recipes, opts["--facts"], opts["--commit"], generated, "--skip-unpublished" in opts)
     write_site(cat, pages, opts["--src"], opts["--out"])
+    if opts.get("--lastmod"):
+        with open(opts["--lastmod"], "w", encoding="utf-8") as f:
+            json.dump(last_changes(cat, opts["--src"]), f, indent=1, sort_keys=True)
     for name in missing:
         print(f"hub: {name} isn't published yet; left out", file=sys.stderr)
     print(f"hub: {len(cat['cans'])} cans written to {opts['--out']}")
@@ -948,6 +1150,7 @@ def write_site(cat, pages, src, out):
     write("index.md", hub_page(cat))
     write("index.json", json.dumps(cat, indent=1, ensure_ascii=False) + "\n")
     write("llms.txt", llms(cat))
+    write("llms-full.txt", llms_full(cat))
     for e in cat["cans"]:
         write(f"{e['name']}/index.md", can_page(e, pages[e["name"]], cat["generated"]))
         write(f"{e['name']}/tags/index.md", tags_page(e, cat["generated"]))
@@ -1168,6 +1371,50 @@ def self_test():
         assert "unpublished: no facts" in str(e), str(e)
     else:
         raise AssertionError("a recipe without facts was accepted")
+    # Search engines: titles and descriptions within their limits; JSON-LD that parses back
+    # to the facts, hostile text included, with no raw markup characters on the page.
+    for e in cat["cans"]:
+        assert len(seo_title(e)) <= TITLE_MAX and len(seo_description(e)) <= 160, e["name"]
+    mem = next(e for e in cat["cans"] if e["name"] == "memory")
+    assert seo_title(mem) == "memory: @modelcontextprotocol/server-memory, sandboxed MCP server", seo_title(mem)
+    evil = dict(mem, description="</script><!--<script>alert(1)</script>&amp;")
+    head = front("t", "d", jsonld=can_jsonld(evil))
+    raw = json.loads(re.search(r"^jsonld: (.*)$", head, re.M).group(1))
+    assert not re.search(r"[<>&]", raw), raw
+    ld = json.loads(raw)
+    assert ld["@graph"][0]["description"] == evil["description"] and ld["@graph"][0]["@type"] == "SoftwareApplication"
+    assert [i["name"] for i in ld["@graph"][1]["itemListElement"]] == ["Can Hub", "MCP servers", "memory"]
+    assert "jsonld" not in front("t", "d")
+
+    # The sitemap: every page gets its date; a page without one is refused.
+    with tempfile.TemporaryDirectory() as tmp:
+        site = os.path.join(tmp, "site")
+        os.makedirs(site)
+        with open(os.path.join(site, "sitemap.xml"), "w") as f:
+            f.write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                    f"<url><loc>{SITE}</loc></url><url><loc>{SITE}memory/</loc></url></urlset>")
+        dates = os.path.join(tmp, "lastmod.json")
+        with open(dates, "w") as f:
+            json.dump({"": "2026-12-16T00:00:00Z", "memory/": "2026-12-15T10:00:00Z"}, f)
+        sitemap(site, dates)
+        text = open(os.path.join(site, "sitemap.xml")).read()
+        assert text.count("<lastmod>") == 2 and "<lastmod>2026-12-15T10:00:00Z</lastmod>" in text, text
+        sitemap(site, dates)  # again: still one date per page
+        assert open(os.path.join(site, "sitemap.xml")).read().count("<lastmod>") == 2
+        with open(dates, "w") as f:
+            json.dump({"": "2026-12-16T00:00:00Z"}, f)
+        try:
+            sitemap(site, dates)
+            raise AssertionError("a page without a date")
+        except Refused as e:
+            assert "memory/" in str(e)
+    changed = last_changes(cat, os.path.join(HERE, "..", "hub", "src"))
+    # memory: its newest report (2026-12-16 09:41) is newer than its release (2026-12-15).
+    assert changed["memory/"] == changed["memory/tags/"] == "2026-12-16T09:41:00Z", changed
+    assert changed[""] == changed["category/mcp-server/"] == "2026-12-16T09:41:00Z", changed
+    assert changed["about/"].endswith("Z"), changed
+    assert utc("2026-11-20T08:30:00+02:00") == "2026-11-20T06:30:00Z"
+
     print("hub.py: self-test passed")
 
 
@@ -1178,6 +1425,11 @@ def main():
     elif args[:1] == ["generate"]:
         try:
             generate(args[1:])
+        except Refused as e:
+            sys.exit(f"hub: {e}")
+    elif args[:1] == ["sitemap"] and len(args) == 3:
+        try:
+            sitemap(args[1], args[2])
         except Refused as e:
             sys.exit(f"hub: {e}")
     else:

@@ -1,6 +1,7 @@
 ---
-title: "memory"
-description: "memory: MCP knowledge-graph memory server (stdio)"
+title: "memory: @modelcontextprotocol/server-memory, sandboxed MCP server"
+description: "MCP knowledge-graph memory server (stdio). Sandboxed: no network, writes files. Run it with canx memory."
+jsonld: "{\"@context\": \"https://schema.org\", \"@graph\": [{\"@type\": \"SoftwareApplication\", \"name\": \"memory\", \"description\": \"MCP knowledge-graph memory server (stdio)\", \"softwareVersion\": \"2.2.3\", \"applicationCategory\": \"DeveloperApplication\", \"operatingSystem\": \"Linux\", \"url\": \"https://cantainer.github.io/cans/memory/\", \"downloadUrl\": \"https://github.com/cantainer/cans/pkgs/container/memory\", \"isAccessibleForFree\": true, \"offers\": {\"@type\": \"Offer\", \"price\": \"0\", \"priceCurrency\": \"USD\"}, \"publisher\": {\"@type\": \"Organization\", \"name\": \"Cantainer\", \"url\": \"https://cantainer.github.io/cantainer/\"}, \"isBasedOn\": \"https://github.com/modelcontextprotocol/servers\", \"datePublished\": \"2026-12-15\"}, {\"@type\": \"BreadcrumbList\", \"itemListElement\": [{\"@type\": \"ListItem\", \"position\": 1, \"name\": \"Can Hub\", \"item\": \"https://cantainer.github.io/cans/\"}, {\"@type\": \"ListItem\", \"position\": 2, \"name\": \"MCP servers\", \"item\": \"https://cantainer.github.io/cans/category/mcp-server/\"}, {\"@type\": \"ListItem\", \"position\": 3, \"name\": \"memory\", \"item\": \"https://cantainer.github.io/cans/memory/\"}]}]}"
 hide:
   - navigation
   - toc

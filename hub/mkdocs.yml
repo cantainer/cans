@@ -58,6 +58,13 @@ extra_javascript:
 
 extra:
   docs: https://cantainer.github.io/cantainer/latest/
+  # The name in titles, link previews and structured data ("Can Hub" alone is also a CAN-bus
+  # hardware term); the header and the pages say Can Hub.
+  alt_name: Cantainer Hub
+  # Search Console and Bing Webmaster ownership for https://cantainer.github.io/cans/ (the
+  # HTML-tag method; values from the maintainer). Empty: no tag.
+  google_site_verification: ""
+  bing_site_verification: ""
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/cantainer/cans
