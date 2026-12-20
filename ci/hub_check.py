@@ -9,9 +9,10 @@
   - with --recipes: every published can listed in index.json has its page, and index.json
     names no can without one; every number a page states as <... data-hub-count="KEY">N<...>
     is N counted again from index.json (KEY: cans, mcp, offline, macos); feed.xml parses and
-    links only to can pages that exist.
+    links only to can pages that exist (KEY may also be filter:A+B, a topic page's filters);
+  - with --topics: every topic page exists and is in the sitemap, llms.txt and the navigation.
 
-    hub_check.py SITE_DIR [--recipes DIR]
+    hub_check.py SITE_DIR [--recipes DIR] [--topics DIR]
     hub_check.py --self-test
 """
 
@@ -122,7 +123,30 @@ COUNTS = {
 }
 
 
-def check(site, recipes=None):
+# Topic pages' filters (ci/hub.py TOPIC_FILTERS), for data-hub-count="filter:A+B".
+FILTERS = {
+    "all": lambda e: True,
+    "mcp": lambda e: e.get("category") == "mcp-server",
+    "network-none": lambda e: network(e) == "none",
+    "env-none": lambda e: not [v for v in e.get("rights", {}).get("env", []) if v != "HOME"],
+    "platform:darwin/arm64": lambda e: any(p["platform"] == "darwin/arm64" for p in e["versions"][0]["platforms"]),
+    "category:ai-model": lambda e: e.get("category") == "ai-model",
+    "category:security": lambda e: e.get("category") == "security",
+}
+
+
+def recount(key, cans):
+    """The catalog's own count for a data-hub-count key, or None for an unknown key."""
+    if key in COUNTS:
+        return COUNTS[key](cans)
+    if key.startswith("filter:"):
+        names = key[len("filter:"):].split("+")
+        if all(n in FILTERS for n in names):
+            return sum(1 for e in cans if all(FILTERS[n](e) for n in names))
+    return None
+
+
+def check(site, recipes=None, topics=None):
     problems = []
     pages = 0
     stated = []  # (page, key, text) of every data-hub-count
@@ -175,6 +199,21 @@ def check(site, recipes=None):
                     where(f"<{tag} {attr}={value!r}>: no such file")
     if not pages:
         problems.append(f"no pages in {site}")
+    if topics is not None:
+        slugs = sorted(f[:-3] for f in os.listdir(topics) if f.endswith(".md"))
+        sitemap_text = open(os.path.join(site, "sitemap.xml"), encoding="utf-8").read() if os.path.isfile(os.path.join(site, "sitemap.xml")) else ""
+        llms_text = open(os.path.join(site, "llms.txt"), encoding="utf-8").read() if os.path.isfile(os.path.join(site, "llms.txt")) else ""
+        home = open(os.path.join(site, "index.html"), encoding="utf-8").read() if os.path.isfile(os.path.join(site, "index.html")) else ""
+        for slug in slugs:
+            url = f"{SITE_URL}{slug}/"
+            if not os.path.isfile(os.path.join(site, slug, "index.html")):
+                problems.append(f"topic {slug}: no page")
+            if f"<loc>{url}</loc>" not in sitemap_text:
+                problems.append(f"topic {slug}: not in the sitemap")
+            if f"({url})" not in llms_text:
+                problems.append(f"topic {slug}: not in llms.txt")
+            if not re.search(rf'href="(?:\./)?{re.escape(slug)}/"\s+class="md-nav__link', home):
+                problems.append(f"topic {slug}: not in the navigation (hub/mkdocs.yml nav)")
     sitemap = os.path.join(site, "sitemap.xml")
     if os.path.isfile(sitemap):
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
@@ -190,10 +229,11 @@ def check(site, recipes=None):
         with open(os.path.join(site, "index.json"), encoding="utf-8") as fh:
             cat = json.load(fh)
         for rel, key, text in stated:
-            if key not in COUNTS:
+            n = recount(key, cat["cans"])
+            if n is None:
                 problems.append(f"{rel}: data-hub-count={key!r} isn't a known count")
-            elif text != str(COUNTS[key](cat["cans"])):
-                problems.append(f"{rel}: says {text!r} for {key}, the catalog counts {COUNTS[key](cat['cans'])}")
+            elif text != str(n):
+                problems.append(f"{rel}: says {text!r} for {key}, the catalog counts {n}")
         feed = os.path.join(site, "feed.xml")
         if os.path.isfile(feed):
             atom = "{http://www.w3.org/2005/Atom}"
@@ -304,9 +344,10 @@ def main():
     if args == ["--self-test"]:
         self_test()
         return
-    if len(args) not in (1, 3) or (len(args) == 3 and args[1] != "--recipes"):
+    opts = dict(zip(args[1::2], args[2::2]))
+    if len(args) % 2 != 1 or set(opts) - {"--recipes", "--topics"}:
         sys.exit(__doc__.split("\n\n")[2])
-    problems, pages = check(args[0], args[2] if len(args) == 3 else None)
+    problems, pages = check(args[0], opts.get("--recipes"), opts.get("--topics"))
     if problems:
         sys.exit("hub_check:\n  " + "\n  ".join(problems))
     print(f"hub_check: {pages} pages checked")

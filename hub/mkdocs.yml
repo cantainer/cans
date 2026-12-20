@@ -85,5 +85,14 @@ markdown_extensions:
 
 nav:
   - Cans: index.md
+  # The topic pages (hub/topics/, written by ci/hub.py); hub_check.py checks each is here.
+  - Topics:
+      - sandboxed-mcp-servers/index.md
+      - mcp-without-docker/index.md
+      - claude-code-mcp-security/index.md
+      - offline-mcp-servers/index.md
+      - docker-mcp-toolkit-alternative/index.md
+      - npx-uvx-alternative/index.md
+      - macos-mcp-servers/index.md
   - About: about.md
   - Documentation: https://cantainer.github.io/cantainer/latest/
