@@ -34,6 +34,17 @@ The same facts are in [`index.json`](index.json), in the
 [catalog format](https://cantainer.github.io/cantainer/latest/reference/catalog-format/).
 Tools and agents can read it; it's regenerated whenever a can is published.
 
+It's signed by the workflow that generates it, with its bundle beside it at `index.json.sigstore.json`:
+
+```sh
+cosign verify-blob --bundle index.json.sigstore.json \
+  --certificate-identity https://github.com/cantainer/cans/.github/workflows/hub.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com index.json
+```
+
+A valid signature says who generated the file, not that what it says is true: `cant pull`
+checks each can itself.
+
 ## Adding a can
 
 Open a pull request in [cantainer/cans](https://github.com/cantainer/cans) with a

@@ -464,3 +464,20 @@ jobs:
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: sarif-darwin
+
+  # Can Hub (https://cantainer.github.io/cans/): after cans are published and their reports
+  # attested, the catalog site is rebuilt from every published can and deployed (hub.yml). On
+  # main only; reports-darwin is skipped when no can has a macOS build or macOS waits.
+  hub:
+    needs: [recipes, reports, reports-darwin]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      && needs.reports.result == 'success'
+      && (needs.reports-darwin.result == 'success' || needs.reports-darwin.result == 'skipped')
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/hub.yml
+    with:
+      cant_version: ${{ needs.recipes.outputs.cant_version }}
