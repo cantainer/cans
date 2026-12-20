@@ -21,7 +21,8 @@ name: hub
 
 on:
   pull_request:
-    # README.md: its table of cans is generated (ci/hub.py readme), checked in the fixtures job.
+    # README.md: its table of cans is generated (ci/hub.py readme), checked in the fixtures job
+    # (and in build.yml for recipe changes).
     paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml, README.md]
   push:
     branches: [main]
@@ -179,8 +180,12 @@ jobs:
           cosign verify-blob --bundle index.json.sigstore.json \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/hub.yml@refs/heads/main" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com index.json
-      - name: The live sitemap, before the deploy (for IndexNow)
-        run: curl -fsS https://cantainer.github.io/cans/sitemap.xml -o "$RUNNER_TEMP/old-sitemap.xml" || true
+      - name: What each page says, and what the live pages said before this deploy (for IndexNow)
+        # page-hashes.json: a hash of each page's content (ci/hub_indexnow.py hashes). The live
+        # one is missing on the first deploy that has it: every page counts as new then.
+        run: |
+          python3 -I ci/hub_indexnow.py hashes hub/site
+          curl -fsS https://cantainer.github.io/cans/page-hashes.json -o "$RUNNER_TEMP/old-page-hashes.json" || true
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: hub/site
@@ -200,8 +205,8 @@ jobs:
           done
           echo "::error::${URL}index.json isn't served"
           exit 1
-      - name: IndexNow (only pages that are new or changed; never fails the run)
-        run: python3 -I ci/hub_indexnow.py --old "$RUNNER_TEMP/old-sitemap.xml" --new hub/site/sitemap.xml
+      - name: IndexNow (only pages whose content is new or changed; never fails the run)
+        run: python3 -I ci/hub_indexnow.py --old "$RUNNER_TEMP/old-page-hashes.json" --new hub/site/page-hashes.json
 
   # Links to other sites from the live hub (upstream homepages, packages, client docs), weekly
   # and by hand only, after the deploy: another site's outage must not stop a deploy. Every

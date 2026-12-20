@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 """Tell IndexNow search engines (Bing, Yandex, Seznam, Naver...) which Can Hub pages changed.
 
-    hub_indexnow.py --old OLD_SITEMAP --new NEW_SITEMAP [--config hub/mkdocs.yml] [--dry-run]
+    hub_indexnow.py hashes SITE_DIR
+    hub_indexnow.py --old OLD_HASHES --new NEW_HASHES [--config hub/mkdocs.yml] [--dry-run]
     hub_indexnow.py --self-test
 
-Run by hub.yml after a deploy. OLD_SITEMAP is the live sitemap saved before deploying (missing
-or empty: everything is new), NEW_SITEMAP the one just deployed. Only URLs that are new, or whose
-<lastmod> changed, are submitted: a rebuild that changed nothing submits nothing. Google doesn't
-take part; it reads the sitemap.
+A page counts as changed when what it says changed, not when a date did. `hashes` writes
+SITE_DIR/page-hashes.json before the deploy: {url: sha256} of each page's title, description,
+canonical URL, structured data and main content (<article>), without its navigation (a new page
+in the menu changes no page's content) and without what every build changes (class
+"hub-build": the time and commit in a can page's footer).
+
+After the deploy, OLD_HASHES is the live page-hashes.json saved before it (missing or empty:
+every page is new, which is also the first run's case) and NEW_HASHES the one just deployed;
+pages that are new or whose hash differs are submitted. A rebuild that changed nothing
+submits nothing. Google doesn't take part; it reads the sitemap.
 
 The key (extra.indexnow_key in hub/mkdocs.yml) isn't a secret: the site serves it as
 https://cantainer.github.io/cans/<key>.txt, and a key file's directory limits the URLs it may
@@ -17,7 +24,9 @@ live either way, and the engines read the sitemap). Python standard library only
 """
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -47,22 +56,41 @@ def key_of(config):
     return key
 
 
-def entries(xml_text):
-    """{url: lastmod} of a sitemap's pages under ROOT; {} for no sitemap."""
-    if not xml_text.strip():
-        return {}
+# The parts of a page that say what it is to a search engine. The navigation, the header and the
+# footer are the theme's; they change with the site, not with the page.
+PARTS = [
+    re.compile(r"<title>.*?</title>", re.S),
+    re.compile(r'<meta name="description" content="[^"]*">'),
+    re.compile(r'<link rel="canonical" href="[^"]*">'),
+    re.compile(r'<script type="application/ld\+json">.*?</script>', re.S),
+    re.compile(r"<article\b.*</article>", re.S),
+]
+BUILD = re.compile(r'<p class="hub-build">.*?</p>', re.S)
+
+
+def page_hash(text):
+    """sha256 of what a page says: its PARTS, in order, without its hub-build paragraphs."""
+    parts = [m.group(0) for p in PARTS for m in p.finditer(text)]
+    return hashlib.sha256(BUILD.sub("", "\n".join(parts)).encode()).hexdigest()
+
+
+def hashes(site):
+    """{url: hash} of every page of the built site (not the 404 page)."""
     out = {}
-    for url in ET.fromstring(xml_text).iter(f"{NS}url"):
-        loc = (url.findtext(f"{NS}loc") or "").strip()
-        if loc.startswith(ROOT):
-            out[loc] = (url.findtext(f"{NS}lastmod") or "").strip()
-    return out
+    for root, _, files in os.walk(site):
+        for f in files:
+            if not f.endswith(".html") or f == "404.html":
+                continue
+            rel = os.path.relpath(os.path.join(root, f), site).replace(os.sep, "/")
+            url = ROOT + (rel[: -len("index.html")] if rel.endswith("index.html") else rel)
+            with open(os.path.join(root, f), encoding="utf-8") as fh:
+                out[url] = page_hash(fh.read())
+    return dict(sorted(out.items()))
 
 
-def changed(old_xml, new_xml):
-    """URLs of the new sitemap that are new or whose lastmod changed, in the new one's order."""
-    old, new = entries(old_xml), entries(new_xml)
-    return [u for u, mod in new.items() if u not in old or old[u] != mod]
+def changed(old, new):
+    """URLs that are new in `new` or whose hash differs from `old`'s, in order."""
+    return [u for u, h in new.items() if u.startswith(ROOT) and old.get(u) != h]
 
 
 def payload(key, urls):
@@ -104,11 +132,18 @@ def key_served(key, opener=urllib.request.urlopen, sleep=time.sleep, tries=6):
 
 
 def read(path):
+    """{url: hash} from a page-hashes.json; {} when it's missing or empty (no deploy had one)."""
     try:
         with open(path, encoding="utf-8") as f:
-            return f.read()
+            text = f.read()
     except FileNotFoundError:
-        return ""
+        return {}
+    if not text.strip():
+        return {}
+    data = json.loads(text)
+    if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+        raise ValueError("not {url: hash}")
+    return data
 
 
 def main(argv=None, opener=urllib.request.urlopen, sleep=time.sleep):
@@ -124,10 +159,13 @@ def main(argv=None, opener=urllib.request.urlopen, sleep=time.sleep):
         print("hub_indexnow: no extra.indexnow_key; nothing submitted")
         return 0
     try:
-        urls = changed(read(a.old), read(a.new))
-    except ET.ParseError as e:
-        print(f"::warning::hub_indexnow: a sitemap doesn't parse ({e}); nothing submitted")
+        old = read(a.old)
+        urls = changed(old, read(a.new))
+    except ValueError as e:
+        print(f"::warning::hub_indexnow: a page-hashes.json doesn't parse ({e}); nothing submitted")
         return 0
+    if not old:
+        print("hub_indexnow: no earlier page-hashes.json; every page is new")
     if not urls:
         print("hub_indexnow: no page is new or changed; nothing submitted")
         return 0
@@ -150,19 +188,29 @@ def self_test():
     import os
     import tempfile
 
-    def sm(pages):
-        return ('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-                + "".join(f"<url><loc>{ROOT}{p}</loc><lastmod>{d}</lastmod></url>" for p, d in pages)
-                + f"<url><loc>https://elsewhere.example/x</loc><lastmod>2026-01-01T00:00:00Z</lastmod></url>"
-                + "</urlset>")
+    def page(title, body, build="", nav=""):
+        return (f"<html><head><title>{title} | Cantainer Hub</title><meta name=\"description\" content=\"d\">"
+                f"<link rel=\"canonical\" href=\"{ROOT}a/\"></head><body><nav>{nav}</nav>"
+                f"<article class=\"md-content__inner\">{body}<p class=\"hub-build\">{build}</p></article></body></html>")
 
-    old = sm([("", "2026-12-16T00:00:00Z"), ("a/", "2026-12-15T00:00:00Z"), ("b/", "2026-12-14T00:00:00Z")])
-    new = sm([("", "2026-12-20T00:00:00Z"), ("a/", "2026-12-15T00:00:00Z"), ("b/", "2026-12-18T00:00:00Z"),
-              ("c/", "2026-12-19T00:00:00Z")])
-    assert changed(old, new) == [ROOT, ROOT + "b/", ROOT + "c/"], changed(old, new)
+    base = page_hash(page("A", "<p>x</p>", "Generated 1", "menu"))
+    assert page_hash(page("A", "<p>x</p>", "Generated 2", "menu, and a new topic")) == base, "build time and menu don't count"
+    assert page_hash(page("A", "<p>y</p>", "Generated 1", "menu")) != base, "content counts"
+    assert page_hash(page("B", "<p>x</p>", "Generated 1", "menu")) != base, "the title counts"
+    with tempfile.TemporaryDirectory() as site:
+        os.makedirs(os.path.join(site, "a"))
+        for rel, text in (("index.html", page("H", "h")), ("a/index.html", page("A", "a")), ("404.html", page("N", "n"))):
+            with open(os.path.join(site, rel), "w") as f:
+                f.write(text)
+        got = hashes(site)
+        assert list(got) == [ROOT, ROOT + "a/"], got
+    old = {ROOT: "1", ROOT + "a/": "2", ROOT + "b/": "3"}
+    new = {ROOT: "1", ROOT + "a/": "9", ROOT + "b/": "3", ROOT + "c/": "4", "https://elsewhere.example/x": "5"}
+    assert changed(old, new) == [ROOT + "a/", ROOT + "c/"], changed(old, new)
     assert changed(new, new) == []
-    assert changed("", new) == [ROOT, ROOT + "a/", ROOT + "b/", ROOT + "c/"]
+    assert changed({}, new) == [ROOT, ROOT + "a/", ROOT + "b/", ROOT + "c/"]
     assert payload("ab" * 16, ["u"])["keyLocation"] == f"{ROOT}{'ab' * 16}.txt"
+    old, new = json.dumps(old), json.dumps(new)
 
     class Resp(io.BytesIO):
         def __init__(self, body=b"", status=200):
@@ -185,14 +233,14 @@ def self_test():
         return Resp(status=200)
 
     with tempfile.TemporaryDirectory() as d:
-        cfg, o, n = (os.path.join(d, f) for f in ("mkdocs.yml", "old.xml", "new.xml"))
+        cfg, o, n = (os.path.join(d, f) for f in ("mkdocs.yml", "old.json", "new.json"))
         with open(cfg, "w") as f:
             f.write(f"extra:\n  indexnow_key: {key}\n")
         for path, text in ((o, old), (n, new)):
             with open(path, "w") as f:
                 f.write(text)
         assert main(["--old", o, "--new", n, "--config", cfg], opener, lambda s: None) == 0
-        assert sent and sent[0]["urlList"] == [ROOT, ROOT + "b/", ROOT + "c/"] and sent[0]["key"] == key
+        assert sent and sent[0]["urlList"] == [ROOT + "a/", ROOT + "c/"] and sent[0]["key"] == key
         sent.clear()
         assert main(["--old", n, "--new", n, "--config", cfg], opener, lambda s: None) == 0 and not sent
         # A key the site doesn't serve: nothing is sent, and the run still succeeds.
@@ -207,11 +255,24 @@ def self_test():
                 return Resp(key.encode())
             raise urllib.error.HTTPError(ENDPOINT, 422, "x", {}, None)
         assert main(["--old", o, "--new", n, "--config", cfg], refusing, lambda s: None) == 0
+        # No earlier hashes (the first run): every page; a broken file: nothing, and no failure.
+        sent.clear()
+        assert main(["--old", os.path.join(d, "missing.json"), "--new", n, "--config", cfg], opener, lambda s: None) == 0
+        assert sent[0]["urlList"] == [ROOT, ROOT + "a/", ROOT + "b/", ROOT + "c/"], sent
+        with open(o, "w") as f:
+            f.write("<html>not json")
+        sent.clear()
+        assert main(["--old", o, "--new", n, "--config", cfg], opener, lambda s: None) == 0 and not sent
     print("hub_indexnow.py: self-test passed")
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
         self_test()
+    elif sys.argv[1:2] == ["hashes"] and len(sys.argv) == 3:
+        with open(os.path.join(sys.argv[2], "page-hashes.json"), "w", encoding="utf-8") as f:
+            json.dump(hashes(sys.argv[2]), f, indent=0, sort_keys=True)
+            f.write("\n")
+        print(f"hub_indexnow: page-hashes.json written for {sys.argv[2]}")
     else:
         sys.exit(main())

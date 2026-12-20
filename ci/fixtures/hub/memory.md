@@ -243,4 +243,4 @@ Pin it: [2 versions](tags/)
 
 ---
 
-[Recipe](https://github.com/cantainer/cans/blob/7ea945c/recipes/memory/Canfile) · [Catalog entry](../index.json) · Generated 2026&#45;12&#45;16T12&#58;00&#58;00Z
+<p class="hub-build"><a href="https&#58;//github&#46;com/cantainer/cans/blob/7ea945c/recipes/memory/Canfile">Recipe</a> · <a href="../index.json">Catalog entry</a> · Generated 2026&#45;12&#45;16T12&#58;00&#58;00Z</p>
