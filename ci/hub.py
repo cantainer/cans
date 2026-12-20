@@ -4,6 +4,7 @@ design/CAN-HUB-SITE.md, spec/catalog-format.md).
 
     hub.py generate --facts DIR --src DIR --out DIR --commit SHA [--recipes DIR]
                     [--generated TIME] [--skip-unpublished] [--lastmod FILE] [--featured FILE]
+                    [--topics DIR]
     hub.py readme --recipes DIR [--check] README.md
     hub.py --self-test
 
@@ -295,9 +296,12 @@ def access(rights, args=None):
         items += [f"the host in ${v}" for v in names(hosts.get("from_env", []))]
         if args.get("url"):
             items.append("the hosts of URLs you name on its command line")
-        if not items:
-            items = ["only hosts you allow when you run it (cant run --allow-host)"]
-        rows.append({"kind": "network", "state": "scoped", "text": "only " + ", ".join(items), "items": items})
+        if items:
+            text = "only " + ", ".join(items)
+        else:
+            items = ["hosts you allow when you run it (cant run --allow-host)"]
+            text = "only " + items[0]
+        rows.append({"kind": "network", "state": "scoped", "text": text, "items": items})
     env = [v for v in names(rights.get("env", [])) if v not in BASIC_ENV]
     rows.append({"kind": "variables", "state": "scoped" if env else "none",
                  "text": ("receives " + ", ".join(env)) if env else "receives none of your variables", "items": env})
@@ -581,6 +585,7 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
         "mcp": bool(test.get("mcp")),
         "env": [v for v in passes if isinstance(v, str) and ENV_VAR.fullmatch(v)],
         "preset": clean(first.get("preset"), 32) if first.get("preset") else None,
+        "args": args_of_canfile(canfile),
     }
     return e, page
 
@@ -821,7 +826,7 @@ def count(key, n, one, many):
     return f'<strong data-hub-count="{key}">{n}</strong> {one if n == 1 else many}'
 
 
-def hub_page(cat, home=None):
+def hub_page(cat, home=None, topics=()):
     """The home page: what Can Hub is, three ways in, the counts, a real approval, the featured
     cans; then the search (filters on the left, results with their count and order on the
     right, like a registry's search). Without JavaScript the search is the full list, by name,
@@ -876,6 +881,10 @@ def hub_page(cat, home=None):
     if home.get("featured"):
         out += ["## Featured", "", '<ul class="hub-list hub-featured">',
                 *[card(by_name[x], f"{x}/") for x in home["featured"]], "</ul>", ""]
+    if topics:
+        out += ["## Topics", "", '<ul class="hub-topics">',
+                *[f'<li><a href="{h(t["slug"])}/">{h(t["title"])}</a> <span>{h(t["description"])}</span></li>' for t in topics],
+                "</ul>", ""]
     out += [
         "## All cans",
         "",
@@ -1404,7 +1413,174 @@ def feed(cat, limit=50):
     return ET.tostring(root, encoding="unicode", xml_declaration=True) + "\n"
 
 
-def llms(cat):
+# ---- Topic pages ----------------------------------------------------------------------------
+#
+# hub/topics/SLUG.md: a page about one question people search for ("MCP without Docker"),
+# written by hand, with TOML front matter between +++ lines and markers that hub.py fills from
+# the catalog, so the cans, counts and examples on it are never typed in:
+#   <!-- hub:cans -->     cards of the cans the filter selects
+#   <!-- hub:table -->    what each of them may access, as a table
+#   <!-- hub:count -->    how many there are (hub_check.py counts again)
+#   <!-- hub:example -->  approving and running one of them (the first featured one it selects)
+#   <!-- hub:install -->  installing Cantainer
+# The filter is a list of names from TOPIC_FILTERS, all of which must hold.
+
+TOPIC_FILTERS = {
+    "all": lambda e: True,
+    "mcp": lambda e: e.get("category") == "mcp-server",
+    "network-none": lambda e: network_of(e["rights"]) == "none",
+    "env-none": lambda e: not [v for v in e["rights"].get("env", []) if v not in BASIC_ENV],
+    "platform:darwin/arm64": lambda e: any(p["platform"] == "darwin/arm64" for p in e["versions"][0]["platforms"]),
+    "category:ai-model": lambda e: e.get("category") == "ai-model",
+    "category:security": lambda e: e.get("category") == "security",
+}
+TOPIC_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+){1,7}")
+RESERVED = {"category", "assets", "stylesheets", "search", "topics"}
+MARKER = re.compile(r"<!-- hub:([a-z]+) -->")
+
+
+def selected(topic, cans):
+    return [e for e in cans if all(TOPIC_FILTERS[f](e) for f in topic["filter"])]
+
+
+def read_topics(directory, cans=()):
+    """The topic pages' sources, in the order of their `order` field. Refuses an unknown
+    filter or marker, a slug that isn't a word list or clashes with a can or the site's own
+    folders, and a related topic that doesn't exist."""
+    if not directory or not os.path.isdir(directory):
+        return []
+    names = {e["name"] for e in cans}
+    topics = []
+    for f in sorted(os.listdir(directory)):
+        if not f.endswith(".md"):
+            continue
+        with open(os.path.join(directory, f), encoding="utf-8") as fh:
+            text = fh.read()
+        m = re.match(r"\+\+\+\n(.*?)\n\+\+\+\n(.*)\Z", text, re.S)
+        if not m:
+            raise Refused(f"topics/{f}: no +++ front matter")
+        meta = tomllib.loads(m.group(1))
+        slug = f[:-3]
+        where = f"topics/{f}"
+        if not TOPIC_SLUG.fullmatch(slug) or slug in names or slug in RESERVED:
+            raise Refused(f"{where}: {slug!r} can't be a topic's address")
+        for k in ("title", "description", "filter", "order"):
+            if k not in meta:
+                raise Refused(f"{where}: no {k}")
+        if not 25 <= len(meta["description"]) <= 160 or len(meta["title"]) > TITLE_MAX:
+            raise Refused(f"{where}: title over {TITLE_MAX} characters or description outside 25-160")
+        unknown = [x for x in meta["filter"] if x not in TOPIC_FILTERS]
+        if unknown or not meta["filter"]:
+            raise Refused(f"{where}: unknown filter {unknown}")
+        for mk in MARKER.findall(m.group(2)):
+            if mk not in ("cans", "table", "count", "example", "install"):
+                raise Refused(f"{where}: unknown marker hub:{mk}")
+        topics.append({"slug": slug, "title": meta["title"], "description": meta["description"],
+                       "filter": list(meta["filter"]), "order": int(meta["order"]), "docs": meta.get("docs"),
+                       "related": list(meta.get("related", [])), "body": m.group(2), "path": os.path.join(directory, f)})
+    slugs = {t["slug"] for t in topics}
+    for t in topics:
+        for r in t["related"]:
+            if r not in slugs:
+                raise Refused(f"topics/{t['slug']}.md: related {r!r} isn't a topic")
+    return sorted(topics, key=lambda t: (t["order"], t["slug"]))
+
+
+INSTALL = [
+    "```sh",
+    "curl -fsSL https://cantainer.github.io/packages/install.sh | sh   # or: brew install cantainer/tap/cantainer",
+    "```",
+    "",
+    f"npm, PyPI, APT, DNF and the static binary are in [Install]({DOCS}getting-started/install/); "
+    f"on a Mac, see [Cantainer on a Mac]({DOCS}getting-started/macos/).",
+]
+
+
+def claude_command(name, env, version=None):
+    ref = f"{name}:{version}" if version else name
+    return f"claude mcp add --transport stdio {name}" + "".join(f" -e {v}=..." for v in env) + f" -- canx {ref}"
+
+
+def easy(e, page):
+    """A can that runs as it is: no variables from you, no paths or URLs to name, and no hosts
+    to allow first. The example on a topic page is one of these when there is one, so its two
+    lines work as written."""
+    rows = {r["kind"]: r for r in access(e["rights"], page.get("args"))}
+    return (rows["variables"]["state"] == "none" and not any((page.get("args") or {}).values())
+            and not rows["network"]["items"][:1] == ["hosts you allow when you run it (cant run --allow-host)"])
+
+
+def example(topic, cans, pages, featured):
+    chosen = selected(topic, cans)
+    if not chosen:
+        return ["*No can matches yet.*"]
+    by = {e["name"]: e for e in chosen}
+    order = [by[n] for n in featured if n in by] + [e for e in chosen if e["name"] not in featured]
+    # Easy to run, and showing a narrow label if one can: no network or named hosts first.
+    runnable = [x for x in order if easy(x, pages[x["name"]])]
+    e = next((x for x in runnable if network_of(x["rights"]) != "any"), (runnable or order)[0])
+    name, env = e["name"], pages[e["name"]]["env"]
+    lines = [f"# see what {name} may do, and approve it once", f"cant approve {name}"]
+    if pages[name]["mcp"]:
+        lines += ["# add it to Claude Code (other clients: its page)", claude_command(name, env)]
+    else:
+        lines += [f"# run it", f"canx {name}"]
+    return [f"With [{h(name)}](../{h(name)}/), {md(e['description'], 300)}:", "", code("sh", "\n".join(lines))]
+
+
+def access_table(chosen, pages, up):
+    out = ["| Can | Network | Files | Receives |", "|---|---|---|---|"]
+    for e in chosen:
+        a = {r["kind"]: r for r in access(e["rights"], pages[e["name"]].get("args"))}
+        files = "; ".join(md(a[k]["text"]) for k in ("files read", "files written") if a[k]["state"] != "none") or "none of yours"
+        env = ", ".join(f"`{v}`" if re.fullmatch(r"[A-Z0-9_*]{1,64}", v) else md(v) for v in a["variables"]["items"]) or "none"
+        out.append(f"| [{h(e['name'])}]({up}{h(e['name'])}/) | {md(a['network']['text'])} | {files} | {env} |")
+    return out
+
+
+def topic_jsonld(t, chosen):
+    url = f"{SITE}{t['slug']}/"
+    return {
+        "@context": "https://schema.org",
+        "@graph": [
+            {"@type": "CollectionPage", "name": t["title"], "description": t["description"], "url": url,
+             "isPartOf": {"@type": "WebSite", "name": "Can Hub", "url": SITE},
+             "mainEntity": {"@type": "ItemList", "numberOfItems": len(chosen), "itemListElement": [
+                 {"@type": "ListItem", "position": i + 1, "url": f"{SITE}{e['name']}/", "name": e["name"]}
+                 for i, e in enumerate(chosen)]}},
+            {"@type": "BreadcrumbList", "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Can Hub", "item": SITE},
+                {"@type": "ListItem", "position": 2, "name": t["title"], "item": url}]},
+        ],
+    }
+
+
+def topic_count(topic, n):
+    return count("filter:" + "+".join(topic["filter"]), n, "can", "cans")
+
+
+def topic_page(t, cat, pages, featured, topics):
+    cans = sorted(cat["cans"], key=lambda e: e["name"])
+    chosen = selected(t, cans)
+    fill = {
+        "cans": lambda: ['<ul class="hub-list">', *[card(e, f"../{e['name']}/") for e in chosen], "</ul>"],
+        "table": lambda: access_table(chosen, pages, "../"),
+        "count": lambda: [topic_count(t, len(chosen))],
+        "example": lambda: example(t, cans, pages, featured),
+        "install": lambda: INSTALL,
+    }
+    body = MARKER.sub(lambda m: "\n".join(fill[m.group(1)]()), t["body"])
+    by_slug = {x["slug"]: x for x in topics}
+    tail = ["", "## Related", ""]
+    tail += [f"- [{by_slug[r]['title']}](../{r}/)" for r in t["related"]]
+    if t.get("docs"):
+        tail.append(f"- [In the documentation]({DOCS}{t['docs']})")
+    tail += ["- [All cans](../)", ""]
+    return "\n".join([front(t["title"], t["description"], hide=("navigation",), jsonld=topic_jsonld(t, chosen)),
+                      body.rstrip(), *tail])
+
+
+def llms(cat, topics=()):
     lines = [
         "# Can Hub",
         "",
@@ -1420,6 +1596,9 @@ def llms(cat):
     for e in cat["cans"]:
         desc = clean(e["description"], 300).replace("\n", " ")
         lines.append(f"- [{e['name']}]({SITE}{e['name']}/): {desc}")
+    if topics:
+        lines += ["", "## Topics", ""]
+        lines += [f"- [{t['title']}]({SITE}{t['slug']}/): {t['description']}" for t in topics]
     return "\n".join(lines) + "\n"
 
 
@@ -1449,7 +1628,15 @@ def llms_full(cat):
     return "\n".join(lines)
 
 
-def last_changes(cat, src):
+def git_date(path):
+    """The RFC 3339 UTC time of the last commit that changed `path`, or None outside git."""
+    log = subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(path)), "log", "-1", "--format=%cI", "--",
+                          os.path.basename(path)], capture_output=True, text=True)
+    when = log.stdout.strip()
+    return utc(when) if log.returncode == 0 and RFC3339.fullmatch(when) else None
+
+
+def last_changes(cat, src, topics=()):
     """{site path: when it last changed}, for the sitemap's lastmod: a can's pages change
     with a release or a newer signed report, a list with its newest can, a hand-written page
     with its last commit. Never the time of the build."""
@@ -1472,6 +1659,10 @@ def last_changes(cat, src):
         ds = [newest(e) for e in group if newest(e)]
         if ds:
             out[f"category/{c if c in CATEGORIES else 'other'}/"] = max(ds)
+    for t in topics:
+        ds = [d for d in [newest(e) for e in selected(t, cat["cans"])] + [git_date(t["path"])] if d]
+        if ds or "" in out:
+            out[f"{t['slug']}/"] = max(ds) if ds else out[""]
     for root, _, files in os.walk(src):
         for f in files:
             if not f.endswith(".md"):
@@ -1513,23 +1704,24 @@ def sitemap(site, lastmod_file):
 
 
 def generate(args):
-    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured"], ["--skip-unpublished"])
+    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured", "--topics"], ["--skip-unpublished"])
     recipes = opts.get("--recipes", "recipes")
     generated = opts.get("--generated") or __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc
     ).strftime("%Y-%m-%dT%H:%M:%SZ")
     cat, pages, missing = catalog(recipes, opts["--facts"], opts["--commit"], generated, "--skip-unpublished" in opts)
     home = home_of(cat, opts.get("--featured"), opts["--facts"], recipes)
-    write_site(cat, pages, opts["--src"], opts["--out"], home)
+    topics = read_topics(opts.get("--topics"), cat["cans"])
+    write_site(cat, pages, opts["--src"], opts["--out"], home, topics)
     if opts.get("--lastmod"):
         with open(opts["--lastmod"], "w", encoding="utf-8") as f:
-            json.dump(last_changes(cat, opts["--src"]), f, indent=1, sort_keys=True)
+            json.dump(last_changes(cat, opts["--src"], topics), f, indent=1, sort_keys=True)
     for name in missing:
         print(f"hub: {name} isn't published yet; left out", file=sys.stderr)
     print(f"hub: {len(cat['cans'])} cans written to {opts['--out']}")
 
 
-def write_site(cat, pages, src, out, home=None):
+def write_site(cat, pages, src, out, home=None, topics=()):
     if os.path.exists(out):
         shutil.rmtree(out)
     shutil.copytree(src, out)
@@ -1540,10 +1732,13 @@ def write_site(cat, pages, src, out, home=None):
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
 
-    write("index.md", hub_page(cat, home))
+    write("index.md", hub_page(cat, home, topics))
     write("feed.xml", feed(cat))
     write("index.json", json.dumps(cat, indent=1, ensure_ascii=False) + "\n")
-    write("llms.txt", llms(cat))
+    write("llms.txt", llms(cat, topics))
+    featured = (home or {}).get("featured", [])
+    for t in topics:
+        write(f"{t['slug']}/index.md", topic_page(t, cat, pages, featured, topics))
     write("llms-full.txt", llms_full(cat))
     write("badge.svg", hub_badge())
     for e in cat["cans"]:
@@ -1691,8 +1886,9 @@ def self_test():
                                       "the hosts of URLs you name on its command line"], gh
     assert gh["files written"]["state"] == "broad" and gh["programs"]["text"] == "may run git"
     assert {r["kind"]: r for r in access({"network": "any"}, {})}["network"]["state"] == "broad"
-    assert {r["kind"]: r for r in access({"network": {"hosts": {}}}, {})}["network"]["items"] == [
-        "only hosts you allow when you run it (cant run --allow-host)"]
+    empty = {r["kind"]: r for r in access({"network": {"hosts": {}}}, {})}["network"]
+    assert empty["items"] == ["hosts you allow when you run it (cant run --allow-host)"]
+    assert empty["text"] == "only hosts you allow when you run it (cant run --allow-host)"
     assert args_of_canfile({"args": {"operands": "rw", "options": {"-u": "url"}}}) == {"read": False, "write": True, "url": True}
     assert platforms_of_canfile({"build": {"darwin": {}}})[-1] == "darwin/arm64" and len(platforms_of_canfile({})) == 2
     # The README's table: written between its markers, checked, refused when stale; a
@@ -1760,6 +1956,42 @@ def self_test():
     assert '<strong data-hub-count="cans">3</strong> cans' in page and '<strong data-hub-count="mcp">1</strong> MCP server' in page
     assert page.index("## Featured") < page.index("## All cans") and "cant approve memory" in page
     assert json.loads(re.search(r"^title: (.*)$", page, re.M).group(1)) == HOME_TITLE
+
+    # Topic pages: read and checked, filled from the catalog, in llms.txt; bad sources refused.
+    topics = read_topics(os.path.join(HERE, "..", "hub", "topics"), cat["cans"])
+    assert [t["order"] for t in topics] == sorted(t["order"] for t in topics) and len(topics) >= 7
+    offline = next(t for t in topics if t["slug"] == "offline-mcp-servers")
+    assert [e["name"] for e in selected(offline, cat["cans"])] == ["memory", "model"]
+    page = topic_page(offline, cat, pages, home["featured"], topics)
+    assert "<!-- hub:" not in page and '<strong data-hub-count="filter:network-none">2</strong> cans' in page, page
+    assert "cant approve memory" in page and "claude mcp add --transport stdio memory -- canx memory" in page
+    assert "| [memory](../memory/) | no network | reads and writes &#126;/&#46;local/share/mcp&#45;memory | none |" in page, page
+    ld = json.loads(json.loads(re.search(r"^jsonld: (.*)$", page, re.M).group(1)))
+    assert ld["@graph"][0]["@type"] == "CollectionPage" and ld["@graph"][0]["mainEntity"]["numberOfItems"] == 2
+    assert all(f"({SITE}{t['slug']}/)" in llms(cat, topics) for t in topics)
+    assert "hub-topics" in hub_page(cat, home, topics)
+    macos = next(t for t in topics if t["slug"] == "macos-mcp-servers")
+    assert selected(macos, cat["cans"]) == [] and "No can matches yet" in topic_page(macos, cat, pages, [], topics)
+    with tempfile.TemporaryDirectory() as tmp:
+        def refused(name, text, want):
+            for f in os.listdir(tmp):
+                os.remove(os.path.join(tmp, f))
+            with open(os.path.join(tmp, name), "w") as f:
+                f.write(text)
+            try:
+                read_topics(tmp, cat["cans"])
+                raise AssertionError(f"{name} accepted")
+            except Refused as e:
+                assert want in str(e), (want, str(e))
+        ok = '+++\ntitle = "T"\ndescription = "%s"\nfilter = ["mcp"]\norder = 1\n+++\nbody\n' % ("d" * 40)
+        refused("memory.md", ok, "can't be a topic's address")
+        refused("category.md", ok, "can't be a topic's address")
+        refused("a-b.md", ok.replace('["mcp"]', '["stars"]'), "unknown filter")
+        refused("a-b.md", ok.replace("body", "<!-- hub:secret -->"), "unknown marker")
+        refused("a-b.md", ok.replace("d" * 40, "short"), "description outside")
+        refused("a-b.md", ok.replace("order = 1", 'order = 1\nrelated = ["nope"]'), "related 'nope'")
+        refused("a-b.md", "no front matter", "no +++")
+    assert read_topics(None) == [] and read_topics("/nonexistent") == []
 
     # The Atom feed: valid, newest release first, every value escaped.
     import xml.etree.ElementTree as ET

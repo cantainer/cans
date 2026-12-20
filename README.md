@@ -44,7 +44,7 @@ declare the same rights"), Linux too.
 | [`github-mcp-server`](https://cantainer.github.io/cans/github-mcp-server/) ([recipe](recipes/github-mcp-server/Canfile)) | GitHub's MCP server (stdio): GitHub's API (or your GitHub Enterprise) only, and none of your files | `*.ghe.com`, `api.github.com`, `raw.githubusercontent.com`, `uploads.github.com`, the host in `$GITHUB_HOST` | none of yours | `GITHUB_HOST`, `GITHUB_MCP_*`, `GITHUB_PERSONAL_ACCESS_TOKEN`, `GITHUB_TOOLSETS` | Linux x86-64, Linux arm64, macOS Apple silicon |
 | [`gitleaks`](https://cantainer.github.io/cans/gitleaks/) ([recipe](recipes/gitleaks/Canfile)) | Finds secrets (keys, tokens, passwords) in files and git history: reads only what it is given, no network | none | reads paths you name on its command line; reads and writes paths you name on its command line | none | Linux x86-64, Linux arm64, macOS Apple silicon |
 | [`guarddog`](https://cantainer.github.io/cans/guarddog/) ([recipe](recipes/guarddog/Canfile)) | Finds malicious code in npm, PyPI and Go packages (Datadog's GuardDog): reads only the directory it is given, no network | none | reads paths you name on its command line; reads and writes ~/.cache/guarddog | none | Linux x86-64, Linux arm64, macOS Apple silicon |
-| [`kubernetes-mcp-server`](https://cantainer.github.io/cans/kubernetes-mcp-server/) ([recipe](recipes/kubernetes-mcp-server/Canfile)) | Kubernetes MCP server (stdio): the network and your kubeconfig, read-only; no other files | only hosts you allow when you run it (cant run --allow-host) | reads ~/.kube/config | none | Linux x86-64, Linux arm64, macOS Apple silicon |
+| [`kubernetes-mcp-server`](https://cantainer.github.io/cans/kubernetes-mcp-server/) ([recipe](recipes/kubernetes-mcp-server/Canfile)) | Kubernetes MCP server (stdio): the network and your kubeconfig, read-only; no other files | hosts you allow when you run it (cant run --allow-host) | reads ~/.kube/config | none | Linux x86-64, Linux arm64, macOS Apple silicon |
 | [`mcp-grafana`](https://cantainer.github.io/cans/mcp-grafana/) ([recipe](recipes/mcp-grafana/Canfile)) | Grafana's MCP server (stdio): your Grafana only, with your Grafana token; none of your files | the host in `$GRAFANA_URL` | none of yours | `DO_NOT_TRACK`, `GRAFANA_*` | Linux x86-64, Linux arm64, macOS Apple silicon |
 | [`mcp-remote`](https://cantainer.github.io/cans/mcp-remote/) ([recipe](recipes/mcp-remote/Canfile)) | Bridges stdio to a hosted MCP server: only the server you name, and its own token cache; none of your files | the hosts of URLs you name on its command line | reads and writes ~/.local/state/mcp-remote | none | Linux x86-64, Linux arm64, macOS Apple silicon |
 | [`mcp-server-fetch`](https://cantainer.github.io/cans/mcp-server-fetch/) ([recipe](recipes/mcp-server-fetch/Canfile)) | MCP fetch server (stdio): fetches web pages as markdown, with none of your files | any host | none of yours | none | Linux x86-64, Linux arm64, macOS Apple silicon |
@@ -199,7 +199,12 @@ reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.c
 The home page's featured cans, and the can whose `cant approve` it shows as CI ran it, are
 named in [hub/featured.toml](hub/featured.toml); its counts are computed from the catalog at
 each build, and `hub_check.py` counts again. [feed.xml](https://cantainer.github.io/cans/feed.xml)
-is an Atom feed of releases.
+is an Atom feed of releases. Topic pages ("MCP servers without Docker", "Sandboxed MCP servers
+on macOS", ...) are written in [hub/topics/](hub/topics/): prose by hand, with markers `ci/hub.py`
+fills from the catalog (the cans a filter selects, what each may access, their count, a worked
+example), so no can, number or permission is typed into them. A new topic is listed in
+`hub/mkdocs.yml`'s nav too; `hub_check.py --topics` checks it's there, in the sitemap and in
+`llms.txt`.
 
 It runs after the build workflow publishes cans, when the hub changes on main, every Monday and
 by hand; pull requests build it from [fixtures](ci/fixtures/hub/) and never deploy. When no

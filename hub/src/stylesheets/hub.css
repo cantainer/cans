@@ -253,3 +253,10 @@
   gap: 0.6rem;
 }
 .md-typeset ul.hub-featured > li.hub-can { margin: 0; }
+
+/* The home page's list of topic pages. */
+.md-typeset ul.hub-topics { list-style: none; margin-left: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 0.4rem 1.2rem; }
+.md-typeset ul.hub-topics > li { margin: 0; }
+.md-typeset ul.hub-topics > li > a { font-weight: 700; display: block; }
+.md-typeset ul.hub-topics > li > span { font-size: 0.7rem; color: var(--md-default-fg-color--light); }
