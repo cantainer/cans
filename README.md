@@ -186,6 +186,9 @@ reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.c
    pulls each recipe's published version as anyone would (no token; `cant pull` checks the
    signature) and keeps `cant inspect --json` of it, plus every version's platforms, digests
    and download sizes from the registry.
+   Each MCP can is also started exactly as its page tells MCP clients to start it
+   (`ci/hub.py client-spec`), with its variables empty, and its page says whether it answered
+   `initialize` and `tools/list` there, or why it wasn't checked.
 2. **Build**: [ci/hub.py](ci/hub.py) writes `index.json` (the
    [catalog format](https://cantainer.github.io/cantainer/latest/reference/catalog-format/)) and
    the pages from those facts; a recipe gives only words (`[about]`, its test's tool names). A

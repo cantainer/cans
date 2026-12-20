@@ -22,17 +22,29 @@ hide:
 
 <div class="hub-main" markdown>
 
-**Upstream** [https&#58;//github&#46;com/modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) · **Built from** npm @modelcontextprotocol/server&#45;memory 2&#46;2&#46;3
+**Runs** [@modelcontextprotocol/server&#45;memory](https://www.npmjs.com/package/@modelcontextprotocol/server-memory) 2&#46;2&#46;3 (npm) · [modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) on GitHub
 
-## What it can do
+## What it can access
 
-Its label, in the words `cant` uses when it asks you to approve it:
-
-- **read and write &#126;/&#46;local/share/mcp&#45;memory** (notable)
-- no network
-- **environment&#58; HOME** (notable)
+<table class="hub-access"><thead><tr><th scope="col">Access</th><th scope="col">Scope</th><th scope="col">Details</th></tr></thead><tbody>
+<tr><th scope="row">Files it reads</th><td><span class="hub-state hub-state-none">none</span></td><td>Reads none of your files</td></tr>
+<tr><th scope="row">Files it writes</th><td><span class="hub-state hub-state-scoped">limited</span></td><td>Reads and writes &#126;/&#46;local/share/mcp&#45;memory</td></tr>
+<tr><th scope="row">Network</th><td><span class="hub-state hub-state-none">none</span></td><td>No network</td></tr>
+<tr><th scope="row">Environment variables</th><td><span class="hub-state hub-state-none">none</span></td><td>Receives none of your variables</td></tr>
+<tr><th scope="row">Other programs</th><td><span class="hub-state hub-state-none">none</span></td><td>Runs no other programs</td></tr>
+</tbody></table>
 
 Anything else is refused: by the kernel on Linux (Landlock and seccomp), by macOS's own sandbox (Seatbelt) on a Mac.
+
+<details class="hub-label" markdown="1"><summary>Its label, as <code>cant approve</code> shows it</summary>
+
+- `!` read and write &#126;/&#46;local/share/mcp&#45;memory
+- no network
+- `!` environment&#58; HOME
+
+`!` marks what deserves a second look.
+
+</details>
 
 ## Run it
 
@@ -42,30 +54,85 @@ Approve its label once, in a terminal:
 cant approve memory:2.2.3
 ```
 
-Then add it to your MCP client. **Claude Code:**
+Then add it to your MCP client:
 
-```sh
-claude mcp add --transport stdio memory -- canx memory:2.2.3
-```
+=== "Claude Code"
 
-**Clients that take an `mcpServers` block:**
+    In a terminal:
 
-```json
-{
-  "mcpServers": {
-    "memory": {
-      "command": "canx",
-      "args": [
-        "memory:2.2.3"
-      ]
+    ```sh
+    claude mcp add --transport stdio memory -- canx memory:2.2.3
+    ```
+
+=== "Claude Desktop"
+
+    In `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`, Linux: `~/.config/Claude/`), then quit and reopen Claude Desktop:
+
+    ```json
+    {
+      "mcpServers": {
+        "memory": {
+          "command": "canx",
+          "args": [
+            "memory:2.2.3"
+          ]
+        }
+      }
     }
-  }
-}
-```
+    ```
 
-**VS Code:** add a server with **Command (stdio)** and enter `canx memory:2.2.3`.
+=== "VS Code"
 
-See [MCP servers](https://cantainer.github.io/cantainer/latest/mcp/) in the documentation.
+    For GitHub Copilot, in `.mcp.json` at the workspace root, or `~/.copilot/mcp-config.json`:
+
+    ```json
+    {
+      "mcpServers": {
+        "memory": {
+          "type": "stdio",
+          "command": "canx",
+          "args": [
+            "memory:2.2.3"
+          ]
+        }
+      }
+    }
+    ```
+
+=== "Codex CLI"
+
+    In a terminal, or the same in `~/.codex/config.toml`:
+
+    ```sh
+    codex mcp add memory -- canx memory:2.2.3
+
+    # ~/.codex/config.toml
+    [mcp_servers.memory]
+    command = "canx"
+    args = ["memory:2.2.3"]
+    ```
+
+=== "Other clients"
+
+    Clients that take an `mcpServers` block:
+
+    ```json
+    {
+      "mcpServers": {
+        "memory": {
+          "command": "canx",
+          "args": [
+            "memory:2.2.3"
+          ]
+        }
+      }
+    }
+    ```
+
+
+Checked 2026&#45;12&#45;16: started from this configuration on Linux x86&#45;64, it answered and listed 9 tools.
+
+More in [MCP servers](https://cantainer.github.io/cantainer/latest/mcp/) in the documentation.
 
 Arguments after the name go to the program. New to cans? [Install Cantainer](https://cantainer.github.io/cantainer/latest/getting-started/install/).
 
@@ -119,6 +186,23 @@ They say only what this page does: the version and whether it has network. They 
 <a href="https://cantainer.github.io/cans/memory/"><img alt="Network" src="https://cantainer.github.io/cans/memory/badge-network.svg"></a>
 ```
 
+**A section for the upstream project's README**, if its maintainers want one (the can is built from their release by cantainer/cans, not published by them):
+
+````markdown
+### Run it sandboxed
+
+[![Sandboxed with Cantainer](https://cantainer.github.io/cans/memory/badge.svg)](https://cantainer.github.io/cans/memory/)
+
+[Cantainer](https://cantainer.github.io/cantainer/latest/) runs this program with only the files, network hosts and environment variables its label declares (Linux, and macOS on Apple silicon):
+
+```sh
+cant approve memory
+claude mcp add --transport stdio memory -- canx memory
+```
+
+The can is built from this project's release by [cantainer/cans](https://github.com/cantainer/cans) and signed by that build; it isn't published by this project. [What it may access](https://cantainer.github.io/cans/memory/).
+````
+
 **shields.io**, if your README's other badges come from there:
 
 ```text
@@ -146,7 +230,7 @@ cant approve memory
 **Claude Code**
 
 ```sh
-claude mcp add memory -- canx memory
+claude mcp add --transport stdio memory -- canx memory
 ```
 
 [Other MCP clients](#run-it)

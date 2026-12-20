@@ -6,6 +6,7 @@ design/CAN-HUB-SITE.md, spec/catalog-format.md).
                     [--generated TIME] [--skip-unpublished] [--lastmod FILE] [--featured FILE]
                     [--topics DIR]
     hub.py readme --recipes DIR [--check] README.md
+    hub.py client-spec --recipes DIR NAME   (what an MCP client runs, as JSON, for hub_collect.py)
     hub.py --self-test
 
 --facts DIR holds what CI learned from each published can, pulled with its signature checked:
@@ -282,9 +283,9 @@ def access(rights, args=None):
         if items:
             rows.append({"kind": kind, "state": "broad" if broad else "scoped", "text": f"{verb} " + ", ".join(items), "items": items})
         elif unknown_args:
-            rows.append({"kind": kind, "state": "unknown", "text": f"{verb} none of its own; files you name: unknown", "items": []})
+            rows.append({"kind": kind, "state": "unknown", "text": f"{verb.split()[-1]} none of its own; files you name: unknown", "items": []})
         else:
-            rows.append({"kind": kind, "state": "none", "text": f"{verb} none of your files", "items": []})
+            rows.append({"kind": kind, "state": "none", "text": f"{verb.split()[-1]} none of your files", "items": []})
     net = rights.get("network")
     if net is None:
         rows.append({"kind": "network", "state": "none", "text": "no network", "items": []})
@@ -309,6 +310,76 @@ def access(rights, args=None):
     rows.append({"kind": "programs", "state": "scoped" if progs else "none",
                  "text": ("may run " + ", ".join(progs)) if progs else "runs no other programs", "items": progs})
     return rows
+
+
+# ---- MCP clients ------------------------------------------------------------------------------
+#
+# One spec per can (the command a client runs, its arguments and variables), written out in
+# each client's format, and run as it is by the collect job (hub_collect.py), which records
+# whether the server answered. Each format is from the client's documentation, read 2026-12-20:
+#   Claude Code     https://code.claude.com/docs/en/mcp  (claude mcp add ... -- CMD ARGS; -e KEY=value)
+#   Claude Desktop  https://modelcontextprotocol.io/docs/develop/connect-local-servers
+#                   (mcpServers in claude_desktop_config.json; macOS and Linux paths below)
+#   VS Code         https://code.visualstudio.com/docs/agents/reference/mcp-configuration
+#                   (Copilot: mcpServers with "type": "stdio", in .mcp.json or ~/.copilot/mcp-config.json;
+#                   .vscode/mcp.json is deprecated there)
+#   Codex CLI       https://learn.chatgpt.com/docs/extend/mcp?surface=cli
+#                   ([mcp_servers.NAME] in ~/.codex/config.toml; codex mcp add NAME --env K=V -- CMD)
+# Cursor isn't offered: its documentation couldn't be read (it redirected to another site).
+
+# What a can's first operand stands for in a configuration, by its argument kind.
+OPERANDS = {"r": "/path/to/directory", "rw": "/path/to/directory", "url": "https://mcp.example.com/mcp"}
+
+
+def client_spec(name, version, env, operand=None):
+    args = [f"{name}:{version}"] + ([OPERANDS[operand]] if operand in OPERANDS else [])
+    return {"name": name, "command": "canx", "args": args, "env": list(env)}
+
+
+def toml_key(k):
+    return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else json.dumps(k)
+
+
+def client_configs(spec):
+    """[(client, where, language, text)] for every client whose format is documented."""
+    import shlex
+
+    name, cmd, args, env = spec["name"], spec["command"], spec["args"], spec["env"]
+    server = {"command": cmd, "args": args} | ({"env": {v: "..." for v in env}} if env else {})
+    desktop = json.dumps({"mcpServers": {name: server}}, indent=2)
+    vscode = json.dumps({"mcpServers": {name: {"type": "stdio"} | server}}, indent=2)
+    claude = "claude mcp add --transport stdio " + shlex.quote(name) + "".join(f" -e {v}=..." for v in env) + \
+        " -- " + " ".join(shlex.quote(x) for x in [cmd, *args])
+    codex_add = "codex mcp add " + shlex.quote(name) + "".join(f" --env {v}=..." for v in env) + \
+        " -- " + " ".join(shlex.quote(x) for x in [cmd, *args])
+    toml = [f"[mcp_servers.{toml_key(name)}]", f"command = {json.dumps(cmd)}", f"args = {json.dumps(args)}"]
+    if env:
+        toml += ["", f"[mcp_servers.{toml_key(name)}.env]"] + [f"{v} = \"...\"" for v in env]
+    return [
+        ("Claude Code", "In a terminal:", "sh", claude),
+        ("Claude Desktop", "In `claude_desktop_config.json` (macOS: `~/Library/Application Support/Claude/`, "
+         "Linux: `~/.config/Claude/`), then quit and reopen Claude Desktop:", "json", desktop),
+        ("VS Code", "For GitHub Copilot, in `.mcp.json` at the workspace root, or `~/.copilot/mcp-config.json`:", "json", vscode),
+        ("Codex CLI", "In a terminal, or the same in `~/.codex/config.toml`:", "sh", codex_add + "\n\n# ~/.codex/config.toml\n" + "\n".join(toml)),
+        ("Other clients", "Clients that take an `mcpServers` block:", "json", desktop),
+    ]
+
+
+def client_checks(facts_dir):
+    """What the collect job found when it ran the spec, per platform: [{platform, ok, tools,
+    checked, reason}], from FACTS/NAME/client-check-PLATFORM.json, checked field by field."""
+    out = []
+    for f in sorted(os.listdir(facts_dir)) if os.path.isdir(facts_dir) else []:
+        m = re.fullmatch(r"client-check-([a-z0-9]+)-([a-z0-9]+)\.json", f)
+        if not m:
+            continue
+        j = read_json(os.path.join(facts_dir, f))
+        if not isinstance(j.get("ok"), bool) or not RFC3339.fullmatch(str(j.get("checked", ""))):
+            continue
+        out.append({"platform": f"{m.group(1)}/{m.group(2)}", "ok": j["ok"],
+                    "tools": int(j["tools"]) if isinstance(j.get("tools"), int) else 0,
+                    "checked": utc(j["checked"]), "reason": clean(j.get("reason", ""), 200)})
+    return out
 
 
 def platforms_of_canfile(canfile):
@@ -434,7 +505,7 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
     if not TOKEN.fullmatch(str(canfile.get("version", ""))):
         raise Refused(f"{name}: version {clean(canfile.get('version'), 64)!r} isn't 1-64 of A-Za-z0-9._+-")
     files = sorted(
-        f for f in os.listdir(facts_dir) if f.endswith(".json") and "-" in f[:-5]
+        f for f in os.listdir(facts_dir) if f.endswith(".json") and "-" in f[:-5] and not f.startswith("client-check-")
     )
     facts = {}
     for f in files:
@@ -586,6 +657,8 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
         "env": [v for v in passes if isinstance(v, str) and ENV_VAR.fullmatch(v)],
         "preset": clean(first.get("preset"), 32) if first.get("preset") else None,
         "args": args_of_canfile(canfile),
+        "operand": (canfile.get("args") or {}).get("operands") if (canfile.get("args") or {}).get("operands") in OPERANDS else None,
+        "checks": client_checks(facts_dir),
     }
     return e, page
 
@@ -1100,8 +1173,7 @@ def run_box(e, page):
         "",
     ]
     if page["mcp"]:
-        env_flags = "".join(f" -e {v}=..." for v in page["env"])
-        out += ["**Claude Code**", "", code("sh", f"claude mcp add {name}{env_flags} -- canx {name}"), "",
+        out += ["**Claude Code**", "", code("sh", claude_command(name, page["env"], operand=page.get("operand"))), "",
                 "[Other MCP clients](#run-it)", ""]
     out += [
         f"Pin it: [{len(e['versions'])} version{'s' if len(e['versions']) != 1 else ''}](tags/)",
@@ -1112,48 +1184,97 @@ def run_box(e, page):
     return out
 
 
+def also_known_as(e):
+    """How people know what a can runs, as Markdown links: its npm or PyPI package (at the
+    version built) and its upstream repository."""
+    out = []
+    u = e.get("upstream") or {}
+    if u.get("type") in ("npm", "pypi") and u.get("name"):
+        home = {"npm": "https://www.npmjs.com/package/", "pypi": "https://pypi.org/project/"}[u["type"]]
+        url = safe_url(home + urllib.parse.quote(u["name"], safe="@/") + ("/" if u["type"] == "pypi" else ""))
+        out.append(f"[{md(u['name'], 200)}]({url}) {md(u.get('version', ''), 64)} ({'npm' if u['type'] == 'npm' else 'PyPI'})")
+    m = re.match(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/?$", e.get("homepage") or "")
+    if m:
+        out.append(f"[{md(m.group(1))}]({safe_url(e['homepage'])}) on GitHub")
+    elif e.get("homepage"):
+        out.append(f"[{md(e['homepage'], 200)}]({safe_url(e['homepage'])})")
+    return out
+
+
+STATE_WORDS = {"none": "none", "scoped": "limited", "broad": "broad", "unknown": "unknown"}
+KIND_WORDS = {"files read": "Files it reads", "files written": "Files it writes", "network": "Network",
+              "variables": "Environment variables", "programs": "Other programs"}
+
+
+def permission_summary(e, page):
+    """What the can may access: one row per kind with its state in words (never color alone),
+    the exact paths, hosts and variables, then the label in cant's own words."""
+    rows = access(e["rights"], page.get("args"))
+    out = ["## What it can access", "",
+           '<table class="hub-access"><thead><tr><th scope="col">Access</th><th scope="col">Scope</th>'
+           '<th scope="col">Details</th></tr></thead><tbody>']
+    for r in rows:
+        detail = h(r["text"][0].upper() + r["text"][1:])
+        out.append(f'<tr><th scope="row">{h(KIND_WORDS[r["kind"]])}</th>'
+                   f'<td><span class="hub-state hub-state-{r["state"]}">{h(STATE_WORDS[r["state"]])}</span></td>'
+                   f"<td>{detail}</td></tr>")
+    out += ["</tbody></table>", ""]
+    by = {r["kind"]: r for r in rows}
+    if by["variables"]["items"] and by["network"]["state"] != "none":
+        out += ["A token it receives works where the server may connect: within those hosts, it can do "
+                "whatever the token allows. Give it a token scoped to what you want it to do.", ""]
+    out += ["Anything else is refused: by the kernel on Linux (Landlock and seccomp), by macOS's own sandbox "
+            "(Seatbelt) on a Mac.", "",
+            '<details class="hub-label" markdown="1"><summary>Its label, as <code>cant approve</code> shows it</summary>', ""]
+    for line in e["label"]:
+        text = md(line["text"], 256)
+        out.append(f"- `!` {text}" if line["notable"] else f"- {text}")
+    if not e["label"]:
+        out.append("- nothing beyond its own files")
+    out += ["", "`!` marks what deserves a second look.", "", "</details>", ""]
+    return out
+
+
+def check_note(page):
+    """What the collect job found when it ran the configuration above."""
+    checks = page.get("checks") or []
+    good = [c for c in checks if c["ok"]]
+    if good:
+        when_ = max(c["checked"] for c in good)[:10]
+        plats = " and ".join(platform_name(c["platform"]) for c in good)
+        tools = max(c["tools"] for c in good)
+        return [f"Checked {md(when_)}: started from this configuration on {md(plats)}, it answered and listed "
+                f"{tools} tool{'s' if tools != 1 else ''}."]
+    if checks:
+        return ["Not checked from this configuration: " + md(checks[0]["reason"] or "it didn't answer without your values") + "."]
+    return []
+
+
 def can_page(e, page, generated):
     name, version = e["name"], e["latest"]
     v0 = e["versions"][0]
     out = [front(seo_title(e), seo_description(e), hide=("navigation", "toc"), jsonld=can_jsonld(e))]
     out += can_head(e, "overview", "./")
     out += ['<div class="hub-columns" markdown>', "", '<div class="hub-main" markdown>', ""]
-    facts = []
-    if e.get("homepage"):
-        facts.append(f"**Upstream** [{md(e['homepage'], 200)}]({safe_url(e['homepage'])})")
-    if e.get("upstream"):
-        u = e["upstream"]
-        facts.append(f"**Built from** {md(u['type'])} {md(u.get('name', ''), 300)} {md(u.get('version', ''))}")
-    if facts:
-        out += [" · ".join(facts), ""]
+    known = also_known_as(e)
+    if known:
+        out += ["**Runs** " + " · ".join(known), ""]
 
-    out += ["## What it can do", "", "Its label, in the words `cant` uses when it asks you to approve it:", ""]
-    for line in e["label"]:
-        text = md(line["text"], 256)
-        out.append(f"- **{text}** (notable)" if line["notable"] else f"- {text}")
-    if not e["label"]:
-        out.append("- nothing beyond its own files")
-    if page["env"]:
-        out += ["", "It receives these environment variables from you: " + ", ".join(f"`{v}`" for v in page["env"]) + "."]
-    out += ["", "Anything else is refused: by the kernel on Linux (Landlock and seccomp), by macOS's own sandbox (Seatbelt) on a Mac.", ""]
+    out += permission_summary(e, page)
 
     out += ["## Run it", "", "Approve its label once, in a terminal:", "", code("sh", f"cant approve {name}:{version}"), ""]
     if page["mcp"]:
-        env_flags = "".join(f" -e {v}=..." for v in page["env"])
-        out += [
-            "Then add it to your MCP client. **Claude Code:**",
-            "",
-            code("sh", f"claude mcp add --transport stdio {name}{env_flags} -- canx {name}:{version}"),
-            "",
-            "**Clients that take an `mcpServers` block:**",
-            "",
-            code("json", json.dumps(mcp_block(name, version, page["env"]), indent=2)),
-            "",
-            f"**VS Code:** add a server with **Command (stdio)** and enter `canx {name}:{version}`.",
-            "",
-            f"See [MCP servers]({DOCS}mcp/) in the documentation.",
-            "",
-        ]
+        spec = client_spec(name, version, page["env"], page.get("operand"))
+        out += ["Then add it to your MCP client:", ""]
+        for client, where, lang, text in client_configs(spec):
+            out += [f'=== "{client}"', "", f"    {where}", "", *("    " + l if l else "" for l in code(lang, text).split("\n")), ""]
+        if page.get("operand") in OPERANDS:
+            out += [f"Replace `{OPERANDS[page['operand']]}` with the "
+                    + ("directory it may use: it gets that and nothing else of yours." if page["operand"] != "url" else "server's URL: it may reach that host.")]
+        if page["env"]:
+            out += ["Replace each `...` with your value, or leave out the variables you don't use. The can receives "
+                    "these and no others."]
+        out += ["", *check_note(page), "", f"More in [MCP servers]({DOCS}mcp/) in the documentation.", ""]
     else:
         out += ["Then run it:", "", code("sh", f"canx {name}:{version}"), ""]
     out += ["Arguments after the name go to the program. New to cans? [Install Cantainer]"
@@ -1278,6 +1399,34 @@ def shields_json(e):
     return {"schemaVersion": 1, "label": "cantainer", "message": f"sandboxed {e['latest']}", "color": BADGE_GREEN[1:]}
 
 
+def upstream_section(e):
+    """A README section an upstream project could paste: the badge, approving, adding it to
+    Claude Code, and who builds the can. Only the checked name and fixed words."""
+    name = e["name"]
+    lines = [
+        "### Run it sandboxed",
+        "",
+        f"[![Sandboxed with Cantainer]({SITE}{name}/badge.svg)]({SITE}{name}/)",
+        "",
+        f"[Cantainer]({DOCS}) runs this program with only the files, network hosts and environment "
+        "variables its label declares (Linux, and macOS on Apple silicon):",
+        "",
+        "```sh",
+        f"cant approve {name}",
+    ]
+    if e.get("category") == "mcp-server":
+        lines.append(f"claude mcp add --transport stdio {name} -- canx {name}")
+    else:
+        lines.append(f"canx {name}")
+    lines += [
+        "```",
+        "",
+        f"The can is built from this project's release by [cantainer/cans]({REPO}) and signed by that "
+        f"build; it isn't published by this project. [What it may access]({SITE}{name}/).",
+    ]
+    return "\n".join(lines)
+
+
 def badge_snippets(e):
     """The fold-out on a can's page: both badges and what to paste into a README."""
     name = e["name"]
@@ -1305,6 +1454,12 @@ def badge_snippets(e):
         "",
         code("html", html_snippet),
         "",
+        "**A section for the upstream project's README**, if its maintainers want one (the can is "
+        "built from their release by cantainer/cans, not published by them):",
+        "",
+        # Four backticks: the section has a fenced block of its own.
+        f"````markdown\n{upstream_section(e)}\n````",
+        "",
         "**shields.io**, if your README's other badges come from there:",
         "",
         code("text", shields),
@@ -1312,13 +1467,6 @@ def badge_snippets(e):
         "</details>",
         "",
     ]
-
-
-def mcp_block(name, version, env):
-    server = {"command": "canx", "args": [f"{name}:{version}"]}
-    if env:
-        server["env"] = {v: "..." for v in env}
-    return {"mcpServers": {name: server}}
 
 
 def tags_page(e, generated):
@@ -1496,9 +1644,10 @@ INSTALL = [
 ]
 
 
-def claude_command(name, env, version=None):
+def claude_command(name, env, version=None, operand=None):
     ref = f"{name}:{version}" if version else name
-    return f"claude mcp add --transport stdio {name}" + "".join(f" -e {v}=..." for v in env) + f" -- canx {ref}"
+    tail = f" {OPERANDS[operand]}" if operand in OPERANDS else ""
+    return f"claude mcp add --transport stdio {name}" + "".join(f" -e {v}=..." for v in env) + f" -- canx {ref}{tail}"
 
 
 def easy(e, page):
@@ -1957,6 +2106,33 @@ def self_test():
     assert page.index("## Featured") < page.index("## All cans") and "cant approve memory" in page
     assert json.loads(re.search(r"^title: (.*)$", page, re.M).group(1)) == HOME_TITLE
 
+    # MCP clients: every format from one spec, each parsing as its language and running the
+    # spec's own command; the collect job's check on the page; what the can runs, by name.
+    import shlex
+
+    spec = client_spec("qwen.x", "1.0", ["TOKEN"], "rw")
+    configs = {c: (lang, text) for c, _, lang, text in client_configs(spec)}
+    assert list(configs) == ["Claude Code", "Claude Desktop", "VS Code", "Codex CLI", "Other clients"]
+    argv = shlex.split(configs["Claude Code"][1])
+    assert argv[argv.index("--") + 1:] == ["canx", "qwen.x:1.0", "/path/to/directory"] and "TOKEN=..." in argv
+    for c in ("Claude Desktop", "Other clients"):
+        assert json.loads(configs[c][1])["mcpServers"]["qwen.x"] == {"command": "canx", "args": ["qwen.x:1.0", "/path/to/directory"], "env": {"TOKEN": "..."}}
+    assert json.loads(configs["VS Code"][1])["mcpServers"]["qwen.x"]["type"] == "stdio"
+    codex_cli, toml_text = configs["Codex CLI"][1].split("\n\n# ~/.codex/config.toml\n")
+    assert shlex.split(codex_cli)[-3:] == ["canx", "qwen.x:1.0", "/path/to/directory"] and "--env" in codex_cli
+    assert tomllib.loads(toml_text)["mcp_servers"]["qwen.x"] == {"command": "canx", "args": ["qwen.x:1.0", "/path/to/directory"], "env": {"TOKEN": "..."}}
+    assert client_spec("m", "2", [])["args"] == ["m:2"]
+    assert claude_command("fs", [], operand="rw") == "claude mcp add --transport stdio fs -- canx fs /path/to/directory"
+    assert pages["memory"]["checks"] == [{"platform": "linux/amd64", "ok": True, "tools": 9, "checked": "2026-12-16T09:50:00Z", "reason": ""}]
+    assert check_note(pages["memory"]) == ["Checked 2026&#45;12&#45;16: started from this configuration on Linux x86&#45;64, it answered and listed 9 tools."], check_note(pages["memory"])
+    assert check_note(pages["search"])[0].startswith("Not checked from this configuration: it exited")
+    assert check_note({"checks": []}) == []
+    known = also_known_as(mem)
+    assert known[0].startswith("[@modelcontextprotocol/server&#45;memory](https://www.npmjs.com/package/@modelcontextprotocol/server-memory) 2&#46;2&#46;3 (npm)"), known
+    assert known[1] == "[modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) on GitHub", known
+    summary = "\n".join(permission_summary(search, pages["search"]))
+    assert "hub-state-scoped" in summary and "A token it receives" in summary and "Only api&#46;search&#46;example" in summary, summary
+
     # Topic pages: read and checked, filled from the catalog, in llms.txt; bad sources refused.
     topics = read_topics(os.path.join(HERE, "..", "hub", "topics"), cat["cans"])
     assert [t["order"] for t in topics] == sorted(t["order"] for t in topics) and len(topics) >= 7
@@ -2021,6 +2197,7 @@ def self_test():
         assert read_json(os.path.join(out, "index.json")) == cat
         page = open(os.path.join(out, "search", "index.md")).read()
         assert "claude mcp add --transport stdio search -e SEARCH_API_KEY=... -- canx search:1.0.0" in page
+        assert '=== "Claude Desktop"' in page and "Not checked from this configuration" in page
         assert "**network: api.search.example:443**" not in page  # not notable
         assert "- network: api.search.example:443" in page.replace("&#46;", ".").replace("&#58;", ":")
         golden = open(os.path.join(FIXTURES, "memory.md")).read()
@@ -2173,8 +2350,11 @@ def self_test():
     assert shields_json(mem) == {"schemaVersion": 1, "label": "cantainer", "message": "sandboxed 2.2.3", "color": "a3e635"}
     snippet = "\n".join(badge_snippets(mem))
     urls = set(re.findall(r"https://[^\s\")\]<>]+", snippet))
-    assert urls <= {f"{SITE}memory/", f"{SITE}memory/badge.svg", f"{SITE}memory/badge-network.svg",
+    assert urls <= {f"{SITE}memory/", f"{SITE}memory/badge.svg", f"{SITE}memory/badge-network.svg", DOCS, REPO,
                     "https://img.shields.io/endpoint?url=" + urllib.parse.quote(f"{SITE}memory/shields.json", safe="")}, urls
+    up = upstream_section(mem)
+    assert "claude mcp add --transport stdio memory -- canx memory" in up and "isn't published by this project" in up
+    assert "````" not in up and "canx model" in upstream_section(next(e for e in cat["cans"] if e["name"] == "model"))
 
     print("hub.py: self-test passed")
 
@@ -2188,6 +2368,20 @@ def main():
             generate(args[1:])
         except Refused as e:
             sys.exit(f"hub: {e}")
+    elif args[:1] == ["client-spec"]:
+        opts = parse(args[1:-1], ["--recipes"], [], [])
+        name = args[-1]
+        if not NAME.fullmatch(name):
+            sys.exit(f"hub: {name!r} isn't a can name")
+        with open(os.path.join(opts["--recipes"], name, "Canfile"), "rb") as f:
+            cf = tomllib.load(f)
+        env = [v for v in (cf.get("env") or {}).get("pass", []) if isinstance(v, str) and ENV_VAR.fullmatch(v)]
+        operand = (cf.get("args") or {}).get("operands")
+        spec = client_spec(name, str(cf.get("version", "")), env, operand)
+        test = cf.get("test") or {}
+        spec["mcp"] = bool(test.get("mcp"))
+        spec["test_args"] = [a for a in test.get("args", []) if isinstance(a, str)]
+        print(json.dumps(spec))
     elif args[:1] == ["readme"]:
         opts = parse(args[1:-1], ["--recipes"], [], ["--check"])
         try:

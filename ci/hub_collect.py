@@ -15,6 +15,12 @@ is a platform the can has no build for; hub.py then decides what the site shows.
 digest, and per platform its manifest digest and download size) and OUT/NAME/tags.json (each moving tag and the version it points to), read from
 the registry's tags. One row of the workflow passes it; the files don't depend on the platform.
 
+Every MCP can is also started the way its Can Hub page tells an MCP client to start it
+(`ci/hub.py client-spec`: the command, arguments and variables of every client tab), with the
+variables it receives set empty and a placeholder path replaced by its recipe's [test] args:
+OUT/NAME/client-check-PLATFORM.json says whether it answered MCP's initialize and tools/list,
+and with how many tools, or why it wasn't checked.
+
 --featured FILE (hub/featured.toml) names, as `first_run`, the can whose approval the home page
 shows: once it's collected, `cant approve NAME:VERSION` runs as a user would, and what it prints
 goes to OUT/first-run.json, with this machine's home directory written as ~.
@@ -222,6 +228,112 @@ def first_run(name, version, run=cant, home=None):
     return {"name": name, "version": version, "command": f"cant approve {name}", "output": "\n".join(lines)}
 
 
+CHECK_TIMEOUT = 90
+
+
+def spec_of(recipes, name):
+    p = subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "hub.py"),
+                        "client-spec", "--recipes", recipes, name], capture_output=True, text=True)
+    if p.returncode != 0:
+        sys.exit(f"hub_collect: client-spec {name}: {p.stderr.strip()}")
+    return json.loads(p.stdout)
+
+
+def handshake(argv, env, cwd, timeout=CHECK_TIMEOUT):
+    """Starts `argv` as an MCP client would and asks initialize, then tools/list:
+    (number of tools, None) or (None, why not)."""
+    import queue
+    import threading
+
+    try:
+        proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, env=env, cwd=cwd)
+    except OSError as e:
+        return None, f"it didn't start ({e.strerror})"
+    q = queue.Queue()
+
+    def read(stream):
+        for line in stream:
+            q.put(line)
+        q.put(None)
+
+    threading.Thread(target=read, args=(proc.stdout,), daemon=True).start()
+    err = []
+    threading.Thread(target=lambda: err.extend(proc.stderr), daemon=True).start()
+
+    def answer(want):
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                line = q.get(timeout=max(0.1, deadline - time.monotonic()))
+            except queue.Empty:
+                return None, f"no answer within {timeout} s"
+            if line is None:
+                return None, "it exited without answering" + (f": {err[-1].strip()[:150]}" if err else "")
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if msg.get("id") == want:
+                if "error" in msg:
+                    return None, f"it answered with an error: {str(msg['error'])[:150]}"
+                return msg.get("result") or {}, None
+
+    def send(msg):
+        proc.stdin.write(json.dumps(msg) + "\n")
+        proc.stdin.flush()
+
+    try:
+        send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "can-hub", "version": "1"}}})
+        _, why = answer(1)
+        if why:
+            return None, why
+        send({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        send({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        result, why = answer(2)
+        if why:
+            return None, why
+        return len(result.get("tools") or []), None
+    except (BrokenPipeError, OSError):
+        return None, "it exited without answering" + (f": {err[-1].strip()[:150]}" if err else "")
+    finally:
+        try:
+            proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+PLACEHOLDERS = {"/path/to/directory": "a directory", "https://mcp.example.com/mcp": "a server's URL"}
+
+
+def client_check(spec, run=cant, shake=handshake):
+    """{ok, tools, checked, reason}: the can started exactly as its page's client tabs say."""
+    import datetime
+    import tempfile
+
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    args, test_args = list(spec["args"]), list(spec.get("test_args") or [])
+    for i, a in enumerate(args):
+        if a in PLACEHOLDERS:
+            if not test_args:
+                return {"ok": False, "tools": 0, "checked": now, "reason": f"it needs {PLACEHOLDERS[a]} to start"}
+            args[i] = test_args.pop(0)
+    a = run("approve", f"{REGISTRY}/{NAMESPACE}/{args[0]}")
+    if a.returncode != 0:
+        return {"ok": False, "tools": 0, "checked": now, "reason": "cant approve failed"}
+    env = dict(os.environ) | {v: "" for v in spec["env"]}
+    with tempfile.TemporaryDirectory() as cwd:
+        tools, why = shake([spec["command"], *args], env, cwd)
+    if tools is None:
+        return {"ok": False, "tools": 0, "checked": now, "reason": why}
+    return {"ok": True, "tools": tools, "checked": now, "reason": ""}
+
+
 def collect(recipes, out, with_versions, show=None):
     here = this_platform()
     file = here.replace("/", "-") + ".json"
@@ -269,6 +381,12 @@ def collect(recipes, out, with_versions, show=None):
             shown = first_run(name, version)
             if shown:
                 write(os.path.join(out, "first-run.json"), shown)
+        spec = spec_of(recipes, name)
+        if spec.get("mcp"):
+            result = client_check(spec)
+            write(os.path.join(out, name, f"client-check-{here.replace('/', '-')}.json"), result)
+            print(f"{name} {version}: " + (f"answered from its page's configuration, {result['tools']} tools"
+                                           if result["ok"] else f"not checked from its configuration: {result['reason']}"))
     print(f"hub_collect: {pulled} cans collected on {here}, {skipped} left out")
 
 
@@ -350,6 +468,26 @@ def self_test():
                    "output": "cant: pulled x 1.0\napproved x 1.0 (ghcr.io/cantainer/x:1.0), signed by S:\n  ! read and write ~/.x\n    no network"}, got
     P.returncode = 1
     assert first_run("x", "1.0", run=lambda *a: P) is None
+    # The client check: placeholders from the recipe's test args, or not checked; the variables
+    # set empty; the handshake against a tiny MCP server.
+    ok = type("R", (), {"returncode": 0})
+    seen = []
+    spec = {"command": "canx", "args": ["fs:1", "/path/to/directory"], "env": ["TOKEN"], "test_args": ["."]}
+    r = client_check(spec, run=lambda *a: ok, shake=lambda argv, env, cwd: (seen.append((argv, env["TOKEN"])), (3, None))[1])
+    assert r["ok"] and r["tools"] == 3 and seen == [(["canx", "fs:1", "."], "")], (r, seen)
+    r = client_check(dict(spec, test_args=[]), run=lambda *a: ok)
+    assert not r["ok"] and r["reason"] == "it needs a directory to start", r
+    r = client_check(dict(spec, args=["x:1"]), run=lambda *a: ok, shake=lambda *a: (None, "no answer within 1 s"))
+    assert not r["ok"] and r["reason"] == "no answer within 1 s"
+    server = ("import sys,json\n"
+              "for line in sys.stdin:\n"
+              " m=json.loads(line)\n"
+              " if m.get('id')==1: print(json.dumps({'jsonrpc':'2.0','id':1,'result':{}}),flush=True)\n"
+              " if m.get('id')==2: print('log line',flush=True); print(json.dumps({'jsonrpc':'2.0','id':2,'result':{'tools':[{'name':'a'},{'name':'b'}]}}),flush=True)\n")
+    assert handshake([sys.executable, "-c", server], dict(os.environ), ".", timeout=20) == (2, None)
+    tools, why = handshake([sys.executable, "-c", "import sys; print('bad token', file=sys.stderr); sys.exit(1)"], dict(os.environ), ".", timeout=20)
+    assert tools is None and why.startswith("it exited without answering"), why
+    assert handshake(["/nonexistent/canx"], {}, ".")[1].startswith("it didn't start")
     print("hub_collect.py: self-test passed")
 
 
