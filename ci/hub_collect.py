@@ -269,7 +269,7 @@ def handshake(argv, env, cwd, timeout=CHECK_TIMEOUT):
             except queue.Empty:
                 return None, f"no answer within {timeout} s"
             if line is None:
-                return None, "it exited without answering" + (f": {err[-1].strip()[:150]}" if err else "")
+                return None, exited(err)
             try:
                 msg = json.loads(line)
             except json.JSONDecodeError:
@@ -296,7 +296,7 @@ def handshake(argv, env, cwd, timeout=CHECK_TIMEOUT):
             return None, why
         return len(result.get("tools") or []), None
     except (BrokenPipeError, OSError):
-        return None, "it exited without answering" + (f": {err[-1].strip()[:150]}" if err else "")
+        return None, exited(err)
     finally:
         try:
             proc.stdin.close()
@@ -306,6 +306,12 @@ def handshake(argv, env, cwd, timeout=CHECK_TIMEOUT):
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
             proc.kill()
+
+
+def exited(err):
+    """Why a server stopped: its last non-empty line on stderr, if it said anything."""
+    said = [l.strip() for l in err if l.strip()]
+    return "it exited without answering" + (f": {said[-1][:150]}" if said else "")
 
 
 PLACEHOLDERS = {"/path/to/directory": "a directory", "https://mcp.example.com/mcp": "a server's URL"}
@@ -488,6 +494,8 @@ def self_test():
     tools, why = handshake([sys.executable, "-c", "import sys; print('bad token', file=sys.stderr); sys.exit(1)"], dict(os.environ), ".", timeout=20)
     assert tools is None and why.startswith("it exited without answering"), why
     assert handshake(["/nonexistent/canx"], {}, ".")[1].startswith("it didn't start")
+    assert exited(["no kubeconfig\n", "\n"]) == "it exited without answering: no kubeconfig"
+    assert exited(["\n"]) == exited([]) == "it exited without answering"
     print("hub_collect.py: self-test passed")
 
 
