@@ -6,7 +6,8 @@
 "use strict";
 
 (function () {
-  // "Updated 3 days ago" on every page with dates (lists and can pages).
+  // "Released 3 days ago" on every page with dates (lists and can pages); the verb is the
+  // generator's (data-verb), a fixed word.
   const now = Date.now();
   document.querySelectorAll("time[datetime]").forEach(function (t) {
     const when = Date.parse(t.getAttribute("datetime"));
@@ -26,7 +27,7 @@
     } else {
       text = Math.floor(days / 365) + " years ago";
     }
-    t.textContent = "Updated " + text;
+    t.textContent = (t.dataset.verb || "Released") + " " + text;
     t.title = t.getAttribute("datetime");
   });
 
@@ -51,11 +52,6 @@
 
   function facts(entry) {
     const latest = (entry.versions || [])[0] || {};
-    const built = (latest.platforms || [])
-      .map(function (p) {
-        return p.built || "";
-      })
-      .sort();
     return {
       name: entry.name.toLowerCase(),
       keywords: (entry.keywords || []).join(" ").toLowerCase(),
@@ -66,7 +62,7 @@
       platforms: (latest.platforms || []).map(function (p) {
         return p.platform;
       }),
-      updated: built.length ? built[built.length - 1] : "",
+      released: latest.released ? Date.parse(latest.released) || 0 : 0,
     };
   }
 
@@ -139,8 +135,8 @@
       }
     });
     shown.sort(function (a, b) {
-      if (want.sort === "updated" && a.f.updated !== b.f.updated) {
-        return a.f.updated < b.f.updated ? 1 : -1;
+      if (want.sort === "released" && a.f.released !== b.f.released) {
+        return b.f.released - a.f.released; // unknown dates last
       }
       if (want.sort === "" && a.s !== b.s) {
         return b.s - a.s;
@@ -184,6 +180,9 @@
         byName.set(entry.name, facts(entry));
       });
       const params = new URLSearchParams(location.search);
+      if (params.get("sort") === "updated") {
+        params.set("sort", "released"); // links made before 2026-12-20
+      }
       single.forEach(function (k) {
         const v = params.get(k);
         const el = form.elements[k];

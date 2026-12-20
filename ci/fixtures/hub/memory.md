@@ -10,7 +10,7 @@ hide:
 <span class="hub-icon hub-icon-large" aria-hidden="true"></span>
 <div>
 <h1 id="memory">memory</h1>
-<p class="hub-facts"><span class="hub-version">2&#46;2&#46;3</span> · <span class="hub-signed" title="Signed by https&#58;//github&#46;com/cantainer/cans/&#46;github/workflows/build&#46;yml@refs/heads/main">Signed by cantainer/cans</span> · <a href="./../category/mcp&#45;server/">MCP servers</a> · <time datetime="2026&#45;12&#45;16T09&#58;12&#58;00Z">Updated 2026&#45;12&#45;16</time></p>
+<p class="hub-facts"><span class="hub-version">2&#46;2&#46;3</span> · <span class="hub-signed" title="Signed by https&#58;//github&#46;com/cantainer/cans/&#46;github/workflows/build&#46;yml@refs/heads/main">Signed by cantainer/cans</span> · <a href="./../category/mcp&#45;server/">MCP servers</a> · <time datetime="2026&#45;12&#45;15T10&#58;00&#58;00Z" data-verb="Released">Released 2026&#45;12&#45;15</time></p>
 <p class="hub-head-description">MCP knowledge&#45;graph memory server &#40;stdio&#41;</p>
 <p class="hub-badges"><span class="hub-badge hub-platform" title="linux/amd64">Linux x86&#45;64</span> <span class="hub-badge hub-platform" title="linux/arm64">Linux arm64</span></p>
 </div>
