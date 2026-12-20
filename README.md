@@ -195,7 +195,10 @@ reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.c
    can whose published label differs from its recipe's, or that this repository's build
    workflow didn't sign, stops the deploy. Zensical builds the site;
    [ci/hub_csp.py](ci/hub_csp.py) adds its Content-Security-Policy and
-   [ci/hub_check.py](ci/hub_check.py) checks links, descriptions and escaping.
+   [ci/hub_check.py](ci/hub_check.py) checks links, unique titles and descriptions, canonical
+   URLs, structured data, escaping, unfilled markers, and every number a page states against
+   `index.json`. Links to other sites are checked weekly, after the deploy (lychee, the
+   `external-links` job).
 3. **Sign and deploy**: `index.json` is signed with cosign, keyless, by `hub.yml` on main
    (`index.json.sigstore.json` beside it), and the site goes to Pages.
 
