@@ -2,8 +2,12 @@
 """Checks the built Can Hub site: `hub_check.py SITE_DIR [--recipes DIR]`.
 
   - every internal link and asset reference resolves to a file in the site;
-  - every page has one <meta name="description"> of at most 160 characters, a canonical URL
-    and a filled-in Content-Security-Policy (ci/hub_csp.py ran);
+  - every page has one <meta name="description"> of at most 160 characters, a title and a
+    description no other page has, a canonical URL that is its own address, and a filled-in
+    Content-Security-Policy (ci/hub_csp.py ran);
+  - JSON-LD parses, and with --recipes has the type its kind of page needs: WebSite on the home
+    page, SoftwareApplication on a can's page, CollectionPage on a topic page;
+  - no marker or template left unfilled (<!-- hub:..., {version}, {arch});
   - no inline event handlers (on...=), javascript: or data: links, <iframe>, <object> or
     <embed> anywhere in the output, and no text escaped twice (`&amp;#`);
   - with --recipes: every published can listed in index.json has its page, and index.json
@@ -150,6 +154,8 @@ def check(site, recipes=None, topics=None):
     problems = []
     pages = 0
     stated = []  # (page, key, text) of every data-hub-count
+    seen_titles, seen_descriptions = {}, {}
+    types = {}  # page -> the JSON-LD @types on it
     for root, _, files in os.walk(site):
         for f in files:
             if not f.endswith(".html"):
@@ -177,6 +183,15 @@ def check(site, recipes=None, topics=None):
                 where(f"description of {len(p.descriptions[0])} characters (want 1-160)")
             if len(p.titles) != 1 or not p.titles[0].endswith("| Cantainer Hub") or p.titles[0].startswith("|"):
                 where(f"title {p.titles!r} (want one, ending with \"| Cantainer Hub\")")
+            if rel != "404.html":
+                for value, seen, what in ((p.titles[:1], seen_titles, "title"), (p.descriptions[:1], seen_descriptions, "description")):
+                    for v in value:
+                        if v in seen:
+                            where(f"the same {what} as {seen[v]}: {v[:80]!r}")
+                        seen.setdefault(v, rel)
+            for left in ("<!-- hub:", "{version}", "{arch}"):
+                if left in raw:
+                    where(f"{left!r} left unfilled")
             for block in p.jsonld:
                 try:
                     ld = json.loads(block)
@@ -185,8 +200,12 @@ def check(site, recipes=None, topics=None):
                     continue
                 if ld.get("@context") != "https://schema.org" or not (ld.get("@type") or ld.get("@graph")):
                     where("JSON-LD without @context https://schema.org and a @type or @graph")
-            if rel != "404.html" and (len(p.canonical) != 1 or not p.canonical[0].startswith(SITE_URL)):
-                where(f"canonical URL {p.canonical!r}")
+                    continue
+                types.setdefault(rel, set()).update(
+                    x.get("@type") for x in ([ld] if "@type" in ld else ld.get("@graph", [])) if isinstance(x, dict))
+            own = SITE_URL + (rel[: -len("index.html")] if rel.endswith("index.html") else rel)
+            if rel != "404.html" and p.canonical != [own]:
+                where(f"canonical URL {p.canonical!r}, not its own address {own}")
             if len(p.csp) != 1 or "HUB_CSP" in p.csp[0] or "default-src 'self'" not in p.csp[0]:
                 where("no filled-in Content-Security-Policy (run ci/hub_csp.py)")
             for tag, attr, value in p.links:
@@ -228,6 +247,12 @@ def check(site, recipes=None, topics=None):
     if recipes is not None:
         with open(os.path.join(site, "index.json"), encoding="utf-8") as fh:
             cat = json.load(fh)
+        want = {"index.html": "WebSite"} | {f"{c['name']}/index.html": "SoftwareApplication" for c in cat["cans"]}
+        if topics is not None:
+            want |= {f"{f[:-3]}/index.html": "CollectionPage" for f in os.listdir(topics) if f.endswith(".md")}
+        for rel, t in sorted(want.items()):
+            if os.path.isfile(os.path.join(site, rel)) and t not in types.get(rel, set()):
+                problems.append(f"{rel}: no JSON-LD {t}")
         for rel, key, text in stated:
             n = recount(key, cat["cans"])
             if n is None:
@@ -277,7 +302,7 @@ def self_test():
         )
         os.makedirs(os.path.join(site, "x"))
         os.makedirs(os.path.join(site, "assets"))
-        for rel, text in [("index.html", good.replace("x/", "").replace('"../', '"./').replace('"./"', '"x/"')), ("x/index.html", good),
+        for rel, text in [("index.html", good.replace("x/", "").replace('"../', '"./').replace('"./"', '"x/"').replace("A can", "Home")), ("x/index.html", good),
                           ("assets/a.css", "")]:
             with open(os.path.join(site, rel), "w") as f:
                 f.write(text)
@@ -320,11 +345,12 @@ def self_test():
                 f.write('<svg xmlns="http://www.w3.org/2000/svg"/>')
         open(os.path.join(site, "a", "shields.json"), "w").close()
         with open(os.path.join(site, "a", "index.html"), "w") as f:
-            f.write(good_page.replace(f"{SITE_URL}x/", f"{SITE_URL}a/").replace('href="../"', 'href="./"').replace("../assets/a.css", "badge.svg"))
+            f.write(good_page.replace(f"{SITE_URL}x/", f"{SITE_URL}a/").replace('href="../"', 'href="./"').replace("../assets/a.css", "badge.svg")
+                    .replace('"@type": "WebSite"', '"@type": "SoftwareApplication"'))
         with open(os.path.join(site, "feed.xml"), "w") as f:
             f.write(f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><link href="{SITE_URL}a/"/></entry></feed>')
         with open(os.path.join(site, "index.html"), "w") as f:
-            f.write(good.replace("x/", "").replace('"../', '"./').replace('"./"', '"a/"').replace("./assets/a.css", "a/badge.svg")
+            f.write(good.replace("x/", "").replace('"../', '"./').replace('"./"', '"a/"').replace("./assets/a.css", "a/badge.svg").replace("A can", "Home")
                     + '<strong data-hub-count="cans">1</strong><b data-hub-count="mcp">1</b><b data-hub-count="offline">1</b>'
                     + '<b data-hub-count="macos">1</b>')
         problems, _ = check(site, recipes)
@@ -336,6 +362,21 @@ def self_test():
         text = "\n".join(check(site, recipes)[0])
         assert "says '2' for cans, the catalog counts 1" in text and "'stars' isn't a known count" in text, text
         assert "gone/" in text, text
+        # A can's page without SoftwareApplication JSON-LD, a page with another's title and a
+        # canonical URL that isn't its own, and a marker left in.
+        with open(os.path.join(site, "a", "copy.html"), "w") as f:
+            f.write(good.replace(f"{SITE_URL}x/", f"{SITE_URL}a/").replace('href="../"', 'href="./"')
+                    .replace("../assets/a.css", "badge.svg").replace("A can.", "Home.") + "<!-- hub:cans -->")
+        text = "\n".join(check(site, recipes)[0])
+        for want in ("a/copy.html: the same title as", "a/copy.html: the same description as", "not its own address",
+                     "'<!-- hub:' left unfilled"):
+            assert want in text, (want, text)
+        path = os.path.join(site, "a", "index.html")
+        with open(path) as f:
+            page_text = f.read()
+        with open(path, "w") as f:
+            f.write(page_text.replace('"@type": "SoftwareApplication"', '"@type": "WebSite"'))
+        assert "a/index.html: no JSON-LD SoftwareApplication" in "\n".join(check(site, recipes)[0])
     print("hub_check.py: self-test passed")
 
 
