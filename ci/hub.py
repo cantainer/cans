@@ -4,6 +4,7 @@ design/CAN-HUB-SITE.md, spec/catalog-format.md).
 
     hub.py generate --facts DIR --src DIR --out DIR --commit SHA [--recipes DIR]
                     [--generated TIME] [--skip-unpublished]
+    hub.py readme --recipes DIR [--check] README.md
     hub.py --self-test
 
 --facts DIR holds what CI learned from each published can, pulled with its signature checked:
@@ -214,6 +215,169 @@ def about_of(canfile):
     if home is not None and safe_url(home) is None:
         raise Refused(f"[about] homepage {clean(home, 80)!r} is not an https:// URL")
     return cat, list(words), home
+
+
+# ---- What a can may access ---------------------------------------------------------------------
+#
+# One summary of a label for every place that shows one (can pages, topic pages, the README's
+# table), so they can't disagree. It reads rights in the shape of `cant inspect --json`'s
+# (spec/catalog-format.md §4.3); a Canfile is first put in that shape by rights_of_canfile.
+
+# Variables every can of a preset gets, not passed by you: not worth a line in a summary.
+BASIC_ENV = {"HOME"}
+
+
+def rights_of_canfile(canfile):
+    """A Canfile's label as rights: what the README can say before a can is published. The
+    published can's own rights may add its preset's basics (BASIC_ENV); hub.py refuses a can
+    whose files or network differ from its Canfile's."""
+    caps = canfile.get("capabilities", {})
+    out = {}
+    write, read = sorted(paths(caps, "rw", "ensure_dirs", "ensure_files")), sorted(paths(caps, "ro"))
+    if write:
+        out["write"] = write
+    if read:
+        out["read"] = read
+    net = caps.get("network", False)
+    if net is True:
+        out["network"] = "any"
+    elif isinstance(net, dict):
+        hosts = [h if re.search(r":\d+$", h) else f"{h}:443" for h in net.get("allow", []) if isinstance(h, str)]
+        out["network"] = {"hosts": {k: v for k, v in (("hosts", sorted(hosts)), ("from_env", sorted(net.get("allow_env", [])))) if v}}
+    env = [v for v in (canfile.get("env") or {}).get("pass", []) if isinstance(v, str)]
+    if env:
+        out["env"] = sorted(env)
+    for k in ("exec", "cants"):
+        v = caps.get(k)
+        if isinstance(v, list) and v:
+            out[k] = sorted(x for x in v if isinstance(x, str))
+    return out
+
+
+def args_of_canfile(canfile):
+    """Which kinds of command-line argument the label grants (powerbox): files read, files or
+    directories written, URLs whose host it may reach. From the recipe: `cant inspect --json`
+    doesn't carry argument kinds yet (cantainer#162)."""
+    a = canfile.get("args") or {}
+    kinds = [a.get("operands")] + list((a.get("options") or {}).values())
+    return {"read": "r" in kinds, "write": "rw" in kinds, "url": "url" in kinds}
+
+
+def access(rights, args=None):
+    """The label as rows: [{"kind", "state", "text", "items"}], kinds files read, files
+    written, network, variables, programs. `state` is a word, never only a color: none,
+    scoped, broad or unknown. `args` None means the argument kinds aren't known."""
+    def names(xs):
+        return [clean(x, 256) for x in xs if isinstance(x, str)]
+
+    unknown_args = args is None
+    args = args or {}
+    rows = []
+    for kind, key, verb, named in (("files read", "read", "reads", "read"), ("files written", "write", "reads and writes", "write")):
+        items = names(rights.get(key, []))
+        if args.get(named):
+            items.append("paths you name on its command line")
+        broad = any(p in ("/", "~", "~/") or p.startswith("$CWD") for p in rights.get(key, []))
+        if items:
+            rows.append({"kind": kind, "state": "broad" if broad else "scoped", "text": f"{verb} " + ", ".join(items), "items": items})
+        elif unknown_args:
+            rows.append({"kind": kind, "state": "unknown", "text": f"{verb} none of its own; files you name: unknown", "items": []})
+        else:
+            rows.append({"kind": kind, "state": "none", "text": f"{verb} none of your files", "items": []})
+    net = rights.get("network")
+    if net is None:
+        rows.append({"kind": "network", "state": "none", "text": "no network", "items": []})
+    elif net == "any":
+        rows.append({"kind": "network", "state": "broad", "text": "any host", "items": []})
+    else:
+        hosts = net.get("hosts", {}) if isinstance(net, dict) else {}
+        items = [h.removesuffix(":443") for h in names(hosts.get("hosts", []))]
+        items += [f"the host in ${v}" for v in names(hosts.get("from_env", []))]
+        if args.get("url"):
+            items.append("the hosts of URLs you name on its command line")
+        if not items:
+            items = ["only hosts you allow when you run it (cant run --allow-host)"]
+        rows.append({"kind": "network", "state": "scoped", "text": "only " + ", ".join(items), "items": items})
+    env = [v for v in names(rights.get("env", [])) if v not in BASIC_ENV]
+    rows.append({"kind": "variables", "state": "scoped" if env else "none",
+                 "text": ("receives " + ", ".join(env)) if env else "receives none of your variables", "items": env})
+    progs = names(rights.get("exec", [])) + [f"the cant {c}" for c in names(rights.get("cants", []))]
+    rows.append({"kind": "programs", "state": "scoped" if progs else "none",
+                 "text": ("may run " + ", ".join(progs)) if progs else "runs no other programs", "items": progs})
+    return rows
+
+
+def platforms_of_canfile(canfile):
+    """The builds every recipe gets (CI builds Linux on both architectures), and macOS when it
+    has [build.darwin]."""
+    return ["linux/amd64", "linux/arm64"] + (["darwin/arm64"] if "darwin" in canfile.get("build", {}) else [])
+
+
+README_BEGIN = "<!-- cans:begin (generated by ci/hub.py readme from recipes/*/Canfile; don't edit) -->"
+README_END = "<!-- cans:end -->"
+
+
+# The README is reviewed with each pull request and read on GitHub: only the characters that
+# could make a table cell, a link, a tag or emphasis are escaped, so its source stays readable.
+README_ESCAPED = {c: f"&#{ord(c)};" for c in "&<>|[]`*_\\"}
+
+
+def readme_text(s, limit=LIMITS["other"]):
+    return "".join(README_ESCAPED.get(c, c) for c in clean(s, limit))
+
+
+def readme_table(recipes):
+    """The README's table of the recipes' cans: what each is and may access, from its Canfile."""
+    rows = ["| Can | What it is | Network | Files | Receives | Builds |", "|---|---|---|---|---|---|"]
+    for name in sorted(os.listdir(recipes)):
+        path = os.path.join(recipes, name, "Canfile")
+        if not os.path.isfile(path):
+            continue
+        if not NAME.fullmatch(name):
+            raise Refused(f"recipe name {clean(name, 80)!r} is not a can name")
+        with open(path, "rb") as f:
+            canfile = tomllib.load(f)
+        a = {r["kind"]: r for r in access(rights_of_canfile(canfile), args_of_canfile(canfile))}
+        net = a["network"]
+        files = [a[k]["text"] for k in ("files read", "files written") if a[k]["state"] != "none"]
+
+        def one(x):
+            if TOKEN.fullmatch(x.replace("/", "").replace("~", "").replace("*", "")):
+                return f"`{x}`"
+            m = re.fullmatch(r"the host in \$([A-Z_][A-Z0-9_]*)", x)
+            return f"the host in `${m.group(1)}`" if m else readme_text(x)
+
+        def cell(items):
+            return ", ".join(one(x) for x in items)
+
+        rows.append(
+            "| " + " | ".join([
+                f"[`{name}`]({SITE}{name}/) ([recipe](recipes/{name}/Canfile))",
+                readme_text(canfile.get("description", ""), LIMITS["description"]),
+                {"none": "none", "broad": "any host"}.get(net["state"]) or cell(net["items"]),
+                "; ".join(readme_text(t) for t in files) or "none of yours",
+                cell(a["variables"]["items"]) or "none",
+                ", ".join(readme_text(platform_name(p)) for p in platforms_of_canfile(canfile)),
+            ]) + " |"
+        )
+    return "\n".join(rows)
+
+
+def readme(recipes, path, check=False):
+    """Writes the table between the README's markers; with `check`, only says if it's current."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    if text.count(README_BEGIN) != 1 or text.count(README_END) != 1:
+        raise Refused(f"{path}: needs one {README_BEGIN!r} and one {README_END!r}")
+    head, rest = text.split(README_BEGIN)
+    _, tail = rest.split(README_END)
+    new = f"{head}{README_BEGIN}\n{readme_table(recipes)}\n{README_END}{tail}"
+    if check:
+        if new != text:
+            raise Refused(f"{path}: the table of cans is out of date: run python3 -I ci/hub.py readme --recipes {recipes} {path}")
+        return
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(new)
 
 
 RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)")
@@ -1387,6 +1551,62 @@ def self_test():
     assert network_of(search["rights"]) == "hosts" and pages["search"]["env"] == ["SEARCH_API_KEY"]
     assert "homepage" not in cat["cans"][1] or cat["cans"][1]["homepage"].startswith("https://")
 
+    # What a can may access: the same summary from a Canfile (the README) as from its published
+    # can (the pages), for every fixture.
+    for e in cat["cans"]:
+        with open(os.path.join(recipes, e["name"], "Canfile"), "rb") as f:
+            cf = tomllib.load(f)
+        assert access(rights_of_canfile(cf), args_of_canfile(cf)) == access(e["rights"], args_of_canfile(cf)), e["name"]
+    rows = {r["kind"]: r for r in access(mem["rights"], {})}
+    assert [r["kind"] for r in access({})] == ["files read", "files written", "network", "variables", "programs"]
+    assert rows["files written"] == {"kind": "files written", "state": "scoped", "text": "reads and writes ~/.local/share/mcp-memory",
+                                     "items": ["~/.local/share/mcp-memory"]}, rows
+    assert rows["network"]["state"] == "none" and rows["variables"]["state"] == "none", rows  # HOME is basic
+    assert access({})[0]["state"] == "unknown", "argument kinds not known is not none"
+    gh = {r["kind"]: r for r in access({"network": {"hosts": {"hosts": ["api.github.com:443", "x.example:8443"], "from_env": ["GITHUB_HOST"]}},
+                                        "env": ["GITHUB_TOKEN"], "write": ["$CWD"], "exec": ["git"]}, {"url": True})}
+    assert gh["network"]["items"] == ["api.github.com", "x.example:8443", "the host in $GITHUB_HOST",
+                                      "the hosts of URLs you name on its command line"], gh
+    assert gh["files written"]["state"] == "broad" and gh["programs"]["text"] == "may run git"
+    assert {r["kind"]: r for r in access({"network": "any"}, {})}["network"]["state"] == "broad"
+    assert {r["kind"]: r for r in access({"network": {"hosts": {}}}, {})}["network"]["items"] == [
+        "only hosts you allow when you run it (cant run --allow-host)"]
+    assert args_of_canfile({"args": {"operands": "rw", "options": {"-u": "url"}}}) == {"read": False, "write": True, "url": True}
+    assert platforms_of_canfile({"build": {"darwin": {}}})[-1] == "darwin/arm64" and len(platforms_of_canfile({})) == 2
+    # The README's table: written between its markers, checked, refused when stale; a
+    # description can't break out of its cell.
+    with tempfile.TemporaryDirectory() as tmp:
+        rdir = os.path.join(tmp, "recipes")
+        shutil.copytree(recipes, rdir)
+        path = os.path.join(tmp, "README.md")
+        with open(path, "w") as f:
+            f.write(f"# x\n\n{README_BEGIN}\nold\n{README_END}\n\nafter\n")
+        try:
+            readme(rdir, path, check=True)
+            raise AssertionError("a stale table passed the check")
+        except Refused as e:
+            assert "out of date" in str(e)
+        readme(rdir, path)
+        readme(rdir, path, check=True)
+        text = open(path).read()
+        assert text.startswith("# x\n\n") and text.endswith(f"{README_END}\n\nafter\n")
+        assert "[`memory`](https://cantainer.github.io/cans/memory/)" in text and "`api.search.example`" in text, text
+        canfile = os.path.join(rdir, "search", "Canfile")
+        with open(canfile) as f:
+            c = f.read().replace('description = "A search API as MCP tools"', 'description = "a | b <script> [x](y) `c`"')
+        with open(canfile, "w") as f:
+            f.write(c)
+        readme(rdir, path)
+        row = next(l for l in open(path) if "/search/" in l)
+        assert row.count("|") == 7 and "<script>" not in row and "](y)" not in row and "`c`" not in row, row
+        with open(path, "w") as f:
+            f.write("no markers\n")
+        try:
+            readme(rdir, path)
+            raise AssertionError("a README without markers")
+        except Refused:
+            pass
+
     # The site: pages exist, the catalog round-trips, nothing hostile in the output.
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "src")
@@ -1566,6 +1786,12 @@ def main():
     elif args[:1] == ["generate"]:
         try:
             generate(args[1:])
+        except Refused as e:
+            sys.exit(f"hub: {e}")
+    elif args[:1] == ["readme"]:
+        opts = parse(args[1:-1], ["--recipes"], [], ["--check"])
+        try:
+            readme(opts["--recipes"], args[-1], "--check" in opts)
         except Refused as e:
             sys.exit(f"hub: {e}")
     elif args[:1] == ["sitemap"] and len(args) == 3:

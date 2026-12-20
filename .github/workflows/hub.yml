@@ -21,7 +21,8 @@ name: hub
 
 on:
   pull_request:
-    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml]
+    # README.md: its table of cans is generated (ci/hub.py readme), checked in the fixtures job.
+    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml, README.md]
   push:
     branches: [main]
     paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml]
@@ -61,6 +62,7 @@ jobs:
           python3 -I ci/hub_check.py --self-test
           python3 -I ci/hub_collect.py --self-test
           python3 -I ci/hub_indexnow.py --self-test
+          python3 -I ci/hub.py readme --recipes recipes --check README.md
       - name: Zensical (hashed pins, the same as cantainer's docs)
         run: |
           python3 -m venv "$RUNNER_TEMP/zensical"
