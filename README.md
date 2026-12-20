@@ -200,7 +200,10 @@ reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.c
    `index.json`. Links to other sites are checked weekly, after the deploy (lychee, the
    `external-links` job).
 3. **Sign and deploy**: `index.json` is signed with cosign, keyless, by `hub.yml` on main
-   (`index.json.sigstore.json` beside it), and the site goes to Pages.
+   (`index.json.sigstore.json` beside it), and the site goes to Pages. Then IndexNow is told which pages
+   changed: those whose content hash differs from the live `page-hashes.json` (title,
+   description, structured data, main content; not the menu or the build time), all of them
+   the first time.
 
 The home page's featured cans, and the can whose `cant approve` it shows as CI ran it, are
 named in [hub/featured.toml](hub/featured.toml); its counts are computed from the catalog at

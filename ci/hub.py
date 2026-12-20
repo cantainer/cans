@@ -1322,7 +1322,9 @@ def can_page(e, page, generated):
     out += [
         "---",
         "",
-        f"[Recipe]({safe_url(e['recipe']['url'])}) · [Catalog entry](../index.json) · Generated {md(generated)}",
+        # class hub-build: what changes with every build, not with the can (the commit, the time);
+        # hub_indexnow.py leaves it out when it decides whether the page changed.
+        f'<p class="hub-build"><a href="{h(safe_url(e["recipe"]["url"]))}">Recipe</a> · <a href="../index.json">Catalog entry</a> · Generated {h(generated)}</p>',
         "",
     ]
     return "\n".join(out)
@@ -1503,7 +1505,7 @@ def tags_page(e, generated):
         if not v["platforms"]:
             out.append("| — | — | — |")
         out += ["", f"Index `{v['index']}`" + (f" · released {md(released[:10])}" if released else ""), "", "</section>", ""]
-    out += ["---", "", f"Generated {md(generated)} from the registry and the verified cans.", ""]
+    out += ["---", "", f'<p class="hub-build">Generated {h(generated)} from the registry and the verified cans.</p>', ""]
     return "\n".join(out)
 
 
