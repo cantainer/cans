@@ -3,6 +3,12 @@ name = "server-memory"
 version = "2.2.3"
 description = "MCP knowledge-graph memory server (stdio)"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["memory", "knowledge-graph", "reference-server"]
+homepage = "https://github.com/modelcontextprotocol/servers"
+
 [build]
 runtime = "node@24.22.3"
 npm = "@modelcontextprotocol/server-memory@2.2.3"

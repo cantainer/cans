@@ -3,6 +3,12 @@ name = "mcp-server-time"
 version = "2026.11.27"
 description = "MCP time server (stdio): times and time-zone conversions, no network and none of your files"
 
+# How Can Hub files it (never part of the can's label).
+[about]
+category = "mcp-server"
+keywords = ["time", "time-zones", "reference-server"]
+homepage = "https://github.com/modelcontextprotocol/servers/tree/main/src/time"
+
 [build]
 runtime = "python@3.12.16+20261124"
 pypi = "mcp-server-time==2026.11.27"
