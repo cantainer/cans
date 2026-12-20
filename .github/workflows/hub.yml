@@ -21,10 +21,9 @@ name: hub
 
 on:
   pull_request:
-    # README.md and recipes/**: the README's table of cans is generated from the recipes
-    # (ci/hub.py readme) and checked in the fixtures job, which takes seconds. Not in
-    # build.yml: a change to it rebuilds every can.
-    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml, README.md, recipes/**]
+    # README.md: its table of cans is generated (ci/hub.py readme), checked in the fixtures job
+    # (and in build.yml for recipe changes).
+    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml, README.md]
   push:
     branches: [main]
     paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml]
