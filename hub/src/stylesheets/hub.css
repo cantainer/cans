@@ -260,3 +260,28 @@
 .md-typeset ul.hub-topics > li { margin: 0; }
 .md-typeset ul.hub-topics > li > a { font-weight: 700; display: block; }
 .md-typeset ul.hub-topics > li > span { font-size: 0.7rem; color: var(--md-default-fg-color--light); }
+
+/* A can page's access summary (ci/hub.py permission_summary): the scope is a word, and the
+   color only repeats it. */
+.md-typeset table.hub-access { display: table; width: 100%; border-collapse: collapse; font-size: 0.72rem;
+  border: 1px solid var(--md-default-fg-color--lightest); border-radius: 0.2rem; }
+.md-typeset table.hub-access th, .md-typeset table.hub-access td { text-align: left; vertical-align: top;
+  padding: 0.5em 0.8em; border-top: 1px solid var(--md-default-fg-color--lightest); }
+.md-typeset table.hub-access thead th { color: var(--md-default-fg-color--light); font-weight: 400; border-top: 0; }
+.md-typeset table.hub-access th[scope="row"] { font-weight: 700; }
+@media (max-width: 44.9375em) {
+  .md-typeset table.hub-access thead { display: none; }
+  .md-typeset table.hub-access tr { display: grid; grid-template-columns: auto 1fr; gap: 0 0.6em;
+    border-top: 1px solid var(--md-default-fg-color--lightest); padding: 0.4em 0.6em; }
+  .md-typeset table.hub-access th, .md-typeset table.hub-access td { border: 0; padding: 0.15em 0; }
+  .md-typeset table.hub-access td:last-child { grid-column: 1 / -1; }
+}
+.md-typeset .hub-state { display: inline-block; padding: 0 0.5em; border-radius: 1em; font-size: 0.7rem;
+  border: 1px solid currentColor; white-space: nowrap; }
+.md-typeset .hub-state-none { color: var(--md-default-fg-color--light); }
+.md-typeset .hub-state-scoped { color: #2563eb; }
+.md-typeset .hub-state-broad { color: #b45309; font-weight: 700; }
+.md-typeset .hub-state-unknown { color: #7c3aed; font-style: italic; }
+[data-md-color-scheme="slate"] .md-typeset .hub-state-scoped { color: #93c5fd; }
+[data-md-color-scheme="slate"] .md-typeset .hub-state-broad { color: #fbbf24; }
+[data-md-color-scheme="slate"] .md-typeset .hub-state-unknown { color: #c4b5fd; }

@@ -82,6 +82,9 @@ markdown_extensions:
       permalink: true
   - pymdownx.highlight
   - pymdownx.superfences
+  # Client tabs on can pages: radio buttons and CSS, so they work without JavaScript.
+  - pymdownx.tabbed:
+      alternate_style: true
 
 nav:
   - Cans: index.md

@@ -55,6 +55,13 @@
     return {
       name: entry.name.toLowerCase(),
       keywords: (entry.keywords || []).join(" ").toLowerCase(),
+      // What people also call it, and what it may reach: its npm or PyPI package, its upstream
+      // repository, its hosts ("github", "api.notion.com").
+      also: [
+        entry.upstream && entry.upstream.type !== "url" ? entry.upstream.name : "",
+        entry.homepage || "",
+        ((entry.rights && entry.rights.network && entry.rights.network.hosts && entry.rights.network.hosts.hosts) || []).join(" "),
+      ].join(" ").toLowerCase(),
       description: (entry.description || "").toLowerCase(),
       category: entry.category || "",
       network: networkOf(entry.rights),
@@ -66,7 +73,8 @@
     };
   }
 
-  // How well a can matches the words: its name counts most, then keywords, then description.
+  // How well a can matches the words: its name counts most, then keywords, then its upstream
+  // names and hosts, then description.
   function score(f, words) {
     let total = 0;
     for (const w of words) {
@@ -79,6 +87,8 @@
         s = 40;
       } else if (f.keywords.includes(w)) {
         s = 20;
+      } else if (f.also.includes(w)) {
+        s = 15;
       } else if (f.description.includes(w)) {
         s = 10;
       } else {
