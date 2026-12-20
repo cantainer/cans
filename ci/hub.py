@@ -271,8 +271,25 @@ def entry(name, recipe_dir, facts_dir, commit):
 
     versions_file = os.path.join(facts_dir, "versions.json")
     versions = read_json(versions_file) if os.path.exists(versions_file) else []
+    def registry_platforms(v):
+        """A version's platforms as the registry lists them: platform, manifest, size."""
+        out = []
+        for p in v.get("platforms") or []:
+            if not PLATFORM.fullmatch(str(p.get("platform", ""))):
+                raise Refused(f"{name}: odd platform {clean(p.get('platform'), 40)!r} in versions.json")
+            size = p.get("size")
+            out.append(
+                {"platform": p["platform"], "manifest": digest(p.get("manifest"))}
+                | ({"size": size} if isinstance(size, int) and size >= 0 else {})
+            )
+        return out
+
+    sizes = {}
+    for v in versions:
+        if v.get("version") == version and v.get("index") == first["pin"]["index"]:
+            sizes = {p["platform"]: p for p in registry_platforms(v)}
     versions = [
-        {"version": clean(v["version"], 64), "index": digest(v["index"])}
+        {"version": clean(v["version"], 64), "index": digest(v["index"]), "platforms": registry_platforms(v)}
         for v in versions
         if v.get("version") != version
     ]
@@ -284,6 +301,11 @@ def entry(name, recipe_dir, facts_dir, commit):
             {
                 "platform": platform,
                 "manifest": j["pin"]["manifest"],
+                **(
+                    {"size": sizes[platform]["size"]}
+                    if sizes.get(platform, {}).get("manifest") == j["pin"]["manifest"] and "size" in sizes[platform]
+                    else {}
+                ),
                 **({"built": clean(sbom["built"], 40)} if sbom.get("built") else {}),
                 "reports": [
                     {
@@ -443,6 +465,26 @@ def network_of(rights):
     return "none" if n is None else "any" if n == "any" else "hosts"
 
 
+# How the pages name platforms; others are shown as they are (os/arch).
+PLATFORM_NAMES = {
+    "linux/amd64": "Linux x86-64",
+    "linux/arm64": "Linux arm64",
+    "darwin/arm64": "macOS Apple silicon",
+}
+
+
+def platform_name(p):
+    return PLATFORM_NAMES.get(p, p)
+
+
+def platform_tags(platforms):
+    """Raw HTML: one tag per platform, in a fixed order (Linux first)."""
+    return " ".join(
+        f'<span class="hub-badge hub-platform" title="{h(p)}">{h(platform_name(p))}</span>'
+        for p in sorted(platforms, key=lambda p: (p.startswith("darwin"), p))
+    )
+
+
 def badges(e):
     rights = e["rights"]
     net = {"none": "no network", "hosts": "named hosts only", "any": "any host"}[network_of(rights)]
@@ -456,19 +498,43 @@ def badges(e):
     return out
 
 
+def updated_of(e):
+    """When the latest version was built (its newest platform), or None."""
+    built = [p["built"] for p in e["versions"][0].get("platforms", []) if p.get("built")]
+    return max(built) if built else None
+
+
+def human_size(n):
+    for unit in ("bytes", "kB", "MB", "GB"):
+        if n < 1000 or unit == "GB":
+            return f"{n} {unit}" if unit == "bytes" else f"{n:.1f} {unit}"
+        n /= 1000
+
+
+def signed_badge():
+    return f'<span class="hub-signed" title="Signed by {h(SIGNER)}">Signed by cantainer/cans</span>'
+
+
 def card(e, link):
-    """One can in a list: raw HTML, every value escaped; hub.js reads data-can to filter."""
+    """One can in a list: raw HTML, every value escaped; hub.js reads data-can to filter and
+    sort, and turns the <time> into "Updated 3 days ago"."""
     b = "".join(
         f'<span class="hub-badge{" hub-notable" if notable else ""}">{h(t)}</span>'
         for t, notable in badges(e)
     )
+    updated = updated_of(e)
+    meta = [h(category_title(e.get("category") or OTHER))]
+    if updated:
+        meta.append(f'<time datetime="{h(updated)}">Updated {h(updated[:10])}</time>')
     return (
         f'<li class="hub-can" data-can="{h(e["name"])}">'
         '<span class="hub-icon" aria-hidden="true"></span><span class="hub-body">'
-        f'<a href="{h(link)}"><strong>{h(e["name"])}</strong></a> '
-        f'<span class="hub-version">{h(e["latest"])}</span>'
+        f'<span class="hub-title"><a href="{h(link)}"><strong>{h(e["name"])}</strong></a> '
+        f'<span class="hub-version">{h(e["latest"])}</span> {signed_badge()}</span>'
         f'<span class="hub-description">{h(e["description"])}</span>'
-        f'<span class="hub-badges">{b}</span></span></li>'
+        f'<span class="hub-badges">{b}'
+        f'{platform_tags(p["platform"] for p in e["versions"][0].get("platforms", []))}</span>'
+        f'<span class="hub-meta">{" · ".join(meta)}</span></span></li>'
     )
 
 
@@ -485,60 +551,92 @@ def category_title(c):
 
 
 def hub_page(cat):
-    cans = cat["cans"]
-    parts = [
-        front(
-            "Can Hub",
-            "Find signed, sandboxed cans: MCP servers and tools that run with only the files, "
-            "network and programs their label grants.",
-            hide=("navigation", "toc"),
-        ),
-        "# Can Hub",
-        "",
-        "Cans are programs packed with their libraries and a **label**: the files, network and",
-        "programs they may use. Cantainer enforces the label, and you approve it before a can runs.",
-        "Every can here is built from a public recipe, signed by its build, and scanned.",
-        "[How Can Hub works](about.md).",
-        "",
-        search_form(cans),
-        "",
-    ]
-    for c, group in grouped(cans):
-        parts += [
-            f'<section class="hub-group" data-category="{h(c)}" markdown>',
-            "",
-            f"## {category_title(c)}",
-            "",
-            '<ul class="hub-list">',
-            *[card(e, f"{e['name']}/") for e in group],
-            "</ul>",
-            "",
-            "</section>",
-            "",
-        ]
-    parts.append('<p class="hub-empty" hidden>No can matches.</p>')
-    return "\n".join(parts) + "\n"
-
-
-def search_form(cans):
-    """The search controls, hidden until hub.js shows them (without JavaScript the page is
-    the full list). Values are fixed words; nothing from a recipe."""
-    cats = [c for c, _ in grouped(cans)]
-    plats = sorted({p["platform"] for e in cans for p in e["versions"][0]["platforms"]})
-
-    def select(name, label, options):
-        opts = "".join(f'<option value="{h(v)}">{h(t)}</option>' for v, t in options)
-        return f'<label>{h(label)} <select name="{h(name)}"><option value="">any</option>{opts}</select></label>'
-
+    """The search page: filters on the left, the results with their count and order on the
+    right (like a registry's search). Without JavaScript it's the full list, by name, and the
+    categories as links."""
+    cans = sorted(cat["cans"], key=lambda e: e["name"])
+    links = " · ".join(
+        f'<a href="category/{h(c if c in CATEGORIES else "other")}/">{h(category_title(c))}</a> ({len(g)})'
+        for c, g in grouped(cans)
+    )
     return "\n".join(
         [
-            '<form class="hub-search" role="search" hidden>',
+            front(
+                "Can Hub",
+                "Find signed, sandboxed cans: MCP servers and tools that run with only the files, "
+                "network and programs their label grants.",
+                hide=("navigation", "toc"),
+            ),
+            "# Can Hub",
+            "",
+            "Cans are programs packed with their libraries and a **label**: the files, network and",
+            "programs they may use. Cantainer enforces the label, and you approve it before a can runs.",
+            "Every can here is built from a public recipe, signed by its build, and scanned.",
+            "[How Can Hub works](about.md).",
+            "",
+            f'<p class="hub-nojs">Browse by category: {links}</p>',
+            "",
+            '<form class="hub-search" role="search">',
+            '<div class="hub-layout">',
+            filters(cans),
+            '<div class="hub-results">',
+            '<div class="hub-bar hub-js" hidden>',
             '<input type="search" name="q" placeholder="Search cans" aria-label="Search cans">',
-            select("category", "Category", [(c, category_title(c)) for c in cats]),
-            select("network", "Network", [("none", "none"), ("hosts", "named hosts"), ("any", "any host")]),
-            select("writes", "Writes files", [("no", "no"), ("yes", "yes")]),
-            select("platform", "Platform", [(p, p) for p in plats]),
+            f'<span class="hub-count" aria-live="polite">{len(cans)} cans</span>',
+            '<label>Sort by <select name="sort">'
+            '<option value="">Best match</option><option value="name">Name</option>'
+            '<option value="updated">Recently updated</option></select></label>',
+            "</div>",
+            '<ul class="hub-list">',
+            *[card(e, f"{e['name']}/") for e in cans],
+            "</ul>",
+            '<p class="hub-empty" hidden>No can matches.</p>',
+            "</div>",
+            "</div>",
             "</form>",
+            "",
+        ]
+    )
+
+
+def filters(cans):
+    """The filter panel, shown by hub.js. Values and labels are fixed words or counts;
+    nothing from a recipe."""
+    def count(pred):
+        return sum(1 for e in cans if pred(e))
+
+    def boxes(name, title, options):
+        rows = "".join(
+            f'<label><input type="checkbox" name="{h(name)}" value="{h(v)}"> {h(t)} '
+            f'<span class="hub-n">{n}</span></label>'
+            for v, t, n in options
+        )
+        return f"<fieldset><legend>{h(title)}</legend>{rows}</fieldset>"
+
+    def radios(name, title, options):
+        rows = "".join(
+            f'<label><input type="radio" name="{h(name)}" value="{h(v)}"{" checked" if not v else ""}> {h(t)}</label>'
+            for v, t in options
+        )
+        return f"<fieldset><legend>{h(title)}</legend>{rows}</fieldset>"
+
+    plats = sorted(
+        {p["platform"] for e in cans for p in e["versions"][0]["platforms"]},
+        key=lambda p: (p.startswith("darwin"), p),
+    )
+    return "".join(
+        [
+            '<aside class="hub-filters hub-js" hidden>',
+            boxes("category", "Category", [
+                (c, category_title(c), len(g)) for c, g in grouped(cans)
+            ]),
+            boxes("platform", "Platform", [
+                (p, platform_name(p), count(lambda e, p=p: p in [x["platform"] for x in e["versions"][0]["platforms"]]))
+                for p in plats
+            ]),
+            radios("network", "Network", [("", "Any"), ("none", "No network"), ("hosts", "Named hosts only"), ("any", "Any host")]),
+            radios("writes", "Writes files", [("", "Any"), ("no", "No"), ("yes", "Yes")]),
+            "</aside>",
         ]
     )
 
@@ -549,20 +647,78 @@ def code(lang, text):
     return f"```{lang}\n{text}\n```"
 
 
+def can_head(e, tab, up):
+    """The top of a can's pages: icon, name, signed badge, facts, description, and the tabs
+    (Overview, Tags) as links, each tab its own page. `up` leads from the page to the can's."""
+    name = e["name"]
+    facts = [f'<span class="hub-version">{h(e["latest"])}</span>', signed_badge()]
+    if e.get("category"):
+        facts.append(f'<a href="{up}../category/{h(e["category"])}/">{h(category_title(e["category"]))}</a>')
+    updated = updated_of(e)
+    if updated:
+        facts.append(f'<time datetime="{h(updated)}">Updated {h(updated[:10])}</time>')
+    plats = platform_tags(p["platform"] for p in e["versions"][0]["platforms"])
+    tabs = "".join(
+        f'<a href="{href}"{" aria-current=\"page\"" if key == tab else ""}>{label}</a>'
+        for key, label, href in (("overview", "Overview", f"{up}"), ("tags", "Tags", f"{up}tags/"))
+    )
+    return [
+        '<div class="hub-head">',
+        '<span class="hub-icon hub-icon-large" aria-hidden="true"></span>',
+        "<div>",
+        f'<h1 id="{h(name)}">{h(name)}</h1>',
+        f'<p class="hub-facts">{" · ".join(facts)}</p>',
+        f'<p class="hub-head-description">{h(e["description"])}</p>',
+        f'<p class="hub-badges">{plats}</p>',
+        "</div>",
+        "</div>",
+        f'<nav class="hub-tabs" aria-label="{h(name)}">{tabs}</nav>',
+        "",
+    ]
+
+
+def run_box(e, page):
+    """The box beside the page: the commands to copy, as a registry shows its pull command."""
+    name = e["name"]
+    out = [
+        '<aside class="hub-rail" markdown>',
+        "",
+        "**Run this can**",
+        "",
+        code("sh", f"canx {name}"),
+        "",
+        "Approve its label first, once, in a terminal:",
+        "",
+        code("sh", f"cant approve {name}"),
+        "",
+    ]
+    if page["mcp"]:
+        env_flags = "".join(f" -e {v}=..." for v in page["env"])
+        out += ["**Claude Code**", "", code("sh", f"claude mcp add {name}{env_flags} -- canx {name}"), "",
+                "[Other MCP clients](#run-it)", ""]
+    out += [
+        f"Pin it: [{len(e['versions'])} version{'s' if len(e['versions']) != 1 else ''}](tags/)",
+        "",
+        "</aside>",
+        "",
+    ]
+    return out
+
+
 def can_page(e, page, generated):
     name, version = e["name"], e["latest"]
-    ref = f"{NAMESPACE}/{name}:{version}"
     v0 = e["versions"][0]
-    out = [front(f"{name}", f"{name}: {e['description']}"), f"# {md(name)}", "", md(e["description"]), ""]
-    facts = [f"**Version** {md(version)}"]
-    if e.get("category"):
-        facts.append(f"**Category** [{category_title(e['category'])}](../category/{e['category']}/)")
+    out = [front(f"{name}", f"{name}: {e['description']}", hide=("navigation", "toc"))]
+    out += can_head(e, "overview", "./")
+    out += ['<div class="hub-columns" markdown>', "", '<div class="hub-main" markdown>', ""]
+    facts = []
     if e.get("homepage"):
         facts.append(f"**Upstream** [{md(e['homepage'], 200)}]({safe_url(e['homepage'])})")
     if e.get("upstream"):
         u = e["upstream"]
         facts.append(f"**Built from** {md(u['type'])} {md(u.get('name', ''), 300)} {md(u.get('version', ''))}")
-    out += [" · ".join(facts), ""]
+    if facts:
+        out += [" · ".join(facts), ""]
 
     out += ["## What it can do", "", "Its label, in the words `cant` uses when it asks you to approve it:", ""]
     for line in e["label"]:
@@ -595,17 +751,8 @@ def can_page(e, page, generated):
         out += ["Then run it:", "", code("sh", f"canx {name}:{version}"), ""]
     out += ["Arguments after the name go to the program. New to cans? [Install Cantainer]"
             f"({DOCS}getting-started/install/).", ""]
-
-    out += ["## Versions", "", "| Version | Platform | Digest | Built |", "|---|---|---|---|"]
-    for p in v0["platforms"]:
-        out.append(f"| {md(version)} | {md(p['platform'])} | `{p['manifest']}` | {md(p.get('built', ''))} |")
-    out += ["", f"`{NAMESPACE}/{name}@{v0['index']}` pins every platform at once.", ""]
-    if len(e["versions"]) > 1:
-        out += ["Earlier versions:", ""]
-        out += [f"- {md(v['version'])}: `{v['index']}`" for v in e["versions"][1:]]
-        out.append("")
-    if e.get("tags"):
-        out += ["Tags: " + ", ".join(f"{span(k)} → {md(v)}" for k, v in sorted(e["tags"].items())), ""]
+    out += [f"`{NAMESPACE}/{name}@{v0['index']}` pins {md(version)} on every platform; "
+            "[all versions and tags](tags/).", ""]
 
     out += [
         "## Trust",
@@ -634,7 +781,7 @@ def can_page(e, page, generated):
                 "| Scanner | Platform | Results | Scanned |", "|---|---|---|---|"]
         for platform, r in rows:
             res = "none" if r["results"] == 0 else ", ".join(f"{n} {md(k)}" for k, n in sorted(r["levels"].items())) or str(r["results"])
-            out.append(f"| {md(r['tool'], 128)} | {md(platform)} | {res} | {md(r['started'])} |")
+            out.append(f"| {md(r['tool'], 128)} | {md(platform_name(platform))} | {res} | {md(r['started'])} |")
     else:
         out.append("No signed reports yet.")
     out.append("")
@@ -642,6 +789,7 @@ def can_page(e, page, generated):
     if e["tests"]:
         out += ["## Tested", "", "Before publishing, the build starts it and calls: "
                 + ", ".join(span(t) for t in e["tests"]) + ".", ""]
+    out += ["</div>", ""] + run_box(e, page) + ["</div>", ""]
     out += [
         "---",
         "",
@@ -656,6 +804,44 @@ def mcp_block(name, version, env):
     if env:
         server["env"] = {v: "..." for v in env}
     return {"mcpServers": {name: server}}
+
+
+def tags_page(e, generated):
+    """Every published version of a can, newest first: its tags, platforms, digests and sizes,
+    and the command that runs exactly it."""
+    name = e["name"]
+    tags_of = {}
+    for tag, v in e.get("tags", {}).items():
+        tags_of.setdefault(v, []).append(tag)
+    out = [front(f"{name} tags", f"{name}: every version and tag, with digests per platform.", hide=("navigation", "toc"))]
+    out += can_head(e, "tags", "../")
+    out += [
+        f"{len(e['versions'])} version{'s' if len(e['versions']) != 1 else ''}, newest first. "
+        "A version's digest pins every platform at once, and `cant pull` takes this machine's build.",
+        "",
+    ]
+    for v in e["versions"]:
+        version = v["version"]
+        chips = " ".join(f'<span class="hub-badge hub-tag">{h(t)}</span>' for t in sorted(tags_of.get(version, []), key=lambda t: (t != "latest", t)))
+        built = sorted({p["built"] for p in v["platforms"] if p.get("built")})
+        out += [
+            '<section class="hub-version-box" markdown>',
+            "",
+            f'<h2 id="v-{h(version)}">{h(version)} {chips}</h2>',
+            "",
+            code("sh", f"canx {name}:{version}"),
+            "",
+            "| Platform | Digest | Download |",
+            "|---|---|---|",
+        ]
+        for p in v["platforms"]:
+            size = human_size(p["size"]) if "size" in p else "—"
+            out.append(f"| {md(platform_name(p['platform']))} | `{p['manifest']}` | {md(size)} |")
+        if not v["platforms"]:
+            out.append("| — | — | — |")
+        out += ["", f"Index `{v['index']}`" + (f" · built {md(built[-1])}" if built else ""), "", "</section>", ""]
+    out += ["---", "", f"Generated {md(generated)} from the registry and the verified cans.", ""]
+    return "\n".join(out)
 
 
 def category_page(c, group):
@@ -723,6 +909,7 @@ def write_site(cat, pages, src, out):
     write("llms.txt", llms(cat))
     for e in cat["cans"]:
         write(f"{e['name']}/index.md", can_page(e, pages[e["name"]], cat["generated"]))
+        write(f"{e['name']}/tags/index.md", tags_page(e, cat["generated"]))
     for c, group in grouped(cat["cans"]):
         slug = c if c in CATEGORIES else "other"
         write(f"category/{slug}/index.md", category_page(c, group))
@@ -794,7 +981,18 @@ def self_test():
     assert mem["category"] == "mcp-server" and mem["keywords"] == ["memory", "knowledge-graph"]
     assert mem["upstream"] == {"type": "npm", "name": "@modelcontextprotocol/server-memory", "version": "2.2.3"}
     assert [p["platform"] for p in mem["versions"][0]["platforms"]] == ["linux/amd64", "linux/arm64"]
-    assert mem["versions"][1:] == [{"version": "2.2.1", "index": "sha256:" + "1" * 64}]
+    assert mem["versions"][1:] == [
+        {
+            "version": "2.2.1",
+            "index": "sha256:" + "1" * 64,
+            "platforms": [
+                {"platform": "linux/amd64", "manifest": "sha256:" + "2" * 64, "size": 30455986},
+                {"platform": "linux/arm64", "manifest": "sha256:" + "3" * 64, "size": 28950001},
+            ],
+        }
+    ], mem["versions"][1:]
+    # The registry's size reaches the latest version's platforms when the manifests match.
+    assert [p.get("size") for p in mem["versions"][0]["platforms"]] == [30464557, 28959607]
     assert mem["sbom"]["licenses"] == {"MIT": 88, "ISC": 6}
     assert mem["versions"][0]["platforms"][0]["reports"][0]["label"] == "gitleaks"
     assert len(mem["versions"][0]["platforms"][1]["reports"]) == 0, "unsigned reports are left out"

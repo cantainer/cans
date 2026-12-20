@@ -3,13 +3,25 @@ title: "memory"
 description: "memory: MCP knowledge-graph memory server (stdio)"
 hide:
   - navigation
+  - toc
 ---
 
-# memory
+<div class="hub-head">
+<span class="hub-icon hub-icon-large" aria-hidden="true"></span>
+<div>
+<h1 id="memory">memory</h1>
+<p class="hub-facts"><span class="hub-version">2&#46;2&#46;3</span> · <span class="hub-signed" title="Signed by https&#58;//github&#46;com/cantainer/cans/&#46;github/workflows/build&#46;yml@refs/heads/main">Signed by cantainer/cans</span> · <a href="./../category/mcp&#45;server/">MCP servers</a> · <time datetime="2026&#45;12&#45;16T09&#58;12&#58;00Z">Updated 2026&#45;12&#45;16</time></p>
+<p class="hub-head-description">MCP knowledge&#45;graph memory server &#40;stdio&#41;</p>
+<p class="hub-badges"><span class="hub-badge hub-platform" title="linux/amd64">Linux x86&#45;64</span> <span class="hub-badge hub-platform" title="linux/arm64">Linux arm64</span></p>
+</div>
+</div>
+<nav class="hub-tabs" aria-label="memory"><a href="./" aria-current="page">Overview</a><a href="./tags/">Tags</a></nav>
 
-MCP knowledge&#45;graph memory server &#40;stdio&#41;
+<div class="hub-columns" markdown>
 
-**Version** 2&#46;2&#46;3 · **Category** [MCP servers](../category/mcp-server/) · **Upstream** [https&#58;//github&#46;com/modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) · **Built from** npm @modelcontextprotocol/server&#45;memory 2&#46;2&#46;3
+<div class="hub-main" markdown>
+
+**Upstream** [https&#58;//github&#46;com/modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) · **Built from** npm @modelcontextprotocol/server&#45;memory 2&#46;2&#46;3
 
 ## What it can do
 
@@ -56,20 +68,7 @@ See [MCP servers](https://cantainer.github.io/cantainer/latest/mcp/) in the docu
 
 Arguments after the name go to the program. New to cans? [Install Cantainer](https://cantainer.github.io/cantainer/latest/getting-started/install/).
 
-## Versions
-
-| Version | Platform | Digest | Built |
-|---|---|---|---|
-| 2&#46;2&#46;3 | linux/amd64 | `sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa` | 2026&#45;12&#45;16T09&#58;12&#58;00Z |
-| 2&#46;2&#46;3 | linux/arm64 | `sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb` | 2026&#45;12&#45;16T09&#58;12&#58;00Z |
-
-`ghcr.io/cantainer/memory@sha256:0000000000000000000000000000000000000000000000000000000000000000` pins every platform at once.
-
-Earlier versions:
-
-- 2&#46;2&#46;1: `sha256:1111111111111111111111111111111111111111111111111111111111111111`
-
-Tags: `2` → 2&#46;2&#46;3, `2.2` → 2&#46;2&#46;3, `latest` → 2&#46;2&#46;3
+`ghcr.io/cantainer/memory@sha256:0000000000000000000000000000000000000000000000000000000000000000` pins 2&#46;2&#46;3 on every platform; [all versions and tags](tags/).
 
 ## Trust
 
@@ -92,12 +91,42 @@ Scanned by the build, signed by it, and pulled with the can (`cant scan --list`)
 
 | Scanner | Platform | Results | Scanned |
 |---|---|---|---|
-| gitleaks 8&#46;30&#46;1 | linux/amd64 | none | 2026&#45;12&#45;16T09&#58;40&#58;02Z |
-| osv&#45;scanner 2&#46;3&#46;1 | linux/amd64 | 2 warning | 2026&#45;12&#45;16T09&#58;41&#58;00Z |
+| gitleaks 8&#46;30&#46;1 | Linux x86&#45;64 | none | 2026&#45;12&#45;16T09&#58;40&#58;02Z |
+| osv&#45;scanner 2&#46;3&#46;1 | Linux x86&#45;64 | 2 warning | 2026&#45;12&#45;16T09&#58;41&#58;00Z |
 
 ## Tested
 
 Before publishing, the build starts it and calls: `create_entities`, `search_nodes`.
+
+</div>
+
+<aside class="hub-rail" markdown>
+
+**Run this can**
+
+```sh
+canx memory
+```
+
+Approve its label first, once, in a terminal:
+
+```sh
+cant approve memory
+```
+
+**Claude Code**
+
+```sh
+claude mcp add memory -- canx memory
+```
+
+[Other MCP clients](#run-it)
+
+Pin it: [2 versions](tags/)
+
+</aside>
+
+</div>
 
 ---
 

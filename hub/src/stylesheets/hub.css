@@ -1,25 +1,4 @@
 /* Can Hub: the search form, the lists of cans and their badges. */
-.hub-search {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1rem;
-  align-items: center;
-  margin: 1.2rem 0;
-}
-.hub-search input[type="search"] {
-  flex: 1 1 16rem;
-  padding: 0.4rem 0.6rem;
-  font: inherit;
-  border: 1px solid var(--md-default-fg-color--lighter);
-  border-radius: 0.2rem;
-  background: var(--md-default-bg-color);
-  color: var(--md-default-fg-color);
-}
-.hub-search select {
-  font: inherit;
-  background: var(--md-default-bg-color);
-  color: var(--md-default-fg-color);
-}
 .md-typeset ul.hub-list {
   list-style: none;
   margin-left: 0;
@@ -71,4 +50,187 @@
 .hub-badge.hub-notable {
   border-color: var(--md-accent-fg-color);
   font-weight: 700;
+}
+.hub-badge.hub-platform {
+  border-color: transparent;
+  background: var(--md-default-fg-color--lightest);
+}
+
+/* ---- The search page: filters on the left, results on the right ---- */
+/* What hub.js shows or hides stays hidden whatever its display. */
+.hub-js[hidden],
+.hub-nojs[hidden] {
+  display: none !important;
+}
+/* Two columns only once hub.js shows the filters; without JavaScript, just the list. */
+.hub-layout:has(> .hub-filters:not([hidden])) {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.hub-layout:has(> .hub-filters:not([hidden])) > .hub-results {
+  grid-column: 2;
+  min-width: 0;
+}
+.hub-filters fieldset {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.hub-filters legend {
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+}
+.hub-filters label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.15rem 0;
+  font-size: 0.9em;
+}
+.hub-n {
+  margin-left: auto;
+  color: var(--md-default-fg-color--light);
+}
+.hub-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+.hub-bar input[type="search"] {
+  flex: 1 1 14rem;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.2rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+.hub-bar select {
+  font: inherit;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+}
+.hub-count {
+  color: var(--md-default-fg-color--light);
+}
+.hub-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+}
+.hub-signed {
+  font-size: 0.7em;
+  padding: 0 0.45rem;
+  border-radius: 0.6rem;
+  color: var(--md-accent-fg-color);
+  border: 1px solid var(--md-accent-fg-color);
+}
+.hub-meta {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.8em;
+  color: var(--md-default-fg-color--light);
+}
+
+/* ---- A can's pages: header, tabs, the run box beside the content ---- */
+.hub-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.hub-icon.hub-icon-large {
+  width: 3rem;
+  height: 4rem;
+  margin-top: 0.4rem;
+}
+.md-typeset .hub-head h1 {
+  margin: 0 0 0.3rem;
+}
+.md-typeset .hub-head p {
+  margin: 0.2rem 0;
+}
+.hub-facts {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.9em;
+}
+.hub-tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin: 1rem 0 1.2rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+.md-typeset .hub-tabs a {
+  padding: 0.4rem 0;
+  color: var(--md-default-fg-color--light);
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+}
+.md-typeset .hub-tabs a[aria-current="page"] {
+  color: var(--md-default-fg-color);
+  border-bottom-color: var(--md-accent-fg-color);
+  font-weight: 700;
+}
+.hub-main,
+.hub-rail {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hub-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  gap: 2rem;
+  align-items: start;
+}
+.hub-rail {
+  position: sticky;
+  top: 4rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+  font-size: 0.85em;
+}
+.md-typeset .hub-rail p {
+  margin: 0.4rem 0;
+}
+.md-typeset .hub-rail pre {
+  margin: 0.3rem 0 0.6rem;
+}
+.hub-version-box {
+  margin: 0 0 1.2rem;
+  padding: 0.2rem 1rem 0.4rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+}
+.md-typeset .hub-version-box h2 {
+  margin: 0.6rem 0 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.hub-badge.hub-tag {
+  font-size: 0.6em;
+  font-weight: 400;
+  margin: 0;
+}
+
+/* Narrow screens: one column, the filters and the run box first. */
+@media (max-width: 60em) {
+  .hub-layout:has(> .hub-filters:not([hidden])),
+  .hub-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hub-layout:has(> .hub-filters:not([hidden])) > .hub-results {
+    grid-column: 1;
+  }
+  .hub-columns > .hub-rail {
+    order: -1;
+    position: static;
+  }
 }
