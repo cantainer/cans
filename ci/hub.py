@@ -940,6 +940,7 @@ def can_page(e, page, generated):
     if e["tests"]:
         out += ["## Tested", "", "Before publishing, the build starts it and calls: "
                 + ", ".join(span(t) for t in e["tests"]) + ".", ""]
+    out += badge_snippets(e)
     out += ["</div>", ""] + run_box(e, page) + ["</div>", ""]
     out += [
         "---",
@@ -948,6 +949,113 @@ def can_page(e, page, generated):
         "",
     ]
     return "\n".join(out)
+
+
+# ---- Badges ----------------------------------------------------------------------------------
+
+# Approximate advance widths (px) of Verdana 11 px, the badge font, by character class. Each
+# <text> also sets textLength, so the text fills exactly the width computed here whatever font
+# the viewer has: the box and its text can never disagree.
+NARROW, WIDE = set("fijlrt.,:;'!|()[] "), set("mwMW@%")
+
+
+def text_width(s):
+    w = 0.0
+    for c in s:
+        if c in NARROW:
+            w += 3.9
+        elif c in WIDE:
+            w += 10.6
+        elif c.isdigit():
+            w += 7.0
+        elif c.isupper():
+            w += 7.6
+        else:
+            w += 6.6
+    return round(w)
+
+
+BADGE_GREEN, BADGE_BLUE, BADGE_AMBER, BADGE_DARK = "#a3e635", "#3b82f6", "#f59e0b", "#2b2f36"
+
+
+def badge_svg(label, message, color):
+    """A flat badge, like shields.io's: label on dark, message on color. Text-only; nothing
+    outside it is loaded."""
+    pad = 6
+    lw, mw = text_width(label) + 2 * pad, text_width(message) + 2 * pad
+    total = lw + mw
+    dark_text = color in (BADGE_GREEN, BADGE_AMBER)
+    fg = "#111" if dark_text else "#fff"
+    esc = lambda t: html.escape(t, quote=True)  # noqa: E731
+    whole = esc(f"{label}: {message}")
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total}" height="20" role="img" aria-label="{whole}">'
+        f"<title>{whole}</title>"
+        f'<clipPath id="r"><rect width="{total}" height="20" rx="3"/></clipPath>'
+        f'<g clip-path="url(#r)"><rect width="{lw}" height="20" fill="{BADGE_DARK}"/>'
+        f'<rect x="{lw}" width="{mw}" height="20" fill="{color}"/></g>'
+        '<g font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">'
+        f'<text x="{pad}" y="14" fill="#fff" textLength="{lw - 2 * pad}" lengthAdjust="spacingAndGlyphs">{esc(label)}</text>'
+        f'<text x="{lw + pad}" y="14" fill="{fg}" textLength="{mw - 2 * pad}" lengthAdjust="spacingAndGlyphs">{esc(message)}</text>'
+        "</g></svg>\n"
+    )
+
+
+def version_badge(e):
+    return badge_svg("cantainer", f"sandboxed {e['latest']}", BADGE_GREEN)
+
+
+NETWORK_BADGE = {"none": ("none", BADGE_GREEN), "hosts": ("named hosts", BADGE_BLUE), "any": ("any host", BADGE_AMBER)}
+
+
+def network_badge(e):
+    message, color = NETWORK_BADGE[network_of(e["rights"])]
+    return badge_svg("network", message, color)
+
+
+def hub_badge():
+    return badge_svg(ALT_NAME, "available", BADGE_GREEN)
+
+
+def shields_json(e):
+    """shields.io's endpoint badge format (https://shields.io/badges/endpoint-badge)."""
+    return {"schemaVersion": 1, "label": "cantainer", "message": f"sandboxed {e['latest']}", "color": BADGE_GREEN[1:]}
+
+
+def badge_snippets(e):
+    """The fold-out on a can's page: both badges and what to paste into a README."""
+    name = e["name"]
+    page, badge, net = f"{SITE}{name}/", f"{SITE}{name}/badge.svg", f"{SITE}{name}/badge-network.svg"
+    markdown = f"[![Sandboxed with Cantainer]({badge})]({page})\n[![Network]({net})]({page})"
+    html_snippet = (
+        f'<a href="{page}"><img alt="Sandboxed with Cantainer" src="{badge}"></a>\n'
+        f'<a href="{page}"><img alt="Network" src="{net}"></a>'
+    )
+    shields = f"https://img.shields.io/endpoint?url={urllib.parse.quote(f'{SITE}{name}/shields.json', safe='')}"
+    return [
+        '<details class="hub-badges-box" markdown="1"><summary>Add a badge to your README</summary>',
+        "",
+        f'<p class="hub-badge-preview"><img src="badge.svg" alt="cantainer: sandboxed {h(e["latest"])}"> '
+        f'<img src="badge-network.svg" alt="network: {h(NETWORK_BADGE[network_of(e["rights"])][0])}"></p>',
+        "",
+        "They say only what this page does: the version and whether it has network. They aren't a "
+        "review of the program, and they're updated each time the hub is rebuilt.",
+        "",
+        "**Markdown**",
+        "",
+        code("markdown", markdown),
+        "",
+        "**HTML**",
+        "",
+        code("html", html_snippet),
+        "",
+        "**shields.io**, if your README's other badges come from there:",
+        "",
+        code("text", shields),
+        "",
+        "</details>",
+        "",
+    ]
 
 
 def mcp_block(name, version, env):
@@ -1151,9 +1259,13 @@ def write_site(cat, pages, src, out):
     write("index.json", json.dumps(cat, indent=1, ensure_ascii=False) + "\n")
     write("llms.txt", llms(cat))
     write("llms-full.txt", llms_full(cat))
+    write("badge.svg", hub_badge())
     for e in cat["cans"]:
         write(f"{e['name']}/index.md", can_page(e, pages[e["name"]], cat["generated"]))
         write(f"{e['name']}/tags/index.md", tags_page(e, cat["generated"]))
+        write(f"{e['name']}/badge.svg", version_badge(e))
+        write(f"{e['name']}/badge-network.svg", network_badge(e))
+        write(f"{e['name']}/shields.json", json.dumps(shields_json(e)) + "\n")
     for c, group in grouped(cat["cans"]):
         slug = c if c in CATEGORIES else "other"
         write(f"category/{slug}/index.md", category_page(c, group))
@@ -1327,7 +1439,12 @@ def self_test():
             meta, body = open(os.path.join(out, rel)).read().split("\n---\n", 1)
             # Front matter: JSON strings in YAML, without the characters that make markup.
             assert not re.search(r"[<>&\x00-\x1f]", meta.replace("\n", " ")), (rel, meta)
-            text = body
+            # The badges fold-out is ours, built only from the checked name and version: it has
+            # img tags of its own, and none of the hostile text.
+            box = re.search(r'<details class="hub-badges-box".*?</details>', body, re.S)
+            if box:
+                assert "evil.example" not in box.group(0) and "onerror" not in box.group(0)
+            text = body.replace(box.group(0), "") if box else body
             # Hostile text may stay readable, but never as markup: no tags, comments, links
             # or attribute lists of its own, no escape sequences.
             for bad in ("<script", "<img", "<!--", "](javascript", "](https://evil", "{:",
@@ -1414,6 +1531,30 @@ def self_test():
     assert changed[""] == changed["category/mcp-server/"] == "2026-12-16T09:41:00Z", changed
     assert changed["about/"].endswith("Z"), changed
     assert utc("2026-11-20T08:30:00+02:00") == "2026-11-20T06:30:00Z"
+
+    # Badges: valid SVG, accessible, text sized to its box; hostile text escaped; the network
+    # badge right for each kind of network; shields.io's format.
+    import xml.etree.ElementTree as ET
+
+    svgns = "{http://www.w3.org/2000/svg}"
+    for svg, text in [(badge_svg("cantainer", "sandboxed 2.2.3", BADGE_GREEN), "cantainer: sandboxed 2.2.3"),
+                      (badge_svg('<script>&"x', "a'b", BADGE_BLUE), '<script>&"x: a\'b'), (hub_badge(), "Cantainer Hub: available")]:
+        root = ET.fromstring(svg)
+        assert root.get("role") == "img" and root.get("aria-label") == text, (root.attrib, text)
+        texts = root.findall(f".//{svgns}text")
+        assert len(texts) == 2 and all(t.get("textLength") for t in texts)
+        rects = root.findall(f".//{svgns}g/{svgns}rect")
+        assert int(rects[0].get("width")) + int(rects[1].get("width")) == int(root.get("width"))
+        assert "<script>" not in svg
+    assert text_width("sandboxed 2.2.10") > text_width("sandboxed 2.2.3") > text_width("x")
+    nets = {e["name"]: ET.fromstring(network_badge(e)).get("aria-label") for e in cat["cans"]}
+    assert "network: none" in nets.values() and "network: named hosts" in nets.values(), nets
+    assert ET.fromstring(network_badge(dict(mem, rights={"network": "any"}))).get("aria-label") == "network: any host"
+    assert shields_json(mem) == {"schemaVersion": 1, "label": "cantainer", "message": "sandboxed 2.2.3", "color": "a3e635"}
+    snippet = "\n".join(badge_snippets(mem))
+    urls = set(re.findall(r"https://[^\s\")\]<>]+", snippet))
+    assert urls <= {f"{SITE}memory/", f"{SITE}memory/badge.svg", f"{SITE}memory/badge-network.svg",
+                    "https://img.shields.io/endpoint?url=" + urllib.parse.quote(f"{SITE}memory/shields.json", safe="")}, urls
 
     print("hub.py: self-test passed")
 

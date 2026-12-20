@@ -234,3 +234,9 @@
     position: static;
   }
 }
+
+/* The badges fold-out on a can's page. */
+.hub-badge-preview img {
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}

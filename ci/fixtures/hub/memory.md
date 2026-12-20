@@ -99,6 +99,34 @@ Scanned by the build, signed by it, and pulled with the can (`cant scan --list`)
 
 Before publishing, the build starts it and calls: `create_entities`, `search_nodes`.
 
+<details class="hub-badges-box" markdown="1"><summary>Add a badge to your README</summary>
+
+<p class="hub-badge-preview"><img src="badge.svg" alt="cantainer: sandboxed 2&#46;2&#46;3"> <img src="badge-network.svg" alt="network: none"></p>
+
+They say only what this page does: the version and whether it has network. They aren't a review of the program, and they're updated each time the hub is rebuilt.
+
+**Markdown**
+
+```markdown
+[![Sandboxed with Cantainer](https://cantainer.github.io/cans/memory/badge.svg)](https://cantainer.github.io/cans/memory/)
+[![Network](https://cantainer.github.io/cans/memory/badge-network.svg)](https://cantainer.github.io/cans/memory/)
+```
+
+**HTML**
+
+```html
+<a href="https://cantainer.github.io/cans/memory/"><img alt="Sandboxed with Cantainer" src="https://cantainer.github.io/cans/memory/badge.svg"></a>
+<a href="https://cantainer.github.io/cans/memory/"><img alt="Network" src="https://cantainer.github.io/cans/memory/badge-network.svg"></a>
+```
+
+**shields.io**, if your README's other badges come from there:
+
+```text
+https://img.shields.io/endpoint?url=https%3A%2F%2Fcantainer.github.io%2Fcans%2Fmemory%2Fshields.json
+```
+
+</details>
+
 </div>
 
 <aside class="hub-rail" markdown>

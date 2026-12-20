@@ -18,6 +18,7 @@ import json
 import os
 import posixpath
 import re
+import xml.etree.ElementTree as ET
 import sys
 import tempfile
 import urllib.parse
@@ -150,8 +151,6 @@ def check(site, recipes=None):
         problems.append(f"no pages in {site}")
     sitemap = os.path.join(site, "sitemap.xml")
     if os.path.isfile(sitemap):
-        import xml.etree.ElementTree as ET
-
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         seen = set()
         for url in ET.parse(sitemap).getroot().findall(f"{ns}url"):
@@ -169,6 +168,15 @@ def check(site, recipes=None):
                 problems.append(f"index.json lists {c['name']}, which has no page")
             if not os.path.isfile(os.path.join(recipes, c["name"], "Canfile")):
                 problems.append(f"index.json lists {c['name']}, which has no recipe")
+            for f in ("badge.svg", "badge-network.svg", "shields.json"):
+                path = os.path.join(site, c["name"], f)
+                if not os.path.isfile(path):
+                    problems.append(f"{c['name']} has no {f}")
+                elif f.endswith(".svg"):
+                    try:
+                        ET.parse(path)
+                    except ET.ParseError as e:
+                        problems.append(f"{c['name']}/{f} doesn't parse: {e}")
     return problems, pages
 
 
