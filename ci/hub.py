@@ -89,13 +89,15 @@ def clean(s, limit=LIMITS["other"]):
 
 # Characters Markdown (and its extensions here: attr_list, tables, abbr, footnotes) may read as
 # syntax. As character references they are only text.
-MD_ACTIVE = {c: f"&#{ord(c)};" for c in "\\`*_{}[]()#+-.!|~:^=$"}
+# HTML's own (&<>"') are written the same way, in one pass: escaping HTML first and Markdown
+# after would turn the `#` of `&#39;` into `&#35;` and show the reference as text.
+ESCAPED = {c: f"&#{ord(c)};" for c in "&<>\"'" + "\\`*_{}[]()#+-.!|~:^=$"}
 
 
 def md(s, limit=LIMITS["other"]):
-    """Untrusted text for Markdown: cleaned, HTML-escaped, Markdown syntax neutralised."""
-    s = html.escape(clean(s, limit), quote=True)
-    return "".join(MD_ACTIVE.get(c, c) for c in s)
+    """Untrusted text for Markdown: cleaned, and every character HTML or Markdown may read as
+    syntax written as a character reference, once."""
+    return "".join(ESCAPED.get(c, c) for c in clean(s, limit))
 
 
 def h(s, limit=LIMITS["other"]):
@@ -569,7 +571,7 @@ def can_page(e, page, generated):
         out.append("- nothing beyond its own files")
     if page["env"]:
         out += ["", "It receives these environment variables from you: " + ", ".join(f"`{v}`" for v in page["env"]) + "."]
-    out += ["", "Anything else is refused by the kernel (Landlock and seccomp).", ""]
+    out += ["", "Anything else is refused: by the kernel on Linux (Landlock and seccomp), by macOS's own sandbox (Seatbelt) on a Mac.", ""]
 
     out += ["## Run it", "", "Approve its label once, in a terminal:", "", code("sh", f"cant approve {name}:{version}"), ""]
     if page["mcp"]:
@@ -770,6 +772,8 @@ def self_test():
             assert bad not in m, (s, m)
         assert "<" not in h(s) and '"' not in h(s + '"')
     assert span("create_entities") == "`create_entities`" and span("a`b") == "a&#96;b"
+    # One pass: an apostrophe is &#39;, not a reference whose `#` was escaped again.
+    assert md("Brave's & \"x\" <y>") == "Brave&#39;s &#38; &#34;x&#34; &#60;y&#62;", md("Brave's & \"x\" <y>")
     assert safe_url("https://example.com/a b") is None
     assert safe_url("http://example.com") is None
     assert safe_url("javascript:alert(1)") is None

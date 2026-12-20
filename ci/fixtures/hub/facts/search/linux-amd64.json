@@ -2,7 +2,7 @@
  "schema": 1,
  "name": "search",
  "version": "1.0.0",
- "description": "A search API as MCP tools",
+ "description": "A search API's tools & \"quotes\" as MCP tools",
  "source": {
   "kind": "can",
   "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"

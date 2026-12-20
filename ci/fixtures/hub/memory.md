@@ -19,7 +19,7 @@ Its label, in the words `cant` uses when it asks you to approve it:
 - no network
 - **environment&#58; HOME** (notable)
 
-Anything else is refused by the kernel (Landlock and seccomp).
+Anything else is refused: by the kernel on Linux (Landlock and seccomp), by macOS's own sandbox (Seatbelt) on a Mac.
 
 ## Run it
 
