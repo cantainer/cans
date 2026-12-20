@@ -12,6 +12,12 @@ included), its manifest (what the program may do) and an SBOM, as an OCI artifac
 canx server-memory                # = cant run ghcr.io/cantainer/server-memory:latest
 ```
 
+**Browse them on [Can Hub](https://cantainer.github.io/cans/)**: search and filter by
+category, network, files and platform; each can has a page with its label in plain words, the
+commands to run it, every version and tag with its digests, its licenses and its signed scan
+reports. Tools and agents read the same facts from the catalog,
+[`index.json`](https://cantainer.github.io/cans/index.json) ([how it's made](#can-hub)).
+
 **Status: experimental.** The recipes' cans are public: anyone can pull them, no token needed.
 Their licenses and the sources of their copyleft parts are in each can's SBOM (see
 [Licenses and sources](#licenses-and-sources)). Every can is signed by digest, keyless
@@ -32,25 +38,25 @@ declare the same rights"), Linux too.
 |---|---|
 | `grep` | GNU grep on the workflow's Ubuntu runner; packed by hand in 2026-11, **private** and not refreshed (no recipe can build it yet) |
 | `git` | git on the workflow's Ubuntu runner; packed by hand in 2026-11, **private** and not refreshed |
-| `server-memory` | [recipes/server-memory/Canfile](recipes/server-memory/Canfile): the MCP memory server on Node 24. No network; its own data directory only. Built for amd64 and arm64 by [the build workflow](.github/workflows/build.yml). |
-| `server-filesystem` | [recipes/server-filesystem/Canfile](recipes/server-filesystem/Canfile): the MCP filesystem server on Node 24. No network and no files of its own: only the directories named on its command line (`--read-only-dir` ones read-only). Built the same way. |
-| `server-sequential-thinking` | [recipes/server-sequential-thinking/Canfile](recipes/server-sequential-thinking/Canfile): the MCP sequential-thinking server on Node 24. No network, no files: it thinks in memory. |
-| `github-mcp-server` | [recipes/github-mcp-server/Canfile](recipes/github-mcp-server/Canfile): GitHub's MCP server (Go, static). The network (unrestricted: Landlock limits ports, not hosts) and your token, no files. |
-| `mcp-server-fetch` | [recipes/mcp-server-fetch/Canfile](recipes/mcp-server-fetch/Canfile): the MCP fetch server on CPython 3.12 (python preset). The network, no files. |
-| `context7` | [recipes/context7/Canfile](recipes/context7/Canfile): Context7's MCP server (current library docs for coding agents) on Node 24. The network, no files; `CONTEXT7_API_KEY` optional. |
-| `brave-search-mcp-server` | [recipes/brave-search-mcp-server/Canfile](recipes/brave-search-mcp-server/Canfile): Brave Search's MCP server on Node 24. The network and `BRAVE_API_KEY`, no files. |
-| `firecrawl-mcp` | [recipes/firecrawl-mcp/Canfile](recipes/firecrawl-mcp/Canfile): Firecrawl's MCP server (web scraping) on Node 24. The network and `FIRECRAWL_API_KEY`, no files. |
-| `exa-mcp-server` | [recipes/exa-mcp-server/Canfile](recipes/exa-mcp-server/Canfile): Exa's MCP server (web search) on Node 24. The network and `EXA_API_KEY`, no files. |
-| `notion-mcp-server` | [recipes/notion-mcp-server/Canfile](recipes/notion-mcp-server/Canfile): Notion's MCP server on Node 24. The network and `NOTION_TOKEN`, no files. |
-| `supabase-mcp-server` | [recipes/supabase-mcp-server/Canfile](recipes/supabase-mcp-server/Canfile): Supabase's MCP server on Node 24. The network and `SUPABASE_ACCESS_TOKEN`, no files; `--project-ref=REF` and `--read-only` work as usual. |
-| `kubernetes-mcp-server` | [recipes/kubernetes-mcp-server/Canfile](recipes/kubernetes-mcp-server/Canfile): the Kubernetes MCP server (Go, static). The network and `~/.kube/config` read-only, granted only with `cant run --grant ~/.kube/config`; no other files. Kubeconfigs that use a credential plugin (`exec:`) don't work. |
-| `qwen3-0.6b` | [recipes/qwen3-0.6b/Canfile](recipes/qwen3-0.6b/Canfile): Qwen3 0.6B (Q8_0, Apache-2.0) on llama.cpp's own CPU build (`llama-completion`, MIT), every CPU variant, the best picked at run time, Docker included. No network, no environment; files only when named after `-f` (a prompt) or `-m` (another model). `canx qwen3-0.6b -p "The capital of France is" -n 16`. Checked against the same llama.cpp build natively ([test.py](recipes/qwen3-0.6b/test.py)). |
-| `mcp-grafana` | [recipes/mcp-grafana/Canfile](recipes/mcp-grafana/Canfile): Grafana's MCP server (Go, static). The network and your Grafana token (`GRAFANA_*`), no files. |
-| `terraform-mcp-server` | [recipes/terraform-mcp-server/Canfile](recipes/terraform-mcp-server/Canfile): HashiCorp's Terraform MCP server (Go, static). The network and `TFE_TOKEN`, no files. |
-| `mcp-remote` | [recipes/mcp-remote/Canfile](recipes/mcp-remote/Canfile): a stdio bridge to a hosted MCP server, on Node 24. The network and its own token cache (`~/.local/state/mcp-remote`), none of your files. |
-| `mcp-server-time` | [recipes/mcp-server-time/Canfile](recipes/mcp-server-time/Canfile): the MCP time server on CPython 3.12. No network, no files; time-zone data comes in the can. |
-| `gitleaks` | [recipes/gitleaks/Canfile](recipes/gitleaks/Canfile): gitleaks (Go, static, MIT): finds secrets (keys, tokens, passwords) in files and git history. No network; only the files named on its command line. A scanner for `cant scan` ([Scanners](#scanners)). |
-| `guarddog` | [recipes/guarddog/Canfile](recipes/guarddog/Canfile): Datadog's GuardDog (Apache-2.0) on CPython 3.12: finds malicious code in npm, PyPI and Go packages. No network (its typosquatting lists stay empty); only the directory named on its command line and its own cache. A scanner for `cant scan`. |
+| [`server-memory`](https://cantainer.github.io/cans/server-memory/) | [recipes/server-memory/Canfile](recipes/server-memory/Canfile): the MCP memory server on Node 24. No network; its own data directory only. Built for every platform by [the build workflow](.github/workflows/build.yml). |
+| [`server-filesystem`](https://cantainer.github.io/cans/server-filesystem/) | [recipes/server-filesystem/Canfile](recipes/server-filesystem/Canfile): the MCP filesystem server on Node 24. No network and no files of its own: only the directories named on its command line (`--read-only-dir` ones read-only). Built the same way. |
+| [`server-sequential-thinking`](https://cantainer.github.io/cans/server-sequential-thinking/) | [recipes/server-sequential-thinking/Canfile](recipes/server-sequential-thinking/Canfile): the MCP sequential-thinking server on Node 24. No network, no files: it thinks in memory. |
+| [`github-mcp-server`](https://cantainer.github.io/cans/github-mcp-server/) | [recipes/github-mcp-server/Canfile](recipes/github-mcp-server/Canfile): GitHub's MCP server (Go, static). The network (unrestricted: Landlock limits ports, not hosts) and your token, no files. |
+| [`mcp-server-fetch`](https://cantainer.github.io/cans/mcp-server-fetch/) | [recipes/mcp-server-fetch/Canfile](recipes/mcp-server-fetch/Canfile): the MCP fetch server on CPython 3.12 (python preset). The network, no files. |
+| [`context7`](https://cantainer.github.io/cans/context7/) | [recipes/context7/Canfile](recipes/context7/Canfile): Context7's MCP server (current library docs for coding agents) on Node 24. The network, no files; `CONTEXT7_API_KEY` optional. |
+| [`brave-search-mcp-server`](https://cantainer.github.io/cans/brave-search-mcp-server/) | [recipes/brave-search-mcp-server/Canfile](recipes/brave-search-mcp-server/Canfile): Brave Search's MCP server on Node 24. The network and `BRAVE_API_KEY`, no files. |
+| [`firecrawl-mcp`](https://cantainer.github.io/cans/firecrawl-mcp/) | [recipes/firecrawl-mcp/Canfile](recipes/firecrawl-mcp/Canfile): Firecrawl's MCP server (web scraping) on Node 24. The network and `FIRECRAWL_API_KEY`, no files. |
+| [`exa-mcp-server`](https://cantainer.github.io/cans/exa-mcp-server/) | [recipes/exa-mcp-server/Canfile](recipes/exa-mcp-server/Canfile): Exa's MCP server (web search) on Node 24. The network and `EXA_API_KEY`, no files. |
+| [`notion-mcp-server`](https://cantainer.github.io/cans/notion-mcp-server/) | [recipes/notion-mcp-server/Canfile](recipes/notion-mcp-server/Canfile): Notion's MCP server on Node 24. The network and `NOTION_TOKEN`, no files. |
+| [`supabase-mcp-server`](https://cantainer.github.io/cans/supabase-mcp-server/) | [recipes/supabase-mcp-server/Canfile](recipes/supabase-mcp-server/Canfile): Supabase's MCP server on Node 24. The network and `SUPABASE_ACCESS_TOKEN`, no files; `--project-ref=REF` and `--read-only` work as usual. |
+| [`kubernetes-mcp-server`](https://cantainer.github.io/cans/kubernetes-mcp-server/) | [recipes/kubernetes-mcp-server/Canfile](recipes/kubernetes-mcp-server/Canfile): the Kubernetes MCP server (Go, static). The network and `~/.kube/config` read-only, granted only with `cant run --grant ~/.kube/config`; no other files. Kubeconfigs that use a credential plugin (`exec:`) don't work. |
+| [`qwen3-0.6b`](https://cantainer.github.io/cans/qwen3-0.6b/) | [recipes/qwen3-0.6b/Canfile](recipes/qwen3-0.6b/Canfile): Qwen3 0.6B (Q8_0, Apache-2.0) on llama.cpp's own CPU build (`llama-completion`, MIT), every CPU variant, the best picked at run time, Docker included. No network, no environment; files only when named after `-f` (a prompt) or `-m` (another model). `canx qwen3-0.6b -p "The capital of France is" -n 16`. Checked against the same llama.cpp build natively ([test.py](recipes/qwen3-0.6b/test.py)). |
+| [`mcp-grafana`](https://cantainer.github.io/cans/mcp-grafana/) | [recipes/mcp-grafana/Canfile](recipes/mcp-grafana/Canfile): Grafana's MCP server (Go, static). The network and your Grafana token (`GRAFANA_*`), no files. |
+| [`terraform-mcp-server`](https://cantainer.github.io/cans/terraform-mcp-server/) | [recipes/terraform-mcp-server/Canfile](recipes/terraform-mcp-server/Canfile): HashiCorp's Terraform MCP server (Go, static). The network and `TFE_TOKEN`, no files. |
+| [`mcp-remote`](https://cantainer.github.io/cans/mcp-remote/) | [recipes/mcp-remote/Canfile](recipes/mcp-remote/Canfile): a stdio bridge to a hosted MCP server, on Node 24. The network and its own token cache (`~/.local/state/mcp-remote`), none of your files. |
+| [`mcp-server-time`](https://cantainer.github.io/cans/mcp-server-time/) | [recipes/mcp-server-time/Canfile](recipes/mcp-server-time/Canfile): the MCP time server on CPython 3.12. No network, no files; time-zone data comes in the can. |
+| [`gitleaks`](https://cantainer.github.io/cans/gitleaks/) | [recipes/gitleaks/Canfile](recipes/gitleaks/Canfile): gitleaks (Go, static, MIT): finds secrets (keys, tokens, passwords) in files and git history. No network; only the files named on its command line. A scanner for `cant scan` ([Scanners](#scanners)). |
+| [`guarddog`](https://cantainer.github.io/cans/guarddog/) | [recipes/guarddog/Canfile](recipes/guarddog/Canfile): Datadog's GuardDog (Apache-2.0) on CPython 3.12: finds malicious code in npm, PyPI and Go packages. No network (its typosquatting lists stay empty); only the directory named on its command line and its own cache. A scanner for `cant scan`. |
 
 ## Recipes
 
@@ -58,9 +64,11 @@ A **Canfile** is a can's recipe: where its program comes from, pinned by hash, a
 do. It is one TOML file; the part below the `# --- generated by` line is the lock, written by
 `cant build --lock`. The format is
 [the Canfile reference](https://cantainer.github.io/cantainer/latest/reference/canfile/)
-(experimental, `canfile_version = 0`). It needs `cant` 0.0.45 or later (`[build.darwin]`), on
-Linux (locks pin the system libraries from a Debian snapshot, so a recipe builds to the same can
-on any distribution; the darwin build is made on Linux too, from upstream's macOS files).
+(experimental, `canfile_version = 0`). It needs `cant` 0.0.45 or later (`[build.darwin]` and
+`[about]`). Linux builds are made on Linux: locks pin the system libraries from a Debian
+snapshot, so a recipe builds to the same can on any distribution. The darwin build is made from
+upstream's macOS files, on Linux or (`cant` 0.0.49) on a Mac, to the same digest either way; on
+a Mac, `cant build` makes the darwin build, and `cant build --lock` locks every platform.
 
 ```sh
 cant build --explain recipes/server-memory/Canfile   # the can, its sources, the full label
@@ -82,7 +90,9 @@ can digest every time.
    (for an MCP server, `[[test.call]]`s of tools that work without an account, so the test,
    and `cant lint` on it, covers real work). Add `[build.darwin]` for a macOS build: empty
    for `node@` and `python@` recipes, upstream's darwin archive (`url = ...`) for `binary`
-   ones. CI then also builds it and runs the `[test]` on a macOS runner (one job for every
+   ones. Add `[about]` for Can Hub: a `category` (`mcp-server`, `developer-tools`,
+   `security`, `data`, `web`, `ai-model`, `cloud` or `productivity`), up to ten `keywords`
+   and the upstream `homepage`; it's never part of the label. CI then also builds it and runs the `[test]` on a macOS runner (one job for every
    darwin recipe of a run). GitHub's macOS runners are scarce: when none picks the job up, the
    Linux-only cans are published right away, and
    [retry-macos.yml](.github/workflows/retry-macos.yml) re-runs the macOS job after a growing
@@ -159,6 +169,30 @@ cantainer spec/can-format.md §7.1), and uploads them to code scanning (the Secu
 ```
 reports:  gitleaks: no results (gitleaks 8.30.1, …; signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main)
 ```
+
+## Can Hub
+
+[Can Hub](https://cantainer.github.io/cans/) is this repository's GitHub Pages site, built by
+[hub.yml](.github/workflows/hub.yml) from the published cans, never from what a recipe claims:
+
+1. **Collect**, on Linux amd64, Linux arm64 and macOS: [ci/hub_collect.py](ci/hub_collect.py)
+   pulls each recipe's published version as anyone would (no token; `cant pull` checks the
+   signature) and keeps `cant inspect --json` of it, plus every version's platforms, digests
+   and download sizes from the registry.
+2. **Build**: [ci/hub.py](ci/hub.py) writes `index.json` (the
+   [catalog format](https://cantainer.github.io/cantainer/latest/reference/catalog-format/)) and
+   the pages from those facts; a recipe gives only words (`[about]`, its test's tool names). A
+   can whose published label differs from its recipe's, or that this repository's build
+   workflow didn't sign, stops the deploy. Zensical builds the site;
+   [ci/hub_csp.py](ci/hub_csp.py) adds its Content-Security-Policy and
+   [ci/hub_check.py](ci/hub_check.py) checks links, descriptions and escaping.
+3. **Sign and deploy**: `index.json` is signed with cosign, keyless, by `hub.yml` on main
+   (`index.json.sigstore.json` beside it), and the site goes to Pages.
+
+It runs after the build workflow publishes cans, when the hub changes on main, every Monday and
+by hand; pull requests build it from [fixtures](ci/fixtures/hub/) and never deploy. When no
+macOS runner is free nothing is deployed and the site stays as it was. A valid signature on
+`index.json` says who generated it, not that it's true: `cant pull` checks each can itself.
 
 ## Contributing and tracking
 
