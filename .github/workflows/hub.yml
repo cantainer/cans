@@ -5,10 +5,19 @@ name: hub
 # Zensical builds the site, ci/hub_csp.py fills in its Content-Security-Policy, and
 # ci/hub_check.py checks it.
 #
-# For now (step 14.4 B3) the site is built from the fixtures in ci/fixtures/hub, on pull
-# requests and pushes that touch it, and uploaded as an artifact to look at. It deploys
-# nothing. Facts from the published cans (`cant inspect --json`, cant 0.0.45) and the Pages
-# deploy come with B4, as a job of build.yml that calls this workflow.
+# - fixtures: on every run, the self-tests and the site built from ci/fixtures/hub, uploaded
+#   as an artifact to look at. Pull requests stop here: they never deploy.
+# - collect: on main, each published can pulled as anyone would (its signature checked) on
+#   each platform it's built for, and `cant inspect --json` of it kept (ci/hub_collect.py):
+#   facts come only from verified cans. The macOS row needs a macOS runner; when none is free
+#   the run fails before deploying, the site stays as it was, and retry-macos.yml re-runs it
+#   (when build.yml called it).
+# - deploy: the site built from those facts and every recipe on main, index.json signed with
+#   cosign (keyless, by this workflow: hub.yml@refs/heads/main), and deployed to Pages. The
+#   whole site each time: Pages replaces it whole.
+#
+# It runs when build.yml has published cans (build.yml calls it), when the hub itself changes
+# on main, every Monday (new reports, versions published elsewhere), and by hand.
 
 on:
   pull_request:
@@ -16,17 +25,30 @@ on:
   push:
     branches: [main]
     paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml]
+  schedule:
+    - cron: "41 5 * * 1"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      cant_version:
+        description: released cant to collect with
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: hub-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests: the newest push wins. On main a run is never cancelled; the deploy job
+  # below has its own group, one writer at a time.
+  group: hub-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.45' }}
 
 jobs:
-  site:
+  fixtures:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,6 +59,7 @@ jobs:
           python3 -I ci/hub.py --self-test
           python3 -I ci/hub_csp.py --self-test
           python3 -I ci/hub_check.py --self-test
+          python3 -I ci/hub_collect.py --self-test
       - name: Zensical (hashed pins, the same as cantainer's docs)
         run: |
           python3 -m venv "$RUNNER_TEMP/zensical"
@@ -55,6 +78,113 @@ jobs:
           python3 -I ci/hub_check.py hub/site --recipes ci/fixtures/hub/recipes
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: hub-site
+          name: hub-site-fixtures
           path: hub/site
           retention-days: 7
+
+  collect:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            versions: true # the registry's versions and tags, once
+          - runner: ubuntu-24.04-arm
+          - runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
+        uses: cantainer/setup-cant@v0
+        with:
+          version: ${{ env.CANT_VERSION }}
+      - name: Pull and inspect every published can (no token, as anyone would)
+        env:
+          VERSIONS: ${{ matrix.versions }}
+        run: |
+          XDG_DATA_HOME=$(mktemp -d); XDG_CONFIG_HOME=$(mktemp -d); XDG_CACHE_HOME=$(mktemp -d)
+          export XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
+          unset CANT_REGISTRY_USER CANT_REGISTRY_TOKEN
+          args=()
+          if [ "$VERSIONS" = true ]; then args=(--versions); fi
+          python3 -I ci/hub_collect.py --recipes recipes --out facts "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hub-facts-${{ matrix.runner }}
+          path: facts
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: [fixtures, collect]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: hub-pages
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write # the deploy
+      id-token: write # the deploy, and signing index.json keylessly
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Zensical (hashed pins, the same as cantainer's docs)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zensical"
+          "$RUNNER_TEMP/zensical/bin/pip" install --quiet --require-hashes -r hub/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hub-facts-*
+          merge-multiple: true
+          path: facts
+      - name: Generate (the published cans)
+        # A recipe on main whose version isn't published yet (its build failed, or waits for
+        # macOS) is left out; everything else must check out, or nothing is deployed.
+        run: |
+          python3 -I ci/hub.py generate --facts facts --recipes recipes --src hub/src \
+            --out hub/pages --commit "${GITHUB_SHA::12}" --skip-unpublished
+      - name: Build
+        working-directory: hub
+        run: NO_COLOR=1 "$RUNNER_TEMP/zensical/bin/zensical" build --clean --strict
+      - name: Content-Security-Policy and checks
+        run: |
+          python3 -I ci/hub_csp.py hub/site
+          python3 -I ci/hub_check.py hub/site --recipes recipes
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      - name: Sign index.json (keyless; says who generated it, never that it's true)
+        working-directory: hub/site
+        run: |
+          cosign sign-blob --yes --bundle index.json.sigstore.json index.json
+          cosign verify-blob --bundle index.json.sigstore.json \
+            --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/hub.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com index.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: hub/site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: The catalog is served
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for _ in $(seq 20); do
+            if curl -fsS "${URL}index.json" | jq -e '.catalog_version == 1 and (.cans | length > 0)' >/dev/null \
+              && curl -fsS -o /dev/null "${URL}index.json.sigstore.json"; then
+              echo "${URL}index.json is live: $(curl -fsS "${URL}index.json" | jq '.cans | length') cans"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::${URL}index.json isn't served"
+          exit 1
