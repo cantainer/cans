@@ -125,7 +125,7 @@ def check(site, recipes=None):
                 where(f"{len(p.descriptions)} meta descriptions (want 1)")
             elif not p.descriptions[0] or len(p.descriptions[0]) > 160:
                 where(f"description of {len(p.descriptions[0])} characters (want 1-160)")
-            if len(p.titles) != 1 or not p.titles[0].endswith("| Cantainer Hub"):
+            if len(p.titles) != 1 or not p.titles[0].endswith("| Cantainer Hub") or p.titles[0].startswith("|"):
                 where(f"title {p.titles!r} (want one, ending with \"| Cantainer Hub\")")
             for block in p.jsonld:
                 try:
