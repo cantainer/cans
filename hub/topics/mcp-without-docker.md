@@ -1,13 +1,13 @@
 +++
-title = "MCP servers without Docker"
-description = "Run MCP servers isolated without Docker, a daemon or a VM: each confined by the kernel to the files and hosts it declares, on Linux and macOS."
+title = "Sandbox MCP servers without Docker"
+description = "Sandbox MCP servers without Docker, a daemon or a VM: each confined by the kernel to the files and hosts it declares, on Linux and macOS."
 filter = ["mcp"]
 order = 2
 docs = "comparisons/docker/"
 related = ["sandboxed-mcp-servers", "docker-mcp-toolkit-alternative", "macos-mcp-servers"]
 +++
 
-# MCP servers without Docker
+# Sandbox MCP servers without Docker
 
 Running an MCP server in a container keeps it away from your files, but it brings a container
 runtime: on Linux a daemon, and on a Mac or Windows a virtual machine (Docker Desktop). Each

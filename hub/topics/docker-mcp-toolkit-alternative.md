@@ -1,5 +1,5 @@
 +++
-title = "An alternative to Docker MCP Toolkit"
+title = "A Docker MCP Toolkit alternative that sandboxes each server"
 description = "Docker MCP Toolkit runs MCP servers in containers; cans run them as confined processes with no daemon or VM. How they differ, and when each fits."
 filter = ["mcp"]
 order = 5
@@ -7,7 +7,7 @@ docs = "comparisons/docker/"
 related = ["mcp-without-docker", "sandboxed-mcp-servers", "npx-uvx-alternative"]
 +++
 
-# An alternative to Docker MCP Toolkit
+# A Docker MCP Toolkit alternative that sandboxes each server
 
 [Docker MCP Toolkit](https://docs.docker.com/ai/mcp-catalog-and-toolkit/) runs MCP servers from
 Docker's catalog in containers, managed by Docker Desktop, with a gateway in front of them.

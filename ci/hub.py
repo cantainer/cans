@@ -850,7 +850,7 @@ def category_title(c):
     return CATEGORIES.get(c, OTHER)
 
 
-HOME_TITLE = "Sandboxed MCP servers, AI models and CLI tools"
+HOME_TITLE = "A catalog of sandboxed MCP servers, AI models and CLI tools"
 HOME_DESCRIPTION = ("Signed MCP servers, local AI models and CLI tools that run with only the files, "
                     "network and secrets they declare, on Linux and macOS, without Docker.")
 
