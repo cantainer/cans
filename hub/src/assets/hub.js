@@ -1,18 +1,45 @@
-// Can Hub's search and filters (cantainer design/CAN-HUB-SITE.md). The page already lists
-// every can, rendered by ci/hub.py; this script only shows and hides those entries. It reads
-// index.json from this site for the fields it filters on, never writes catalog text into the
-// page, and keeps the filters in the URL (?q=memory&network=none).
+// Can Hub's search, filters and order (cantainer design/CAN-HUB-SITE.md). The page already
+// lists every can, rendered by ci/hub.py; this script only shows, hides and reorders those
+// entries. It reads index.json from this site for the fields it filters on, never writes
+// catalog text into the page (only counts and fixed words), and keeps the filters in the URL
+// (?q=memory&category=mcp-server&network=none).
 "use strict";
 
 (function () {
+  // "Updated 3 days ago" on every page with dates (lists and can pages).
+  const now = Date.now();
+  document.querySelectorAll("time[datetime]").forEach(function (t) {
+    const when = Date.parse(t.getAttribute("datetime"));
+    if (Number.isNaN(when)) {
+      return;
+    }
+    const days = Math.floor((now - when) / 86400000);
+    let text;
+    if (days < 1) {
+      text = "today";
+    } else if (days < 2) {
+      text = "yesterday";
+    } else if (days < 60) {
+      text = days + " days ago";
+    } else if (days < 730) {
+      text = Math.floor(days / 30) + " months ago";
+    } else {
+      text = Math.floor(days / 365) + " years ago";
+    }
+    t.textContent = "Updated " + text;
+    t.title = t.getAttribute("datetime");
+  });
+
   const form = document.querySelector("form.hub-search");
   if (!form) {
-    return; // not the hub page
+    return; // not the search page
   }
-  const items = Array.from(document.querySelectorAll("li.hub-can[data-can]"));
-  const groups = Array.from(document.querySelectorAll("section.hub-group"));
-  const empty = document.querySelector(".hub-empty");
-  const fields = ["q", "category", "network", "writes", "platform"];
+  const list = form.querySelector("ul.hub-list");
+  const items = Array.from(list.querySelectorAll("li.hub-can[data-can]"));
+  const empty = form.querySelector(".hub-empty");
+  const count = form.querySelector(".hub-count");
+  const single = ["q", "network", "writes", "sort"];
+  const multi = ["category", "platform"];
 
   function networkOf(rights) {
     const n = rights && rights.network;
@@ -23,35 +50,82 @@
   }
 
   function facts(entry) {
-    const words = [entry.name, entry.description || ""].concat(entry.keywords || []);
     const latest = (entry.versions || [])[0] || {};
+    const built = (latest.platforms || [])
+      .map(function (p) {
+        return p.built || "";
+      })
+      .sort();
     return {
-      text: words.join(" ").toLowerCase(),
+      name: entry.name.toLowerCase(),
+      keywords: (entry.keywords || []).join(" ").toLowerCase(),
+      description: (entry.description || "").toLowerCase(),
       category: entry.category || "",
       network: networkOf(entry.rights),
       writes: entry.rights && entry.rights.write && entry.rights.write.length ? "yes" : "no",
       platforms: (latest.platforms || []).map(function (p) {
         return p.platform;
       }),
+      updated: built.length ? built[built.length - 1] : "",
     };
   }
 
-  function apply(byName) {
+  // How well a can matches the words: its name counts most, then keywords, then description.
+  function score(f, words) {
+    let total = 0;
+    for (const w of words) {
+      let s = 0;
+      if (f.name === w) {
+        s = 100;
+      } else if (f.name.startsWith(w)) {
+        s = 60;
+      } else if (f.name.includes(w)) {
+        s = 40;
+      } else if (f.keywords.includes(w)) {
+        s = 20;
+      } else if (f.description.includes(w)) {
+        s = 10;
+      } else {
+        return 0; // every word must match
+      }
+      total += s;
+    }
+    return total;
+  }
+
+  function wanted() {
     const want = {};
-    fields.forEach(function (f) {
-      want[f] = (form.elements[f].value || "").trim().toLowerCase();
+    single.forEach(function (k) {
+      const el = form.elements[k];
+      want[k] = el ? (el.value || "").trim().toLowerCase() : "";
     });
-    let shown = 0;
+    multi.forEach(function (k) {
+      want[k] = Array.from(form.querySelectorAll('input[name="' + k + '"]:checked')).map(function (i) {
+        return i.value;
+      });
+    });
+    return want;
+  }
+
+  function apply(byName) {
+    const want = wanted();
+    const words = want.q ? want.q.split(/\s+/) : [];
+    const shown = [];
     items.forEach(function (li) {
       const f = byName.get(li.dataset.can);
       let ok = Boolean(f);
-      if (ok && want.q) {
-        ok = want.q.split(/\s+/).every(function (w) {
-          return f.text.includes(w);
-        });
+      let s = 1;
+      if (ok && words.length) {
+        s = score(f, words);
+        ok = s > 0;
       }
-      if (ok && want.category) {
-        ok = f.category === want.category;
+      if (ok && want.category.length) {
+        ok = want.category.includes(f.category);
+      }
+      if (ok && want.platform.length) {
+        ok = want.platform.some(function (p) {
+          return f.platforms.includes(p);
+        });
       }
       if (ok && want.network) {
         ok = f.network === want.network;
@@ -59,23 +133,36 @@
       if (ok && want.writes) {
         ok = f.writes === want.writes;
       }
-      if (ok && want.platform) {
-        ok = f.platforms.includes(want.platform);
-      }
       li.hidden = !ok;
-      shown += ok ? 1 : 0;
-    });
-    groups.forEach(function (g) {
-      g.hidden = !g.querySelector("li.hub-can:not([hidden])");
-    });
-    if (empty) {
-      empty.hidden = shown !== 0;
-    }
-    const params = new URLSearchParams();
-    fields.forEach(function (f) {
-      if (want[f]) {
-        params.set(f, form.elements[f].value.trim());
+      if (ok) {
+        shown.push({ li: li, f: f, s: s });
       }
+    });
+    shown.sort(function (a, b) {
+      if (want.sort === "updated" && a.f.updated !== b.f.updated) {
+        return a.f.updated < b.f.updated ? 1 : -1;
+      }
+      if (want.sort === "" && a.s !== b.s) {
+        return b.s - a.s;
+      }
+      return a.f.name < b.f.name ? -1 : a.f.name > b.f.name ? 1 : 0;
+    });
+    shown.forEach(function (x) {
+      list.appendChild(x.li); // moves it: the order of the shown entries
+    });
+    count.textContent = shown.length + (shown.length === 1 ? " can" : " cans");
+    empty.hidden = shown.length !== 0;
+
+    const params = new URLSearchParams();
+    single.forEach(function (k) {
+      if (want[k]) {
+        params.set(k, form.elements[k].value.trim());
+      }
+    });
+    multi.forEach(function (k) {
+      want[k].forEach(function (v) {
+        params.append(k, v);
+      });
     });
     const query = params.toString();
     history.replaceState(null, "", query ? "?" + query : location.pathname);
@@ -97,11 +184,25 @@
         byName.set(entry.name, facts(entry));
       });
       const params = new URLSearchParams(location.search);
-      fields.forEach(function (f) {
-        const v = params.get(f);
-        if (v !== null) {
-          form.elements[f].value = v;
+      single.forEach(function (k) {
+        const v = params.get(k);
+        const el = form.elements[k];
+        if (v === null || !el) {
+          return;
         }
+        if (el instanceof RadioNodeList) {
+          Array.from(el).forEach(function (r) {
+            r.checked = r.value === v;
+          });
+        } else {
+          el.value = v;
+        }
+      });
+      multi.forEach(function (k) {
+        const vs = params.getAll(k);
+        form.querySelectorAll('input[name="' + k + '"]').forEach(function (i) {
+          i.checked = vs.includes(i.value);
+        });
       });
       form.addEventListener("submit", function (e) {
         e.preventDefault();
@@ -109,7 +210,15 @@
       form.addEventListener("input", function () {
         apply(byName);
       });
-      form.hidden = false;
+      form.addEventListener("change", function () {
+        apply(byName);
+      });
+      document.querySelectorAll(".hub-js").forEach(function (el) {
+        el.hidden = false;
+      });
+      document.querySelectorAll(".hub-nojs").forEach(function (el) {
+        el.hidden = true;
+      });
       apply(byName);
     })
     .catch(function (e) {

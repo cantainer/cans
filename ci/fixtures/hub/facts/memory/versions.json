@@ -1,10 +1,34 @@
 [
  {
   "version": "2.2.3",
-  "index": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  "index": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "platforms": [
+   {
+    "platform": "linux/amd64",
+    "manifest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "size": 30464557
+   },
+   {
+    "platform": "linux/arm64",
+    "manifest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "size": 28959607
+   }
+  ]
  },
  {
   "version": "2.2.1",
-  "index": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  "index": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "platforms": [
+   {
+    "platform": "linux/amd64",
+    "manifest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "size": 30455986
+   },
+   {
+    "platform": "linux/arm64",
+    "manifest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "size": 28950001
+   }
+  ]
  }
 ]
