@@ -7,7 +7,9 @@
   - no inline event handlers (on...=), javascript: or data: links, <iframe>, <object> or
     <embed> anywhere in the output, and no text escaped twice (`&amp;#`);
   - with --recipes: every published can listed in index.json has its page, and index.json
-    names no can without one.
+    names no can without one; every number a page states as <... data-hub-count="KEY">N<...>
+    is N counted again from index.json (KEY: cans, mcp, offline, macos); feed.xml parses and
+    links only to can pages that exist.
 
     hub_check.py SITE_DIR [--recipes DIR]
     hub_check.py --self-test
@@ -38,7 +40,8 @@ class Page(html.parser.HTMLParser):
         self.problems = []
         self.titles = []
         self.jsonld = []
-        self._in = None  # "title" or "jsonld" while inside one
+        self.counts = []  # (key, text)
+        self._in = None  # "title", "jsonld" or "count" while inside one
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -60,6 +63,8 @@ class Page(html.parser.HTMLParser):
             self.canonical.append(a.get("href") or "")
         if tag == "title":
             self._in, self._text = "title", ""
+        if a.get("data-hub-count"):
+            self._in, self._text, self._key = "count", "", a["data-hub-count"]
         if tag == "script" and (a.get("type") or "").lower() == "application/ld+json":
             self._in, self._text = "jsonld", ""
 
@@ -73,6 +78,9 @@ class Page(html.parser.HTMLParser):
             self._in = None
         elif self._in == "jsonld" and tag == "script":
             self.jsonld.append(self._text)
+            self._in = None
+        elif self._in == "count":
+            self.counts.append((self._key, self._text.strip()))
             self._in = None
 
 
@@ -98,9 +106,26 @@ def target(site, page_rel, value):
     return full
 
 
+def network(e):
+    n = e.get("rights", {}).get("network")
+    return "none" if n is None else "any" if n == "any" else "hosts"
+
+
+# The numbers pages may state, counted from the catalog (the same definitions as ci/hub.py's
+# counts(); this file runs on its own, so they're written again here, and a disagreement is
+# exactly what this check finds).
+COUNTS = {
+    "cans": lambda cans: len(cans),
+    "mcp": lambda cans: sum(1 for e in cans if e.get("category") == "mcp-server"),
+    "offline": lambda cans: sum(1 for e in cans if network(e) == "none"),
+    "macos": lambda cans: sum(1 for e in cans if any(p["platform"].startswith("darwin") for p in e["versions"][0]["platforms"])),
+}
+
+
 def check(site, recipes=None):
     problems = []
     pages = 0
+    stated = []  # (page, key, text) of every data-hub-count
     for root, _, files in os.walk(site):
         for f in files:
             if not f.endswith(".html"):
@@ -114,6 +139,7 @@ def check(site, recipes=None):
             where = lambda msg, rel=rel: problems.append(f"{rel}: {msg}")  # noqa: E731
             for msg in p.problems:
                 where(msg)
+            stated += [(rel, k, t) for k, t in p.counts]
             with open(path, encoding="utf-8") as fh:
                 raw = fh.read()
             # A reference escaped twice shows as text: Brave Search&#x27;s.
@@ -163,6 +189,24 @@ def check(site, recipes=None):
     if recipes is not None:
         with open(os.path.join(site, "index.json"), encoding="utf-8") as fh:
             cat = json.load(fh)
+        for rel, key, text in stated:
+            if key not in COUNTS:
+                problems.append(f"{rel}: data-hub-count={key!r} isn't a known count")
+            elif text != str(COUNTS[key](cat["cans"])):
+                problems.append(f"{rel}: says {text!r} for {key}, the catalog counts {COUNTS[key](cat['cans'])}")
+        feed = os.path.join(site, "feed.xml")
+        if os.path.isfile(feed):
+            atom = "{http://www.w3.org/2005/Atom}"
+            try:
+                for entry in ET.parse(feed).getroot().findall(f"{atom}entry"):
+                    href = entry.find(f"{atom}link").get("href", "")
+                    t = target(site, "", href)
+                    if not href.startswith(SITE_URL) or not isinstance(t, str) or not os.path.isfile(t):
+                        problems.append(f"feed.xml: {href!r} isn't a page of the site")
+            except ET.ParseError as e:
+                problems.append(f"feed.xml doesn't parse: {e}")
+        else:
+            problems.append("no feed.xml")
         for c in cat["cans"]:
             if not os.path.isfile(os.path.join(site, c["name"], "index.html")):
                 problems.append(f"index.json lists {c['name']}, which has no page")
@@ -221,6 +265,37 @@ def self_test():
                     f"<url><loc>{SITE_URL}x/</loc></url><url><loc>{SITE_URL}x/</loc></url></urlset>")
         text = "\n".join(check(site)[0])
         assert "x/ has no lastmod" in text and "x/ twice" in text and f"{SITE_URL} has" not in text, text
+    # Counts against the catalog, and the feed.
+    with tempfile.TemporaryDirectory() as site:
+        recipes = os.path.join(site, "_recipes")
+        can = {"name": "a", "category": "mcp-server", "rights": {}, "versions": [{"platforms": [{"platform": "darwin/arm64"}]}]}
+        os.makedirs(os.path.join(recipes, "a"))
+        open(os.path.join(recipes, "a", "Canfile"), "w").close()
+        with open(os.path.join(site, "index.json"), "w") as f:
+            json.dump({"cans": [can]}, f)
+        page = good_page = good
+        os.makedirs(os.path.join(site, "a"))
+        for name in ("badge.svg", "badge-network.svg"):
+            with open(os.path.join(site, "a", name), "w") as f:
+                f.write('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        open(os.path.join(site, "a", "shields.json"), "w").close()
+        with open(os.path.join(site, "a", "index.html"), "w") as f:
+            f.write(good_page.replace(f"{SITE_URL}x/", f"{SITE_URL}a/").replace('href="../"', 'href="./"').replace("../assets/a.css", "badge.svg"))
+        with open(os.path.join(site, "feed.xml"), "w") as f:
+            f.write(f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><link href="{SITE_URL}a/"/></entry></feed>')
+        with open(os.path.join(site, "index.html"), "w") as f:
+            f.write(good.replace("x/", "").replace('"../', '"./').replace('"./"', '"a/"').replace("./assets/a.css", "a/badge.svg")
+                    + '<strong data-hub-count="cans">1</strong><b data-hub-count="mcp">1</b><b data-hub-count="offline">1</b>'
+                    + '<b data-hub-count="macos">1</b>')
+        problems, _ = check(site, recipes)
+        assert problems == [], problems
+        with open(os.path.join(site, "index.html"), "a") as f:
+            f.write('<b data-hub-count="cans">2</b><b data-hub-count="stars">9</b>')
+        with open(os.path.join(site, "feed.xml"), "w") as f:
+            f.write(f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><link href="{SITE_URL}gone/"/></entry></feed>')
+        text = "\n".join(check(site, recipes)[0])
+        assert "says '2' for cans, the catalog counts 1" in text and "'stars' isn't a known count" in text, text
+        assert "gone/" in text, text
     print("hub_check.py: self-test passed")
 
 

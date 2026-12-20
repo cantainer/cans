@@ -1,0 +1,6 @@
+{
+ "command": "cant approve memory",
+ "name": "memory",
+ "output": "approved memory 2.2.3 (ghcr.io/cantainer/memory:2.2.3), signed by https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main (https://token.actions.githubusercontent.com):\n  ! read and write ~/.local/share/mcp-memory\n    no network\n  ! receive the variable HOME",
+ "version": "2.2.3"
+}

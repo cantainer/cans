@@ -2,7 +2,7 @@
 """Can Hub: the facts about each published can, on this machine's platform, for ci/hub.py
 (cantainer design/CAN-HUB-SITE.md, step B4).
 
-    hub_collect.py --recipes DIR --out DIR [--versions]
+    hub_collect.py --recipes DIR --out DIR [--versions] [--featured FILE]
     hub_collect.py --self-test
 
 For every recipe whose version is published in ghcr.io/cantainer, with a build for this
@@ -14,6 +14,10 @@ is a platform the can has no build for; hub.py then decides what the site shows.
 --versions also writes OUT/NAME/versions.json (every published version newest first: its index
 digest, and per platform its manifest digest and download size) and OUT/NAME/tags.json (each moving tag and the version it points to), read from
 the registry's tags. One row of the workflow passes it; the files don't depend on the platform.
+
+--featured FILE (hub/featured.toml) names, as `first_run`, the can whose approval the home page
+shows: once it's collected, `cant approve NAME:VERSION` runs as a user would, and what it prints
+goes to OUT/first-run.json, with this machine's home directory written as ~.
 
 The registry is read without a token: the cans are public. Nothing here is trusted by hub.py
 beyond what `cant inspect` says about a can `cant pull` verified; the tags only name versions.
@@ -197,7 +201,28 @@ def pull(ref, run=cant, sleep=time.sleep, waits=WAITS):
     return p
 
 
-def collect(recipes, out, with_versions):
+ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\\\)|\x1b.")
+
+
+def first_run(name, version, run=cant, home=None):
+    """{name, version, command, output}: what `cant approve` printed for the can, as a user
+    sees it: escape sequences and progress dropped, the store's path left out, this home
+    directory as ~. None if it failed."""
+    p = run("approve", f"{REGISTRY}/{NAMESPACE}/{name}:{version}")
+    if p.returncode != 0:
+        print(f"hub_collect: cant approve {name}:{version} failed: {p.stderr.strip()}", file=sys.stderr)
+        return None
+    home = home or os.path.expanduser("~")
+    lines = []
+    for raw in (p.stdout + p.stderr).replace("\r\n", "\n").split("\n"):
+        line = ANSI.sub("", raw.split("\r")[-1]).rstrip()
+        if not line or line.startswith(("cant: installed in", "downloading", "pulling")):
+            continue
+        lines.append(line.replace(home, "~"))
+    return {"name": name, "version": version, "command": f"cant approve {name}", "output": "\n".join(lines)}
+
+
+def collect(recipes, out, with_versions, show=None):
     here = this_platform()
     file = here.replace("/", "-") + ".json"
     pulled = skipped = 0
@@ -240,6 +265,10 @@ def collect(recipes, out, with_versions):
             write(os.path.join(out, name, "tags.json"), moving)
         print(f"{name} {version}: {here} collected")
         pulled += 1
+        if name == show:
+            shown = first_run(name, version)
+            if shown:
+                write(os.path.join(out, "first-run.json"), shown)
     print(f"hub_collect: {pulled} cans collected on {here}, {skipped} left out")
 
 
@@ -309,6 +338,18 @@ def self_test():
     assert pull("x", run=lambda *a: answers.pop(0), sleep=slept.append, waits=(1, 2, 3)).returncode == 125
     assert slept == []
     assert this_platform() in {"linux/amd64", "linux/arm64", "darwin/arm64"}
+    # The approval as a user sees it: no progress, no store path, ~ for the home directory.
+    class P:
+        returncode = 0
+        stdout = ""
+        stderr = ("pulling x: 2 blobs\r\x1b[Kdownloading 1/2\r\x1b[Kcant: pulled x 1.0\n"
+                  "cant: installed in /home/runner/.local/share/cantainer/cans/abc\n"
+                  "approved x 1.0 (ghcr.io/cantainer/x:1.0), signed by S:\n  ! read and write /home/runner/.x\n    no network\n")
+    got = first_run("x", "1.0", run=lambda *a: P, home="/home/runner")
+    assert got == {"name": "x", "version": "1.0", "command": "cant approve x",
+                   "output": "cant: pulled x 1.0\napproved x 1.0 (ghcr.io/cantainer/x:1.0), signed by S:\n  ! read and write ~/.x\n    no network"}, got
+    P.returncode = 1
+    assert first_run("x", "1.0", run=lambda *a: P) is None
     print("hub_collect.py: self-test passed")
 
 
@@ -322,13 +363,17 @@ def main():
     for a in it:
         if a == "--versions":
             with_versions = True
-        elif a in ("--recipes", "--out"):
+        elif a in ("--recipes", "--out", "--featured"):
             opts[a] = next(it, None)
         else:
             sys.exit(__doc__.split("\n\n")[1])
     if not opts.get("--recipes") or not opts.get("--out"):
         sys.exit(__doc__.split("\n\n")[1])
-    collect(opts["--recipes"], opts["--out"], with_versions)
+    show = None
+    if opts.get("--featured"):
+        with open(opts["--featured"], "rb") as f:
+            show = tomllib.load(f).get("first_run")
+    collect(opts["--recipes"], opts["--out"], with_versions, show)
 
 
 if __name__ == "__main__":

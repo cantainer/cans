@@ -4,8 +4,8 @@
 site_name: Can Hub
 site_url: https://cantainer.github.io/cans/
 site_description: >-
-  Signed, sandboxed cans: MCP servers and tools that run with only the files, network and
-  programs their label grants, enforced by Cantainer.
+  Signed MCP servers, local AI models and CLI tools that run with only the files, network and
+  secrets they declare, on Linux and macOS, without Docker.
 site_author: The Cantainer authors
 copyright: Cans are built from public recipes; each program keeps its own license.
 repo_url: https://github.com/cantainer/cans

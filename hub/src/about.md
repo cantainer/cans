@@ -34,6 +34,8 @@ The same facts are in [`index.json`](index.json), in the
 [catalog format](https://cantainer.github.io/cantainer/latest/reference/catalog-format/).
 Tools and agents can read it; it's regenerated whenever a can is published.
 
+New releases are in an Atom feed, [`feed.xml`](feed.xml), for feed readers.
+
 It's signed by the workflow that generates it, with its bundle beside it at `index.json.sigstore.json`:
 
 ```sh
