@@ -139,6 +139,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Release dates come from each recipe's history (ci/hub.py releases_of).
+          fetch-depth: 0
       - name: Zensical (hashed pins, the same as cantainer's docs)
         run: |
           python3 -m venv "$RUNNER_TEMP/zensical"

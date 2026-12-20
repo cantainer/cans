@@ -32,6 +32,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import tomllib
@@ -215,7 +216,37 @@ def about_of(canfile):
     return cat, list(words), home
 
 
-def entry(name, recipe_dir, facts_dir, commit):
+RFC3339 = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)")
+
+
+def releases_of(recipe_dir):
+    """{version: when it was released}: for each version a recipe ever had, the time of the
+    earliest commit that set it (git). A release is that commit, not a rebuild: a recipe edit
+    that keeps the version (its `[about]`, a relock) changes nothing here. {} outside git."""
+    def git(*args):
+        return subprocess.run(["git", "-C", recipe_dir, *args], capture_output=True, text=True)
+
+    log = git("log", "--format=%H %cI", "-G", "^version *=", "--", "Canfile")
+    if log.returncode != 0:
+        return {}
+    out = {}
+    for line in log.stdout.splitlines():  # newest first: the earliest per version wins
+        sha, _, when = line.partition(" ")
+        if not COMMIT.fullmatch(sha) or not RFC3339.fullmatch(when):
+            continue
+        shown = git("show", f"{sha}:./Canfile")
+        if shown.returncode != 0:
+            continue
+        try:
+            version = str(tomllib.loads(shown.stdout).get("version", ""))
+        except tomllib.TOMLDecodeError:
+            continue
+        if TOKEN.fullmatch(version):
+            out[version] = when
+    return out
+
+
+def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
     """The catalog entry (spec/catalog-format.md §4) of one can, from its facts and recipe,
     plus what only the page needs."""
     with open(os.path.join(recipe_dir, "Canfile"), "rb") as f:
@@ -288,8 +319,10 @@ def entry(name, recipe_dir, facts_dir, commit):
     for v in versions:
         if v.get("version") == version and v.get("index") == first["pin"]["index"]:
             sizes = {p["platform"]: p for p in registry_platforms(v)}
+    releases = released(recipe_dir)
     versions = [
         {"version": clean(v["version"], 64), "index": digest(v["index"]), "platforms": registry_platforms(v)}
+        | ({"released": releases[v["version"]]} if v.get("version") in releases else {})
         for v in versions
         if v.get("version") != version
     ]
@@ -326,7 +359,11 @@ def entry(name, recipe_dir, facts_dir, commit):
                 ],
             }
         )
-    versions.insert(0, {"version": version, "index": first["pin"]["index"], "platforms": platforms})
+    versions.insert(
+        0,
+        {"version": version, "index": first["pin"]["index"], "platforms": platforms}
+        | ({"released": releases[version]} if version in releases else {}),
+    )
 
     tags_file = os.path.join(facts_dir, "tags.json")
     tags = read_json(tags_file) if os.path.exists(tags_file) else {"latest": version}
@@ -375,7 +412,7 @@ def entry(name, recipe_dir, facts_dir, commit):
     return e, page
 
 
-def catalog(recipes, facts, commit, generated, skip_unpublished=False):
+def catalog(recipes, facts, commit, generated, skip_unpublished=False, released=releases_of):
     """The catalog (spec/catalog-format.md) and, per can, what only its page needs."""
     if not COMMIT.fullmatch(commit):
         raise Refused(f"--commit {clean(commit, 60)!r} is not a commit")
@@ -391,7 +428,7 @@ def catalog(recipes, facts, commit, generated, skip_unpublished=False):
                 missing.append(name)
                 continue
             raise Refused(f"{name}: no facts; is it published?")
-        e, page = entry(name, os.path.join(recipes, name), fdir, commit)
+        e, page = entry(name, os.path.join(recipes, name), fdir, commit, released)
         cans.append(e)
         pages[name] = page
     cat = {
@@ -498,10 +535,14 @@ def badges(e):
     return out
 
 
-def updated_of(e):
-    """When the latest version was built (its newest platform), or None."""
-    built = [p["built"] for p in e["versions"][0].get("platforms", []) if p.get("built")]
-    return max(built) if built else None
+def released_of(e):
+    """When the latest version was released (its recipe's git history), or None if unknown."""
+    return e["versions"][0].get("released")
+
+
+def when(iso, verb="Released"):
+    """A date hub.js turns into "Released 3 days ago"; the date itself without JavaScript."""
+    return f'<time datetime="{h(iso)}" data-verb="{h(verb)}">{h(verb)} {h(iso[:10])}</time>'
 
 
 def human_size(n):
@@ -517,15 +558,15 @@ def signed_badge():
 
 def card(e, link):
     """One can in a list: raw HTML, every value escaped; hub.js reads data-can to filter and
-    sort, and turns the <time> into "Updated 3 days ago"."""
+    sort, and turns the <time> into "Released 3 days ago"."""
     b = "".join(
         f'<span class="hub-badge{" hub-notable" if notable else ""}">{h(t)}</span>'
         for t, notable in badges(e)
     )
-    updated = updated_of(e)
+    released = released_of(e)
     meta = [h(category_title(e.get("category") or OTHER))]
-    if updated:
-        meta.append(f'<time datetime="{h(updated)}">Updated {h(updated[:10])}</time>')
+    if released:
+        meta.append(when(released))
     return (
         f'<li class="hub-can" data-can="{h(e["name"])}">'
         '<span class="hub-icon" aria-hidden="true"></span><span class="hub-body">'
@@ -585,7 +626,7 @@ def hub_page(cat):
             f'<span class="hub-count" aria-live="polite">{len(cans)} cans</span>',
             '<label>Sort by <select name="sort">'
             '<option value="">Best match</option><option value="name">Name</option>'
-            '<option value="updated">Recently updated</option></select></label>',
+            '<option value="released">Recently released</option></select></label>',
             "</div>",
             '<ul class="hub-list">',
             *[card(e, f"{e['name']}/") for e in cans],
@@ -654,9 +695,9 @@ def can_head(e, tab, up):
     facts = [f'<span class="hub-version">{h(e["latest"])}</span>', signed_badge()]
     if e.get("category"):
         facts.append(f'<a href="{up}../category/{h(e["category"])}/">{h(category_title(e["category"]))}</a>')
-    updated = updated_of(e)
-    if updated:
-        facts.append(f'<time datetime="{h(updated)}">Updated {h(updated[:10])}</time>')
+    released = released_of(e)
+    if released:
+        facts.append(when(released))
     plats = platform_tags(p["platform"] for p in e["versions"][0]["platforms"])
     tabs = "".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == tab else ""}>{label}</a>'
@@ -823,7 +864,7 @@ def tags_page(e, generated):
     for v in e["versions"]:
         version = v["version"]
         chips = " ".join(f'<span class="hub-badge hub-tag">{h(t)}</span>' for t in sorted(tags_of.get(version, []), key=lambda t: (t != "latest", t)))
-        built = sorted({p["built"] for p in v["platforms"] if p.get("built")})
+        released = v.get("released")
         out += [
             '<section class="hub-version-box" markdown>',
             "",
@@ -839,7 +880,7 @@ def tags_page(e, generated):
             out.append(f"| {md(platform_name(p['platform']))} | `{p['manifest']}` | {md(size)} |")
         if not v["platforms"]:
             out.append("| — | — | — |")
-        out += ["", f"Index `{v['index']}`" + (f" · built {md(built[-1])}" if built else ""), "", "</section>", ""]
+        out += ["", f"Index `{v['index']}`" + (f" · released {md(released[:10])}" if released else ""), "", "</section>", ""]
     out += ["---", "", f"Generated {md(generated)} from the registry and the verified cans.", ""]
     return "\n".join(out)
 
@@ -951,6 +992,35 @@ HOSTILE = [
 
 
 def self_test():
+    # Release dates come from git; the fixtures' are fixed here, so pages don't depend on the
+    # checkout's history.
+    def FIXED(recipe_dir):
+        if recipe_dir.endswith("memory"):
+            return {"2.2.3": "2026-12-15T10:00:00Z", "2.2.1": "2026-11-20T08:30:00+02:00"}
+        return {}
+
+    def NONE(recipe_dir):
+        return {}
+
+    # releases_of on a real repository: the earliest commit per version; an edit that keeps
+    # the version (the second commit) is no release; outside git, nothing.
+    with tempfile.TemporaryDirectory() as repo:
+        def commit(text, date):
+            with open(os.path.join(repo, "Canfile"), "w") as f:
+                f.write(text)
+            env = dict(os.environ, GIT_AUTHOR_DATE=date, GIT_COMMITTER_DATE=date)
+            for args in (["add", "Canfile"], ["commit", "-qm", "x"]):
+                subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                "-c", "commit.gpgsign=false", *args], check=True, env=env, capture_output=True)
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        commit('name = "x"\nversion = "1.0"\n', "2026-01-01T00:00:00Z")
+        commit('name = "x"\nversion = "1.0"\ndescription = "d"\n', "2026-02-01T00:00:00Z")
+        commit('name = "x"\nversion = "1.1"\ndescription = "d"\n', "2026-03-01T00:00:00Z")
+        got = releases_of(repo)
+        assert sorted(got) == ["1.0", "1.1"] and got["1.0"].startswith("2026-01-01") and got["1.1"].startswith("2026-03-01"), got
+    with tempfile.TemporaryDirectory() as notgit:
+        assert releases_of(notgit) == {}
+
     # Text helpers.
     assert clean("a\x1b[31mb\x1b[0mc\x07\x00d") == "abcd"
     assert clean("x" * 10, 5) == "xxxx…"
@@ -974,7 +1044,7 @@ def self_test():
 
     # The fixtures: three good cans.
     recipes, facts = os.path.join(FIXTURES, "recipes"), os.path.join(FIXTURES, "facts")
-    cat, pages, missing = catalog(recipes, facts, "7ea945c", "2026-12-16T12:00:00Z", skip_unpublished=True)
+    cat, pages, missing = catalog(recipes, facts, "7ea945c", "2026-12-16T12:00:00Z", skip_unpublished=True, released=FIXED)
     assert [c["name"] for c in cat["cans"]] == ["memory", "model", "search"], cat["cans"]
     assert missing == ["unpublished"], missing
     mem = cat["cans"][0]
@@ -989,8 +1059,10 @@ def self_test():
                 {"platform": "linux/amd64", "manifest": "sha256:" + "2" * 64, "size": 30455986},
                 {"platform": "linux/arm64", "manifest": "sha256:" + "3" * 64, "size": 28950001},
             ],
+            "released": "2026-11-20T08:30:00+02:00",
         }
     ], mem["versions"][1:]
+    assert mem["versions"][0]["released"] == "2026-12-15T10:00:00Z"
     # The registry's size reaches the latest version's platforms when the manifests match.
     assert [p.get("size") for p in mem["versions"][0]["platforms"]] == [30464557, 28959607]
     assert mem["sbom"]["licenses"] == {"MIT": 88, "ISC": 6}
@@ -1043,7 +1115,7 @@ def self_test():
         canfile = open(os.path.join(r, "Canfile")).read().replace('name = "memory"', 'name = "evil"')
         with open(os.path.join(r, "Canfile"), "w") as w:
             w.write(canfile)
-        cat2, pages2, _ = catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "2026-12-16T12:00:00Z")
+        cat2, pages2, _ = catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "2026-12-16T12:00:00Z", released=NONE)
         assert len(cat2["cans"][0]["description"]) == LIMITS["description"]
         out = os.path.join(tmp, "out")
         os.makedirs(os.path.join(tmp, "src"))
@@ -1071,7 +1143,7 @@ def self_test():
             with open(os.path.join(r, "Canfile"), "w") as w:
                 w.write(edit(canfile))
             try:
-                catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "x")
+                catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "x", released=NONE)
             except Refused as e:
                 assert want in str(e), (name, str(e))
             else:
@@ -1085,13 +1157,13 @@ def self_test():
         with open(p, "w") as w:
             json.dump(j, w)
         try:
-            catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "x")
+            catalog(os.path.join(tmp, "recipes"), os.path.join(tmp, "facts"), "7ea945c", "x", released=NONE)
         except Refused as e:
             assert "not signed by" in str(e), str(e)
         else:
             raise AssertionError("an unsigned can was accepted")
     try:
-        catalog(recipes, facts, "7ea945c", "x")
+        catalog(recipes, facts, "7ea945c", "x", released=NONE)
     except Refused as e:
         assert "unpublished: no facts" in str(e), str(e)
     else:
