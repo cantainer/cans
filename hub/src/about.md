@@ -51,3 +51,18 @@ Open a pull request in [cantainer/cans](https://github.com/cantainer/cans) with 
 `recipes/NAME/Canfile` ([the Canfile reference](https://cantainer.github.io/cantainer/latest/reference/canfile/)).
 CI builds it, tests it and shows its label; once merged, it's built, signed, published and
 listed here.
+
+## Badges
+
+Show that your project runs as a can: each can's page has badges for its README (the version,
+and whether it has network), under **Add a badge to your README**. For a project that links to
+the hub in general:
+
+![Cantainer Hub: available](badge.svg)
+
+```markdown
+[![Cantainer Hub](https://cantainer.github.io/cans/badge.svg)](https://cantainer.github.io/cans/)
+```
+
+Badges are made here, from the same facts as the pages, and say nothing else: they aren't a
+review of the program.

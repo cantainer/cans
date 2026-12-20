@@ -18,6 +18,7 @@ import json
 import os
 import posixpath
 import re
+import xml.etree.ElementTree as ET
 import sys
 import tempfile
 import urllib.parse
@@ -124,7 +125,7 @@ def check(site, recipes=None):
                 where(f"{len(p.descriptions)} meta descriptions (want 1)")
             elif not p.descriptions[0] or len(p.descriptions[0]) > 160:
                 where(f"description of {len(p.descriptions[0])} characters (want 1-160)")
-            if len(p.titles) != 1 or not p.titles[0].endswith("| Cantainer Hub"):
+            if len(p.titles) != 1 or not p.titles[0].endswith("| Cantainer Hub") or p.titles[0].startswith("|"):
                 where(f"title {p.titles!r} (want one, ending with \"| Cantainer Hub\")")
             for block in p.jsonld:
                 try:
@@ -150,8 +151,6 @@ def check(site, recipes=None):
         problems.append(f"no pages in {site}")
     sitemap = os.path.join(site, "sitemap.xml")
     if os.path.isfile(sitemap):
-        import xml.etree.ElementTree as ET
-
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         seen = set()
         for url in ET.parse(sitemap).getroot().findall(f"{ns}url"):
@@ -169,6 +168,15 @@ def check(site, recipes=None):
                 problems.append(f"index.json lists {c['name']}, which has no page")
             if not os.path.isfile(os.path.join(recipes, c["name"], "Canfile")):
                 problems.append(f"index.json lists {c['name']}, which has no recipe")
+            for f in ("badge.svg", "badge-network.svg", "shields.json"):
+                path = os.path.join(site, c["name"], f)
+                if not os.path.isfile(path):
+                    problems.append(f"{c['name']} has no {f}")
+                elif f.endswith(".svg"):
+                    try:
+                        ET.parse(path)
+                    except ET.ParseError as e:
+                        problems.append(f"{c['name']}/{f} doesn't parse: {e}")
     return problems, pages
 
 

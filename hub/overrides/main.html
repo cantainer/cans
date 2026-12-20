@@ -36,13 +36,16 @@
     <title>Can Hub: sandboxed, signed cans | {{ config.extra.alt_name }}</title>
   {% elif page.meta and page.meta.title %}
     <title>{{ page.meta.title }} | {{ config.extra.alt_name }}</title>
-  {% else %}
+  {% elif page.title %}
     <title>{{ page.title | striptags }} | {{ config.extra.alt_name }}</title>
+  {% else %}
+    {#- The 404 page has no title of its own. -#}
+    <title>Not found | {{ config.extra.alt_name }}</title>
   {% endif %}
 {% endblock %}
 
 {% block extrahead %}
-  {% set title = "Can Hub: sandboxed, signed cans | " ~ config.extra.alt_name if (page.url == "" or page.url == "./") else (page.title | striptags) ~ " | " ~ config.extra.alt_name %}
+  {% set title = "Can Hub: sandboxed, signed cans | " ~ config.extra.alt_name if (page.url == "" or page.url == "./") else ((page.title | striptags) or "Not found") ~ " | " ~ config.extra.alt_name %}
   {% set description = (page.meta.description if page.meta and page.meta.description else config.site_description) %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="{{ config.extra.alt_name | e }}">
