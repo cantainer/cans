@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Can Hub's link-preview image (Open Graph, 1200x630). Not part of the site: remake
+     hub/src/assets/preview.png from it with hub/preview/make.sh after changing it. -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; width: 1200px; height: 630px; }
+  body { background: #0f1115; color: #e8eaed; font-family: -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+         display: flex; flex-direction: column; justify-content: center; padding: 0 96px; box-sizing: border-box; }
+  .row { display: flex; align-items: center; gap: 28px; }
+  .can { width: 96px; height: 128px; background: #a3e635;
+         -webkit-mask: url("../src/assets/can.svg") center / contain no-repeat; mask: url("../src/assets/can.svg") center / contain no-repeat; }
+  h1 { font-size: 92px; margin: 0; letter-spacing: -2px; }
+  .alt { font-size: 34px; color: #a3e635; margin-top: 4px; }
+  p { font-size: 38px; line-height: 1.35; margin: 48px 0 0; color: #c9ccd1; max-width: 1000px; }
+  .tags { margin-top: 40px; display: flex; gap: 16px; }
+  .tags span { font-size: 26px; border: 2px solid #3a3f47; border-radius: 30px; padding: 6px 20px; color: #c9ccd1; }
+  .url { position: absolute; bottom: 40px; right: 96px; font-size: 26px; color: #8b9098; }
+</style></head><body>
+  <div class="row"><div class="can"></div><div><h1>Can Hub</h1><div class="alt">Cantainer Hub</div></div></div>
+  <p>See what a tool can access before you run it. Sandboxed, signed MCP servers, tools and AI models.</p>
+  <div class="tags"><span>no network</span><span>named hosts only</span><span>signed</span><span>Linux · macOS</span></div>
+  <div class="url">cantainer.github.io/cans</div>
+</body></html>
