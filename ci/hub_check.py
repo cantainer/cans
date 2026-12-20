@@ -5,7 +5,7 @@
   - every page has one <meta name="description"> of at most 160 characters, a canonical URL
     and a filled-in Content-Security-Policy (ci/hub_csp.py ran);
   - no inline event handlers (on...=), javascript: or data: links, <iframe>, <object> or
-    <embed> anywhere in the output;
+    <embed> anywhere in the output, and no text escaped twice (`&amp;#`);
   - with --recipes: every published can listed in index.json has its page, and index.json
     names no can without one.
 
@@ -93,6 +93,13 @@ def check(site, recipes=None):
             where = lambda msg, rel=rel: problems.append(f"{rel}: {msg}")  # noqa: E731
             for msg in p.problems:
                 where(msg)
+            with open(path, encoding="utf-8") as fh:
+                raw = fh.read()
+            # A reference escaped twice shows as text: Brave Search&#x27;s.
+            for twice in ("&amp;#", "&#35;x", "&amp;amp;", "&amp;quot;", "&amp;lt;"):
+                if twice in raw:
+                    where(f"text escaped twice ({twice})")
+                    break
             if len(p.descriptions) != 1:
                 where(f"{len(p.descriptions)} meta descriptions (want 1)")
             elif not p.descriptions[0] or len(p.descriptions[0]) > 160:
@@ -143,7 +150,7 @@ def self_test():
             good.replace("A can.", "x" * 161)
             + '<a href="javascript:alert(1)">x</a><img src=x onerror="alert(1)">'
             + '<a href="missing/">m</a><iframe></iframe><a href="../../../etc">o</a>'
-            + '<a href="data:text/html,x">d</a>'
+            + '<a href="data:text/html,x">d</a><p>Brave&amp;&#35;x27;s</p>'
         ).replace("default-src 'self'", "HUB_CSP")
         with open(os.path.join(site, "x", "index.html"), "w") as f:
             f.write(bad)
@@ -151,7 +158,7 @@ def self_test():
         text = "\n".join(problems)
         for want in ("description of 161", "javascript: link", "inline event handler",
                      "missing/", "<iframe>", "leaves the site", "data: link",
-                     "Content-Security-Policy"):
+                     "Content-Security-Policy", "escaped twice"):
             assert want in text, (want, text)
     print("hub_check.py: self-test passed")
 

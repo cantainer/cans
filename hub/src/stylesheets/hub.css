@@ -26,10 +26,31 @@
   padding-left: 0;
 }
 .md-typeset ul.hub-list > li.hub-can {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
   margin: 0 0 0.9rem 0;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--md-default-fg-color--lightest);
   border-radius: 0.3rem;
+}
+/* display: flex would otherwise show a can hub.js hid while filtering. */
+.md-typeset ul.hub-list > li.hub-can[hidden] {
+  display: none;
+}
+/* A can (assets/can.svg) as a mask, filled with the accent color: it follows the palette. */
+.hub-icon {
+  flex: none;
+  width: 1.5rem;
+  height: 2rem;
+  margin-top: 0.15rem;
+  background-color: var(--md-accent-fg-color);
+  -webkit-mask: url("../assets/can.svg") center / contain no-repeat;
+  mask: url("../assets/can.svg") center / contain no-repeat;
+}
+.hub-body {
+  flex: 1;
+  min-width: 0;
 }
 .hub-version {
   color: var(--md-default-fg-color--light);
