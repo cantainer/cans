@@ -64,7 +64,7 @@ extra:
   # Search Console and Bing Webmaster ownership for https://cantainer.github.io/cans/ (the
   # HTML-tag method; values from the maintainer). Empty: no tag.
   google_site_verification: i77BcKjpKR5vvDr7QvJiDaJN9hOBn8oI8Q4DK7Lju7s
-  bing_site_verification: ""
+  bing_site_verification: F77EA53BF6FA441C93AB434E7601EEE0
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/cantainer/cans
