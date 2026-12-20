@@ -65,6 +65,9 @@ extra:
   # HTML-tag method; values from the maintainer). Empty: no tag.
   google_site_verification: i77BcKjpKR5vvDr7QvJiDaJN9hOBn8oI8Q4DK7Lju7s
   bing_site_verification: F77EA53BF6FA441C93AB434E7601EEE0
+  # IndexNow (ci/hub_indexnow.py): not a secret; the site serves it as <key>.txt under /cans/,
+  # which limits the URLs it may submit to this site.
+  indexnow_key: 8081a44aa3c342416a5032a14aae5162
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/cantainer/cans
