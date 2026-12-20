@@ -11,8 +11,8 @@ against the built-in rule) and writes `cant inspect --json` of it to OUT/NAME/PL
 (linux-amd64, darwin-arm64, ...). A recipe whose version isn't published yet is left out, as
 is a platform the can has no build for; hub.py then decides what the site shows.
 
---versions also writes OUT/NAME/versions.json (every published version and its index digest,
-newest first) and OUT/NAME/tags.json (each moving tag and the version it points to), read from
+--versions also writes OUT/NAME/versions.json (every published version newest first: its index
+digest, and per platform its manifest digest and download size) and OUT/NAME/tags.json (each moving tag and the version it points to), read from
 the registry's tags. One row of the workflow passes it; the files don't depend on the platform.
 
 The registry is read without a token: the cans are public. Nothing here is trusted by hub.py
@@ -38,6 +38,7 @@ INDEX_TYPES = ", ".join(
     ]
 )
 VERSION = re.compile(r"[A-Za-z0-9._+-]{1,64}")
+DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 
 
 def this_platform():
@@ -78,7 +79,7 @@ def tags_of(name, token):
 
 
 def index_of(name, tag, token):
-    """(digest, platforms) of what a tag points to."""
+    """(digest, {platform: manifest digest}) of what a tag points to."""
     url = f"https://{REGISTRY}/v2/{NAMESPACE}/{name}/manifests/{tag}"
     with get(url, token, INDEX_TYPES) as r:
         d = r.headers["Docker-Content-Digest"]
@@ -87,13 +88,25 @@ def index_of(name, tag, token):
 
 
 def platforms_of(index):
-    """The platforms an OCI index (a can, possibly nested one level) has builds for."""
-    out = set()
+    """{platform: manifest digest} of a can's OCI index."""
+    out = {}
     for m in index.get("manifests") or []:
         p = m.get("platform") or {}
-        if p.get("os") and p.get("architecture"):
-            out.add(f"{p['os']}/{p['architecture']}")
+        if p.get("os") and p.get("architecture") and DIGEST.fullmatch(str(m.get("digest", ""))):
+            out[f"{p['os']}/{p['architecture']}"] = m["digest"]
     return out
+
+
+def size_of(manifest):
+    """What pulling a platform's build downloads: its config and layers, in bytes."""
+    blobs = [manifest.get("config") or {}] + list(manifest.get("layers") or [])
+    return sum(int(b.get("size", 0)) for b in blobs if isinstance(b.get("size", 0), int))
+
+
+def manifest_size(name, digest, token):
+    url = f"https://{REGISTRY}/v2/{NAMESPACE}/{name}/manifests/{digest}"
+    with get(url, token, "application/vnd.oci.image.manifest.v1+json") as r:
+        return size_of(json.load(r))
 
 
 # ---- Versions and tags ------------------------------------------------------------------------
@@ -172,7 +185,7 @@ def collect(recipes, out, with_versions):
     for name, version in recipes_of(recipes):
         token = token_for(name)
         tags = tags_of(name, token)
-        digest, platforms = (None, set())
+        digest, platforms = (None, {})
         if tags is not None and version in tags:
             digest, platforms = index_of(name, version, token)
         what = plan(name, version, tags, platforms, here)
@@ -196,8 +209,14 @@ def collect(recipes, out, with_versions):
         os.makedirs(os.path.join(out, name), exist_ok=True)
         write(os.path.join(out, name, file), facts)
         if with_versions:
-            digests = {t: index_of(name, t, token)[0] for t in tags}
-            versions, moving = versions_and_tags(digests)
+            indexes = {t: index_of(name, t, token) for t in tags if not t.startswith("sha256-")}
+            versions, moving = versions_and_tags({t: d for t, (d, _) in indexes.items()})
+            by_digest = {d: plats for d, plats in indexes.values()}
+            for v in versions:
+                v["platforms"] = [
+                    {"platform": p, "manifest": m, "size": manifest_size(name, m, token)}
+                    for p, m in sorted(by_digest[v["index"]].items())
+                ]
             write(os.path.join(out, name, "versions.json"), versions)
             write(os.path.join(out, name, "tags.json"), moving)
         print(f"{name} {version}: {here} collected")
@@ -238,20 +257,23 @@ def self_test():
     # Only latest left on a digest: no version to name.
     assert versions_and_tags({"latest": a}) == ([], {})
 
-    assert plan("x", "1.0", None, set(), "linux/amd64") == "unpublished"
-    assert plan("x", "1.0", ["0.9", "latest"], set(), "linux/amd64") == "unpublished"
-    assert plan("x", "1.0", ["1.0"], {"linux/amd64"}, "darwin/arm64") == "no-build"
-    assert plan("x", "1.0", ["1.0"], {"linux/amd64", "darwin/arm64"}, "darwin/arm64") == "pull"
+    assert plan("x", "1.0", None, {}, "linux/amd64") == "unpublished"
+    assert plan("x", "1.0", ["0.9", "latest"], {}, "linux/amd64") == "unpublished"
+    assert plan("x", "1.0", ["1.0"], {"linux/amd64": a}, "darwin/arm64") == "no-build"
+    assert plan("x", "1.0", ["1.0"], {"linux/amd64": a, "darwin/arm64": b}, "darwin/arm64") == "pull"
 
     assert platforms_of(
         {
             "manifests": [
-                {"platform": {"os": "linux", "architecture": "amd64"}},
-                {"platform": {"os": "darwin", "architecture": "arm64"}},
-                {"annotations": {}},
+                {"platform": {"os": "linux", "architecture": "amd64"}, "digest": a},
+                {"platform": {"os": "darwin", "architecture": "arm64"}, "digest": b},
+                {"platform": {"os": "linux", "architecture": "arm64"}, "digest": "sha256:short"},
+                {"annotations": {}, "digest": c},
             ]
         }
-    ) == {"linux/amd64", "darwin/arm64"}
+    ) == {"linux/amd64": a, "darwin/arm64": b}
+    assert size_of({"config": {"size": 10}, "layers": [{"size": 100}, {"size": 5}, {"size": "x"}]}) == 115
+    assert size_of({}) == 0
     assert this_platform() in {"linux/amd64", "linux/arm64", "darwin/arm64"}
     print("hub_collect.py: self-test passed")
 
