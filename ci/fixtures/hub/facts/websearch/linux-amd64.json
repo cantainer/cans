@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "name": "search",
+ "name": "websearch",
  "version": "1.0.0",
  "description": "A search API's tools & \"quotes\" as MCP tools",
  "source": {
@@ -36,7 +36,7 @@
  ],
  "platform": "linux/amd64",
  "pin": {
-  "reference": "ghcr.io/cantainer/search:1.0.0",
+  "reference": "ghcr.io/cantainer/websearch:1.0.0",
   "index": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
   "manifest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
   "since": 1797456943

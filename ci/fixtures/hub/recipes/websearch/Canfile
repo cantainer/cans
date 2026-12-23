@@ -1,5 +1,5 @@
 canfile_version = 0
-name = "search"
+name = "websearch"
 version = "1.0.0"
 description = "A search API as MCP tools"
 
