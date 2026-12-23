@@ -4,7 +4,7 @@ design/CAN-HUB-SITE.md, spec/catalog-format.md).
 
     hub.py generate --facts DIR --src DIR --out DIR --commit SHA [--recipes DIR]
                     [--generated TIME] [--skip-unpublished] [--lastmod FILE] [--featured FILE]
-                    [--topics DIR]
+                    [--topics DIR] [--downloads FILE]
     hub.py readme --recipes DIR [--check] README.md
     hub.py client-spec --recipes DIR NAME   (what an MCP client runs, as JSON, for hub_collect.py)
     hub.py --self-test
@@ -17,6 +17,10 @@ design/CAN-HUB-SITE.md, spec/catalog-format.md).
 --src is the hand-written part of the site (hub/src); it's copied to --out, then the generated
 pages are written beside it: index.md (the hub), NAME/index.md (a page per can),
 category/CATEGORY/index.md, index.json (the catalog) and llms.txt. Zensical builds --out.
+
+--downloads FILE (hub/downloads.json, kept by ci/downloads.py) gives each can's download count
+as GitHub's package page shows it: on its card and page, and for the "Most downloaded" sort.
+The counts are GitHub's, not the publisher's claim, so they never go into index.json.
 
 The site is never a source of trust. Rights, digests, signer, licenses and reports come only
 from the facts, the can as `cant pull` verified it; the Canfile gives only words (category,
@@ -816,6 +820,47 @@ def human_size(n):
         n /= 1000
 
 
+# Download counts by can name: (total, date counted), from hub/downloads.json (ci/downloads.py)
+# when generate is given --downloads. GitHub's figures, not the catalog's: never in index.json.
+DOWNLOADS = {}
+
+
+def downloads_of(path):
+    """{name: (total, date)}: each can's newest entry in a downloads file (ci/downloads.py).
+    Only whole numbers and YYYY-MM-DD dates are kept; anything else is refused."""
+    doc = read_json(path)
+    out = {}
+    for name, series in (doc.get("cans") or {}).items():
+        if not NAME.fullmatch(name) or not isinstance(series, list) or not series:
+            raise Refused(f"{path}: {clean(str(name), 40)!r} isn't a can's series of counts")
+        last = series[-1]
+        total, date = last.get("total"), last.get("date")
+        if type(total) is not int or total < 0 or not isinstance(date, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+            raise Refused(f"{path}: {name}: not a count and a date")
+        out[name] = (total, date)
+    return out
+
+
+def short_count(n):
+    """3117 -> "3.1K", 2_400_000 -> "2.4M"; below 1000 the number itself."""
+    if n < 1000:
+        return str(n)
+    if n < 1_000_000:
+        return f"{n / 1000:.1f}K".replace(".0K", "K")
+    return f"{n / 1_000_000:.1f}M".replace(".0M", "M")
+
+
+def downloads_tag(name, dated=False):
+    """"3.1K downloads" with the exact count in its title, or "" for a can without a count."""
+    if name not in DOWNLOADS:
+        return ""
+    total, date = DOWNLOADS[name]
+    word = "download" if total == 1 else "downloads"
+    title = f"{total:,} {word} as GitHub counts them, on {date}, our own CI's included"
+    text = f"{total:,} {word}, counted {date}" if dated else f"{short_count(total)} {word}"
+    return f'<span class="hub-downloads" title="{h(title)}">{h(text)}</span>'
+
+
 def signed_badge():
     return f'<span class="hub-signed" title="Signed by {h(SIGNER)}">Signed by cantainer/cans</span>'
 
@@ -831,8 +876,11 @@ def card(e, link):
     meta = [h(category_title(e.get("category") or OTHER))]
     if released:
         meta.append(when(released))
+    if downloads_tag(e["name"]):
+        meta.append(downloads_tag(e["name"]))
+    count = DOWNLOADS.get(e["name"], (-1, ""))[0]
     return (
-        f'<li class="hub-can" data-can="{h(e["name"])}">'
+        f'<li class="hub-can" data-can="{h(e["name"])}" data-downloads="{count}">'
         '<span class="hub-icon" aria-hidden="true"></span><span class="hub-body">'
         f'<span class="hub-title"><a href="{h(link)}"><strong>{h(e["name"])}</strong></a> '
         f'<span class="hub-version">{h(e["latest"])}</span> {signed_badge()}</span>'
@@ -977,7 +1025,8 @@ def hub_page(cat, home=None, topics=()):
         f'<span class="hub-count" aria-live="polite">{len(cans)} cans</span>',
         '<label>Sort by <select name="sort">'
         '<option value="">Best match</option><option value="name">Name</option>'
-        '<option value="released">Recently released</option></select></label>',
+        '<option value="released">Recently released</option>'
+        '<option value="downloads">Most downloaded</option></select></label>',
         "</div>",
         '<ul class="hub-list hub-all">',
         *[card(e, f"{e['name']}/") for e in cans],
@@ -1142,6 +1191,8 @@ def can_head(e, tab, up):
     released = released_of(e)
     if released:
         facts.append(when(released))
+    if downloads_tag(name):
+        facts.append(downloads_tag(name, dated=True))
     plats = platform_tags(p["platform"] for p in e["versions"][0]["platforms"])
     tabs = "".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == tab else ""}>{label}</a>'
@@ -1860,7 +1911,10 @@ def sitemap(site, lastmod_file):
 
 
 def generate(args):
-    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured", "--topics"], ["--skip-unpublished"])
+    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured", "--topics", "--downloads"], ["--skip-unpublished"])
+    DOWNLOADS.clear()
+    if opts.get("--downloads") and os.path.exists(opts["--downloads"]):
+        DOWNLOADS.update(downloads_of(opts["--downloads"]))
     recipes = opts.get("--recipes", "recipes")
     generated = opts.get("--generated") or __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc
@@ -2122,6 +2176,43 @@ def self_test():
     assert '<strong data-hub-count="cans">3</strong> cans' in page and '<strong data-hub-count="mcp">1</strong> MCP server' in page
     assert page.index("## Featured") < page.index("## All cans") and "cant approve memory" in page
     assert json.loads(re.search(r"^title: (.*)$", page, re.M).group(1)) == HOME_TITLE
+
+    # Download counts: none without a file; with one, on cards (short) and can pages (exact,
+    # dated), sortable; a file that isn't counts is refused.
+    assert 'data-downloads="-1"' in page and "hub-downloads" not in page
+    assert '<option value="downloads">Most downloaded</option>' in page
+    assert [short_count(n) for n in (0, 999, 1000, 3117, 29137, 2_400_000)] == ["0", "999", "1K", "3.1K", "29.1K", "2.4M"]
+    with tempfile.TemporaryDirectory() as tmp:
+        f = os.path.join(tmp, "downloads.json")
+        with open(f, "w") as out:
+            json.dump({"cans": {"memory": [{"date": "2026-12-22", "total": 3000}, {"date": "2026-12-23", "total": 3117}],
+                                "time": [{"date": "2026-12-23", "total": 1}]}}, out)
+        assert downloads_of(f) == {"memory": (3117, "2026-12-23"), "time": (1, "2026-12-23")}
+        DOWNLOADS.update(downloads_of(f))
+        try:
+            mem = next(e for e in cat["cans"] if e["name"] == "memory")
+            c = card(mem, "memory/")
+            assert 'data-downloads="3117"' in c and f">{h('3.1K downloads')}</span>" in c, c
+            assert 'title="' + h("3,117 downloads as GitHub counts them, on 2026-12-23") in c
+            head = "\n".join(can_head(mem, "overview", "./"))
+            assert f">{h('3,117 downloads, counted 2026-12-23')}</span>" in head, head
+            assert downloads_tag("time").endswith(">1 download</span>")
+            assert "downloads" not in json.dumps(cat)  # never in index.json
+        finally:
+            DOWNLOADS.clear()
+        for bad in [{"cans": {"memory": []}}, {"cans": {"Bad name": [{"date": "2026-12-23", "total": 1}]}},
+                    {"cans": {"memory": [{"date": "2026-12-23", "total": "3K"}]}},
+                    {"cans": {"memory": [{"date": "today", "total": 1}]}},
+                    {"cans": {"memory": [{"date": "2026-12-23", "total": True}]}},
+                    {"cans": {"memory": [{"date": "2026-12-23", "total": -1}]}}]:
+            with open(f, "w") as out:
+                json.dump(bad, out)
+            try:
+                downloads_of(f)
+            except Refused:
+                pass
+            else:
+                raise AssertionError(bad)
 
     # MCP clients: every format from one spec, each parsing as its language and running the
     # spec's own command; the collect job's check on the page; what the can runs, by name.

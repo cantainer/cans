@@ -73,7 +73,8 @@ jobs:
           python3 -I ci/hub.py generate --facts ci/fixtures/hub/facts \
             --recipes ci/fixtures/hub/recipes --src hub/src --out hub/pages \
             --commit "${GITHUB_SHA::12}" --skip-unpublished --lastmod hub/lastmod.json \
-            --featured ci/fixtures/hub/featured.toml --topics hub/topics
+            --featured ci/fixtures/hub/featured.toml --topics hub/topics \
+            --downloads ci/fixtures/hub/downloads.json
       - name: Build
         working-directory: hub
         run: NO_COLOR=1 "$RUNNER_TEMP/zensical/bin/zensical" build --clean --strict
@@ -163,7 +164,7 @@ jobs:
         run: |
           python3 -I ci/hub.py generate --facts facts --recipes recipes --src hub/src \
             --out hub/pages --commit "${GITHUB_SHA::12}" --skip-unpublished --lastmod hub/lastmod.json \
-            --featured hub/featured.toml --topics hub/topics
+            --featured hub/featured.toml --topics hub/topics --downloads hub/downloads.json
       - name: Build
         working-directory: hub
         run: NO_COLOR=1 "$RUNNER_TEMP/zensical/bin/zensical" build --clean --strict

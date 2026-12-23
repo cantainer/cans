@@ -1,0 +1,60 @@
+name: downloads
+
+# Each can's download count, as GitHub's package pages show it, recorded day by day in
+# hub/downloads.json for Can Hub (ci/downloads.py; cantainer design/PLAN-MCP-CANS.md 14.6c).
+# Daily on main, it commits the file when a count changed. The push uses this workflow's
+# GITHUB_TOKEN, and pushes made with it start no workflows: a count never rebuilds a can or the
+# hub. The hub shows the counts at its next deploy (weekly, and whenever a can is published).
+#
+# Pull requests, and manual runs on another branch, read the pages and print the counts
+# (--dry-run): they never commit.
+
+on:
+  schedule:
+    - cron: "23 4 * * *" # daily, 04:23 UTC
+  pull_request:
+    paths: [ci/downloads.py, .github/workflows/downloads.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  count:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      COMMIT: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Kept only for the push to main below; pull requests check out without it.
+          persist-credentials: ${{ env.COMMIT == 'true' }}
+      - name: Self-test
+        run: python3 -I ci/downloads.py --self-test
+      - name: Read every can's count
+        run: |
+          if [ "$COMMIT" = true ]; then
+            python3 -I ci/downloads.py --recipes recipes --file hub/downloads.json
+          else
+            python3 -I ci/downloads.py --recipes recipes --file hub/downloads.json --dry-run
+          fi
+      - name: Commit the counts
+        if: env.COMMIT == 'true'
+        run: |
+          git diff --quiet -- hub/downloads.json && { echo "no change"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add hub/downloads.json
+          git commit -m "hub: download counts, $(date -u +%Y-%m-%d)"
+          # Main may have moved during the run: rebase this one-file commit onto it, a few times.
+          for i in 1 2 3; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1

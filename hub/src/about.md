@@ -49,6 +49,18 @@ cosign verify-blob-attestation --bundle index.json.sigstore.json \
 A valid signature says who generated the file, not that what it says is true: `cant pull`
 checks each can itself.
 
+## Download counts
+
+A can's count is how often its package was downloaded, as GitHub's package page shows it,
+read once a day ([`ci/downloads.py`](https://github.com/cantainer/cans/blob/main/ci/downloads.py))
+and kept in [`hub/downloads.json`](https://github.com/cantainer/cans/blob/main/hub/downloads.json).
+The site shows the count from its last update, with the day it was read.
+
+The counts include this repository's own CI, which pulls every can to test and scan it, so
+they are a hint of use, not a measure. A count says nothing about whether a can is safe:
+the label, its signature and your approval do. They're GitHub's figures, not part of the
+catalog.
+
 ## Adding a can
 
 Open a pull request in [cantainer/cans](https://github.com/cantainer/cans) with a
