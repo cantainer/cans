@@ -1,0 +1,5 @@
+[[source]]
+name = "acme"
+catalog = "https://acme.example/index.json"
+namespace = "ghcr.io/acme"
+identity = "https://github.com/acme/cans/.github/workflows/publish.yml@refs/heads/main"

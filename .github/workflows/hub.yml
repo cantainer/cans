@@ -9,7 +9,9 @@ name: hub
 #   as an artifact to look at. Pull requests stop here: they never deploy.
 # - collect: on main, each published can pulled as anyone would (its signature checked) on
 #   each platform it's built for, and `cant inspect --json` of it kept (ci/hub_collect.py):
-#   facts come only from verified cans. The macOS row needs a macOS runner; when none is free
+#   facts come only from verified cans. The Community section's cans (hub/community.toml, 14.6b)
+#   too, each source added and checked as a user's cant would and its cans pulled against the
+#   publisher's own signer; a source that fails is left out with a warning. The macOS row needs a macOS runner; when none is free
 #   the run fails before deploying, the site stays as it was, and retry-macos.yml re-runs it
 #   (when build.yml called it).
 # - deploy: the site built from those facts and every recipe on main, index.json signed with
@@ -73,7 +75,8 @@ jobs:
           python3 -I ci/hub.py generate --facts ci/fixtures/hub/facts \
             --recipes ci/fixtures/hub/recipes --src hub/src --out hub/pages \
             --commit "${GITHUB_SHA::12}" --skip-unpublished --lastmod hub/lastmod.json \
-            --featured ci/fixtures/hub/featured.toml --topics hub/topics
+            --featured ci/fixtures/hub/featured.toml --topics hub/topics \
+            --community ci/fixtures/hub/community.toml
       - name: Build
         working-directory: hub
         run: NO_COLOR=1 "$RUNNER_TEMP/zensical/bin/zensical" build --clean --strict
@@ -117,9 +120,9 @@ jobs:
           XDG_DATA_HOME=$(mktemp -d); XDG_CONFIG_HOME=$(mktemp -d); XDG_CACHE_HOME=$(mktemp -d)
           export XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
           unset CANT_REGISTRY_USER CANT_REGISTRY_TOKEN
-          args=()
+          args=(--community hub/community.toml)
           # One row: the registry's versions and tags, and the approval the home page shows.
-          if [ "$VERSIONS" = true ]; then args=(--versions --featured hub/featured.toml); fi
+          if [ "$VERSIONS" = true ]; then args+=(--versions --featured hub/featured.toml); fi
           python3 -I ci/hub_collect.py --recipes recipes --out facts "${args[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -163,7 +166,7 @@ jobs:
         run: |
           python3 -I ci/hub.py generate --facts facts --recipes recipes --src hub/src \
             --out hub/pages --commit "${GITHUB_SHA::12}" --skip-unpublished --lastmod hub/lastmod.json \
-            --featured hub/featured.toml --topics hub/topics
+            --featured hub/featured.toml --topics hub/topics --community hub/community.toml
       - name: Build
         working-directory: hub
         run: NO_COLOR=1 "$RUNNER_TEMP/zensical/bin/zensical" build --clean --strict

@@ -1,6 +1,7 @@
 // Can Hub's search, filters and order (cantainer design/CAN-HUB-SITE.md). The page already
 // lists every can, rendered by ci/hub.py; this script only shows, hides and reorders those
-// entries. It reads index.json from this site for the fields it filters on, never writes
+// entries. It reads index.json (and community.json, other publishers' cans named SOURCE/NAME,
+// which stay after Cantainer's in every order) from this site for the fields it filters on, never writes
 // catalog text into the page (only counts and fixed words), and keeps the filters in the URL
 // (?q=memory&category=mcp-server&network=none).
 "use strict";
@@ -50,9 +51,10 @@
     return n === "any" ? "any" : "hosts";
   }
 
-  function facts(entry) {
+  function facts(entry, community) {
     const latest = (entry.versions || [])[0] || {};
     return {
+      community: Boolean(community),
       name: entry.name.toLowerCase(),
       keywords: (entry.keywords || []).join(" ").toLowerCase(),
       // What people also call it, and what it may reach: its npm or PyPI package, its upstream
@@ -145,6 +147,9 @@
       }
     });
     shown.sort(function (a, b) {
+      if (a.f.community !== b.f.community) {
+        return a.f.community ? 1 : -1; // Cantainer's cans first
+      }
       if (want.sort === "released" && a.f.released !== b.f.released) {
         return b.f.released - a.f.released; // unknown dates last
       }
@@ -174,21 +179,40 @@
     history.replaceState(null, "", query ? "?" + query : location.pathname);
   }
 
-  fetch(new URL("index.json", document.baseURI || location.href))
+  const base = document.baseURI || location.href;
+  // Community cans are searchable when community.json loads; without it they stay listed,
+  // just not matched by the filters.
+  const community = fetch(new URL("community.json", base))
+    .then(function (r) {
+      return r.ok ? r.json() : null;
+    })
+    .catch(function () {
+      return null;
+    });
+  fetch(new URL("index.json", base))
     .then(function (r) {
       if (!r.ok) {
         throw new Error("index.json: HTTP " + r.status);
       }
-      return r.json();
+      return Promise.all([r.json(), community]);
     })
-    .then(function (catalog) {
+    .then(function (both) {
+      const catalog = both[0];
+      const others = both[1];
       if (!catalog || catalog.catalog_version !== 1 || !Array.isArray(catalog.cans)) {
         throw new Error("index.json: not a version 1 catalog");
       }
       const byName = new Map();
       catalog.cans.forEach(function (entry) {
-        byName.set(entry.name, facts(entry));
+        byName.set(entry.name, facts(entry, false));
       });
+      if (others && others.community_version === 1 && Array.isArray(others.cans)) {
+        others.cans.forEach(function (entry) {
+          if (typeof entry.name === "string" && entry.name.includes("/")) {
+            byName.set(entry.name, facts(entry, true));
+          }
+        });
+      }
       const params = new URLSearchParams(location.search);
       if (params.get("sort") === "updated") {
         params.set("sort", "released"); // links made before 2026-12-20

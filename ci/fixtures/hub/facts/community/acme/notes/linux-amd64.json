@@ -1,0 +1,59 @@
+{
+ "schema": 1,
+ "name": "notes",
+ "version": "0.3.1",
+ "description": "Take notes in a folder you pick.",
+ "source": {
+  "kind": "can",
+  "digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+ },
+ "entrypoint": {
+  "path": "/x",
+  "digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+ },
+ "rights": {
+  "write": [
+   "$CWD/notes"
+  ],
+  "env": [
+   "LC_*"
+  ]
+ },
+ "label": [
+  {
+   "text": "writes ./notes",
+   "notable": false
+  }
+ ],
+ "platform": "linux/amd64",
+ "pin": {
+  "reference": "ghcr.io/acme/notes:0.3.1",
+  "index": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "manifest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+  "since": 1797456943
+ },
+ "signature": {
+  "index": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+  "signer": "https://github.com/acme/cans/.github/workflows/publish.yml@refs/heads/main",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "logged": 1797456900,
+  "entry": "policy.toml ghcr.io/acme/*"
+ },
+ "preset": "binary",
+ "sbom": {
+  "files": 3,
+  "bytes": 9000000,
+  "packages": 40,
+  "licensed": 40,
+  "copyleft": [
+   "libc6 2.41-12+deb13u6"
+  ],
+  "licenses": {
+   "Apache-2.0": 30,
+   "LGPL-2.1-or-later": 1,
+   "MIT": 9
+  },
+  "built": "2026-12-15T10:00:00Z"
+ },
+ "reports": []
+}

@@ -1,0 +1,25 @@
+# Can Hub's Community section: other publishers' catalogs (cantainer design/CAN-HUB-SOURCES.md,
+# PLAN-MCP-CANS.md 14.6b). Listed by pull request: add one [[source]] table, and community.yml
+# checks it (cant source add, then cant catalog check --pull: the catalog is signed by
+# `identity`, keeps the format's rules, lists its cans in `namespace` only, names none like
+# Cantainer's, and each can pulls with that signer and is what the catalog says). Then a
+# maintainer merges. How to publish a catalog: cantainer's docs/guides/publishing-cans.md.
+#
+# The hub collects each listed can as it collects Cantainer's: pulled, its signature checked
+# against `identity` (never the catalog's word), `cant inspect --json` kept. A source that
+# fails then is left out of that build, with a note; it never stops the hub.
+#
+#   name      the SOURCE in SOURCE/NAME, as `cant source add NAME` takes it: 1 to 32 of a-z,
+#             0-9 and -, no dot, not cantainer, localhost or one of canx's words
+#   catalog   the catalog's https:// URL; its bundle is CATALOG.sigstore.json beside it
+#   namespace REGISTRY/PATH its cans are in (outside ghcr.io/cantainer)
+#   identity  the keyless signer of the catalog and of every can in it
+#   issuer    that identity's OIDC issuer (default: GitHub Actions')
+#
+# Sorted by name.
+
+[[source]]
+name = "arieradle"
+catalog = "https://arieradle.github.io/cans-template/index.json"
+namespace = "ghcr.io/arieradle"
+identity = "https://github.com/arieradle/cans-template/.github/workflows/publish.yml@refs/heads/main"
