@@ -173,11 +173,19 @@ jobs:
           python3 -I ci/hub_csp.py hub/site
           python3 -I ci/hub_check.py hub/site --recipes recipes --topics hub/topics
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+      # An attestation (a DSSE envelope over an in-toto statement), not `sign-blob`: cant checks
+      # it with the code that checks a can's scan reports. sign-blob's ECDSA signature is
+      # checked over a digest, which cant's `ring` backend doesn't do (cantainer
+      # design/CAN-HUB-CLI.md). The predicate type is spec/catalog-format.md §5's.
       - name: Sign index.json (keyless; says who generated it, never that it's true)
         working-directory: hub/site
+        env:
+          TYPE: https://cantainer.github.io/cantainer/spec/catalog/v1
         run: |
-          cosign sign-blob --yes --bundle index.json.sigstore.json index.json
-          cosign verify-blob --bundle index.json.sigstore.json \
+          jq '{catalog_version, generated}' index.json > "$RUNNER_TEMP/catalog-predicate.json"
+          cosign attest-blob --yes --type "$TYPE" --predicate "$RUNNER_TEMP/catalog-predicate.json" \
+            --bundle index.json.sigstore.json index.json
+          cosign verify-blob-attestation --bundle index.json.sigstore.json --type "$TYPE" \
             --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/hub.yml@refs/heads/main" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com index.json
       - name: What each page says, and what the live pages said before this deploy (for IndexNow)
