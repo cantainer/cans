@@ -820,9 +820,10 @@ def signed_badge():
     return f'<span class="hub-signed" title="Signed by {h(SIGNER)}">Signed by cantainer/cans</span>'
 
 
-def card(e, link):
+def card(e, link, community=False):
     """One can in a list: raw HTML, every value escaped; hub.js reads data-can to filter and
-    sort, and turns the <time> into "Released 3 days ago"."""
+    sort, and turns the <time> into "Released 3 days ago". A community can is named
+    SOURCE/NAME, with the community badge instead of Cantainer's signature."""
     b = "".join(
         f'<span class="hub-badge{" hub-notable" if notable else ""}">{h(t)}</span>'
         for t, notable in badges(e)
@@ -831,11 +832,13 @@ def card(e, link):
     meta = [h(category_title(e.get("category") or OTHER))]
     if released:
         meta.append(when(released))
+    key = f'{e["source"]}/{e["name"]}' if community else e["name"]
+    mark = community_badge(e) if community else signed_badge()
     return (
-        f'<li class="hub-can" data-can="{h(e["name"])}">'
+        f'<li class="hub-can{" hub-community-can" if community else ""}" data-can="{h(key)}">'
         '<span class="hub-icon" aria-hidden="true"></span><span class="hub-body">'
-        f'<span class="hub-title"><a href="{h(link)}"><strong>{h(e["name"])}</strong></a> '
-        f'<span class="hub-version">{h(e["latest"])}</span> {signed_badge()}</span>'
+        f'<span class="hub-title"><a href="{h(link)}"><strong>{h(key)}</strong></a> '
+        f'<span class="hub-version">{h(e["latest"])}</span> {mark}</span>'
         f'<span class="hub-description">{h(e["description"])}</span>'
         f'<span class="hub-badges">{b}'
         f'{platform_tags(p["platform"] for p in e["versions"][0].get("platforms", []))}</span>'
@@ -904,7 +907,7 @@ def count(key, n, one, many):
     return f'<strong data-hub-count="{key}">{n}</strong> {one if n == 1 else many}'
 
 
-def hub_page(cat, home=None, topics=()):
+def hub_page(cat, home=None, topics=(), community=()):
     """The home page: what Can Hub is, three ways in, the counts, a real approval, the featured
     cans; then the search (filters on the left, results with their count and order on the
     right, like a registry's search). Without JavaScript the search is the full list, by name,
@@ -970,24 +973,27 @@ def hub_page(cat, home=None, topics=()):
         "",
         '<form class="hub-search" role="search">',
         '<div class="hub-layout">',
-        filters(cans),
+        filters(cans + list(community)),
         '<div class="hub-results">',
         '<div class="hub-bar hub-js" hidden>',
         '<input type="search" name="q" placeholder="Search cans" aria-label="Search cans">',
-        f'<span class="hub-count" aria-live="polite">{len(cans)} cans</span>',
+        f'<span class="hub-count" aria-live="polite">{len(cans) + len(community)} cans</span>',
         '<label>Sort by <select name="sort">'
         '<option value="">Best match</option><option value="name">Name</option>'
         '<option value="released">Recently released</option></select></label>',
         "</div>",
         '<ul class="hub-list hub-all">',
         *[card(e, f"{e['name']}/") for e in cans],
+        # Community cans after Cantainer's, badged; hub.js keeps them after Cantainer's in every order.
+        *[card(c, community_link(c), community=True) for c in community],
         "</ul>",
         '<p class="hub-empty" hidden>No can matches.</p>',
         "</div>",
         "</div>",
         "</form>",
         "",
-        "[How Can Hub works](about.md) · [Releases (Atom feed)](feed.xml) · [The catalog as JSON](index.json)",
+        "[How Can Hub works](about.md) · [Community cans](community/) · [Releases (Atom feed)](feed.xml) · "
+        "[The catalog as JSON](index.json)",
         "",
     ]
     return "\n".join(out)
@@ -1333,6 +1339,267 @@ def can_page(e, page, generated):
         "",
     ]
     return "\n".join(out)
+
+
+# ---- Community (14.6b) -------------------------------------------------------------------------
+
+COMMUNITY_DIR = "community"
+SOURCE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+PLAIN = re.compile(r"[!#-\[\]-~]+")
+GUIDE = DOCS + "guides/publishing-cans/"
+
+
+def community_sources(path):
+    """hub/community.toml (ci/hub_collect.py checks it the same way, and cant itself before
+    anything is collected): [{name, catalog, namespace, identity, issuer}], sorted by name."""
+    if not path:
+        return []
+    with open(path, "rb") as f:
+        conf = tomllib.load(f)
+    out = []
+    for x in conf.get("source", []):
+        x = dict(x, issuer=x.get("issuer", ISSUER))
+        ok = (
+            set(x) == {"name", "catalog", "namespace", "identity", "issuer"}
+            and all(isinstance(v, str) and PLAIN.fullmatch(v) for v in x.values())
+            and SOURCE_NAME.fullmatch(x["name"]) and x["name"] not in ("cantainer", "localhost")
+            and x["catalog"].startswith("https://") and x["identity"].startswith("https://")
+            and "/" in x["namespace"]
+            and x["namespace"] != NAMESPACE and not x["namespace"].startswith(NAMESPACE + "/")
+        )
+        if not ok:
+            raise Refused(f"{path}: source {clean(x.get('name'), 40)!r} doesn't keep the rules in the file's header")
+        out.append(x)
+    if [x["name"] for x in out] != sorted({x["name"] for x in out}):
+        raise Refused(f"{path}: sources aren't sorted by name, or a name repeats")
+    return out
+
+
+def community_entry(src, pub, e, facts_dir):
+    """One community can: what people search by from its publisher's catalog entry (text,
+    cleaned), everything else from the cans the collect job pulled and checked against the
+    source's own signer. Refused (and the can left out) when the facts don't hold up."""
+    name, version = e.get("name"), e.get("latest")
+    where = f"{src['name']}/{clean(name, 64)}"
+    if not isinstance(name, str) or not NAME.fullmatch(name) or not TOKEN.fullmatch(str(version or "")):
+        raise Refused(f"{where}: name or version out of limits")
+    v = next((x for x in e.get("versions") or [] if x.get("version") == version), None)
+    if v is None:
+        raise Refused(f"{where}: its latest version isn't among its versions")
+    facts = {}
+    for f in sorted(os.listdir(facts_dir)):
+        if f.endswith(".json") and "-" in f[:-5]:
+            os_, _, arch = f[:-5].partition("-")
+            if PLATFORM.fullmatch(f"{os_}/{arch}"):
+                facts[f"{os_}/{arch}"] = read_json(os.path.join(facts_dir, f))
+    if not facts:
+        raise Refused(f"{where}: no facts")
+    first = facts[sorted(facts)[0]]
+    for platform, j in facts.items():
+        sig = j.get("signature") or {}
+        if (j.get("schema") != 1 or (j.get("source") or {}).get("kind") != "can" or j.get("name") != name
+                or j.get("version") != version or j.get("platform") != platform):
+            raise Refused(f"{where} ({platform}): the facts aren't of this can")
+        if sig.get("signer") != src["identity"] or sig.get("issuer") != src["issuer"]:
+            raise Refused(f"{where} ({platform}): not signed by {src['identity']}")
+        if (j.get("pin") or {}).get("index") != v.get("index") or j.get("rights") != first.get("rights"):
+            raise Refused(f"{where} ({platform}): another index than the catalog's, or another label")
+        digest(j["pin"]["index"])
+        digest(j["pin"].get("manifest"))
+    sbom_of = facts.get("linux/amd64", first).get("sbom") or {}
+    c = {
+        "name": name,
+        "source": src["name"],
+        "namespace": src["namespace"],
+        "catalog": src["catalog"],
+        "publisher": clean((pub or {}).get("name"), 80) or src["name"],
+        "description": clean(e.get("description"), LIMITS["description"]),
+        "latest": version,
+        "versions": [{
+            "version": version,
+            "index": first["pin"]["index"],
+            "platforms": [
+                {"platform": p, "manifest": facts[p]["pin"]["manifest"],
+                 **({"built": clean((facts[p].get("sbom") or {})["built"], 40)} if (facts[p].get("sbom") or {}).get("built") else {}),
+                 "reports": [
+                     {"label": clean(r.get("label"), 64), "tool": clean(r.get("tool"), 128),
+                      "started": clean(r.get("started"), 40),
+                      "results": int((r.get("summary") or {}).get("results", 0)),
+                      "levels": {clean(k, 16): int(n) for k, n in ((r.get("summary") or {}).get("levels") or {}).items()}}
+                     for r in facts[p].get("reports") or [] if r.get("signer") == src["identity"]
+                 ]}
+                for p in sorted(facts)
+            ],
+        }],
+        "rights": first.get("rights") or {},
+        "label": [{"text": clean(l.get("text"), 256), "notable": bool(l.get("notable"))} for l in first.get("label") or []],
+        "signer": {"identity": src["identity"], "issuer": src["issuer"]},
+        "sbom": {k: int(sbom_of.get(k, 0)) for k in ("files", "bytes", "packages", "licensed")}
+        | {"licenses": {clean(k, 128): int(n) for k, n in (sbom_of.get("licenses") or {}).items()}},
+        "copyleft": sorted({clean(x, 128) for j in facts.values() for x in (j.get("sbom") or {}).get("copyleft", [])}),
+    }
+    if e.get("category") in CATEGORIES:
+        c["category"] = e["category"]
+    keywords = [k for k in e.get("keywords") or [] if isinstance(k, str) and WORD.fullmatch(k)][:12]
+    if keywords:
+        c["keywords"] = keywords
+    if isinstance(e.get("homepage"), str) and safe_url(e["homepage"]):
+        c["homepage"] = e["homepage"]
+    if isinstance((pub or {}).get("url"), str) and safe_url(pub["url"]):
+        c["publisher_url"] = pub["url"]
+    return c
+
+
+def community_cans(sources, facts):
+    """Every listed source's cans that the collect job collected. A source or can whose facts
+    are missing or don't hold up is left out, with a note; it never stops the build."""
+    out = []
+    for src in sources:
+        d = os.path.join(facts, COMMUNITY_DIR, src["name"]) if facts else ""
+        catalog = os.path.join(d, "index.json")
+        if not os.path.isfile(catalog):
+            print(f"hub: community source {src['name']}: nothing collected; left out", file=sys.stderr)
+            continue
+        cat = read_json(catalog)
+        for e in cat.get("cans") or []:
+            fdir = os.path.join(d, str(e.get("name")))
+            if not isinstance(e, dict) or not NAME.fullmatch(str(e.get("name"))) or not os.path.isdir(fdir):
+                continue
+            try:
+                out.append(community_entry(src, cat.get("publisher"), e, fdir))
+            except (Refused, KeyError, TypeError, ValueError) as x:
+                print(f"hub: community can left out: {x}", file=sys.stderr)
+    return sorted(out, key=lambda c: (c["source"], c["name"]))
+
+
+def community_badge(c):
+    return (f'<span class="hub-community" title="From the catalog of {h(c["publisher"])}, signed by '
+            f'{h(c["signer"]["identity"])}: not built or reviewed by Cantainer">community</span>')
+
+
+def community_link(c, up=""):
+    return f"{up}{COMMUNITY_DIR}/{c['source']}/{c['name']}/"
+
+
+def source_add(c):
+    issuer = "" if c["signer"]["issuer"] == ISSUER else f" \\\n  --issuer {c['signer']['issuer']}"
+    return (f"cant source add {c['source']} {c['catalog']} \\\n  --identity {c['signer']['identity']}{issuer}")
+
+
+def trust_rule(c):
+    return (f'[[trust]]\nmatch    = "{c["namespace"]}/*"\nidentity = "{c["signer"]["identity"]}"\n'
+            f'issuer   = "{c["signer"]["issuer"]}"')
+
+
+def community_page(c, generated):
+    ref, version = f"{c['source']}/{c['name']}", c["latest"]
+    v0 = c["versions"][0]
+    title = f"{ref}: {c['description']}"[:TITLE_MAX]
+    out = [front(title, f"{c['description']} A community can on Can Hub, from {c['publisher']}'s catalog.", hide=("navigation", "toc"))]
+    out += [
+        '<div class="hub-head">',
+        '<span class="hub-icon hub-icon-large" aria-hidden="true"></span>',
+        "<div>",
+        f'<h1 id="{h(c["source"])}-{h(c["name"])}">{h(ref)}</h1>',
+        f'<p class="hub-facts"><span class="hub-version">{h(version)}</span> · {community_badge(c)} · '
+        f'from <a href="../../">{h(c["publisher"])}</a></p>',
+        f'<p class="hub-head-description">{h(c["description"])}</p>',
+        f'<p class="hub-badges">{platform_tags(p["platform"] for p in v0["platforms"])}</p>',
+        "</div>",
+        "</div>",
+        "",
+        '<div class="hub-community-note" markdown>',
+        "",
+        f"**A community can.** {md(c['publisher'], 80)} publishes it in their own catalog; Cantainer didn't build "
+        "or review it. Can Hub pulled it and checked that it's signed by the identity below and that what it "
+        "may access is what this page shows. Trusting it is your decision: you add the rule below yourself.",
+        "",
+        "</div>",
+        "",
+    ]
+    if c.get("homepage"):
+        out += [f"**Homepage** [{md(c['homepage'], 200)}]({safe_url(c['homepage'])})", ""]
+    out += permission_summary(c, {"args": None})
+    out += [
+        "## Run it",
+        "",
+        "Add the publisher's catalog once (it is fetched and its signature checked):",
+        "",
+        code("sh", source_add(c)),
+        "",
+        "Trust their signer for their cans: add this to `~/.config/cantainer/policy.toml`"
+        " (`cant source add` prints it too, and never writes it for you):",
+        "",
+        code("toml", trust_rule(c)),
+        "",
+        "Then approve its label once, in a terminal, and run it:",
+        "",
+        code("sh", f"cant approve {ref}:{version}\ncanx {ref}:{version}"),
+        "",
+        f"`{c['namespace']}/{c['name']}@{v0['index']}` pins {md(version)} on every platform.",
+        "",
+        "## Trust",
+        "",
+        f"Signed by `{c['signer']['identity']}` (keyless, issuer `{c['signer']['issuer']}`). `cant` doesn't trust it "
+        f"by default: `{NAMESPACE}/*`'s built-in rule doesn't cover `{c['namespace']}`, and `cant pull` refuses "
+        "its cans until you add the rule above. What this page says, `cant pull` checks again on your machine.",
+        "",
+    ]
+    sb = c["sbom"]
+    out += ["## Licenses and contents", "",
+            f"{sb['files']} files, {sb['bytes']:,} bytes; {sb['packages']} packages, {sb['licensed']} with a known license.", ""]
+    rows = [(p["platform"], r) for p in v0["platforms"] for r in p["reports"]]
+    out += ["## Reports", ""]
+    if rows:
+        out += ["Signed by the publisher's signer and pulled with the can.", "",
+                "| Scanner | Platform | Results | Scanned |", "|---|---|---|---|"]
+        for platform, r in rows:
+            res = "none" if r["results"] == 0 else ", ".join(f"{n} {md(k)}" for k, n in sorted(r["levels"].items())) or str(r["results"])
+            out.append(f"| {md(r['tool'], 128)} | {md(platform_name(platform))} | {res} | {md(r['started'])} |")
+    else:
+        out.append("No signed reports.")
+    out += ["", "---", "",
+            f'<p class="hub-build"><a href="{h(safe_url(c["catalog"]))}">The publisher\'s catalog</a> · '
+            f'<a href="../../">Community</a> · Generated {h(generated)}</p>', ""]
+    return "\n".join(out)
+
+
+def community_index(sources, cans, generated):
+    """community/: the listed sources and their cans, and how to be listed."""
+    by = {}
+    for c in cans:
+        by.setdefault(c["source"], []).append(c)
+    out = [front("Community cans", "Cans other publishers list on Can Hub from their own signed catalogs.", hide=("navigation", "toc")),
+           "# Community cans", "",
+           '<p class="hub-lead">Cans from other publishers\' catalogs, each signed by its publisher and checked by '
+           "Can Hub against that signer. Cantainer didn't build or review them: they're named "
+           "<code>SOURCE/NAME</code>, and you trust each publisher yourself.</p>", ""]
+    for src in sources:
+        mine = by.get(src["name"], [])
+        if not mine:
+            continue
+        pub = mine[0]["publisher"]
+        url = mine[0].get("publisher_url")
+        out += [f"## {md(src['name'], 40)}", "",
+                f"{md(pub, 80)}" + (f" ([{md(url, 200)}]({safe_url(url)}))" if url else "")
+                + f": `{src['namespace']}`, signed by `{src['identity']}`.", "",
+                '<ul class="hub-list">', *[card(c, f"{c['source']}/{c['name']}/", community=True) for c in mine], "</ul>", ""]
+    if not cans:
+        out += ["No community cans yet.", ""]
+    out += ["## Being listed", "",
+            f"Publish a signed catalog ([the guide]({GUIDE})), then open a pull request adding it to "
+            f"[hub/community.toml]({REPO}/blob/main/hub/community.toml). Its check adds your catalog as a user's `cant` "
+            "would and pulls every can; a maintainer merges.", "",
+            f'<p class="hub-build">Generated {h(generated)}</p>', ""]
+    return "\n".join(out)
+
+
+def community_json(cans):
+    """What hub.js searches by for community cans: names SOURCE/NAME, and only the fields it
+    reads. Not a catalog: Can Hub's signed catalog (index.json) lists Cantainer's cans only."""
+    keep = ("description", "category", "keywords", "homepage", "rights", "versions")
+    return {"community_version": 1,
+            "cans": [{"name": f"{c['source']}/{c['name']}", **{k: c[k] for k in keep if k in c}} for c in cans]}
 
 
 # ---- Badges ----------------------------------------------------------------------------------
@@ -1792,7 +2059,7 @@ def git_date(path):
     return utc(when) if log.returncode == 0 and RFC3339.fullmatch(when) else None
 
 
-def last_changes(cat, src, topics=()):
+def last_changes(cat, src, topics=(), community=()):
     """{site path: when it last changed}, for the sitemap's lastmod: a can's pages change
     with a release or a newer signed report, a list with its newest can, a hand-written page
     with its last commit. Never the time of the build."""
@@ -1815,6 +2082,20 @@ def last_changes(cat, src, topics=()):
         ds = [newest(e) for e in group if newest(e)]
         if ds:
             out[f"category/{c if c in CATEGORIES else 'other'}/"] = max(ds)
+    # A community can changes when its publisher builds it again (its SBOM's time) or a newer
+    # signed report comes; its list with the newest of them.
+    def built(c):
+        ds = [utc(x) for p in c["versions"][0]["platforms"]
+              for x in [p.get("built", "")] + [r.get("started", "") for r in p.get("reports", [])] if RFC3339.fullmatch(x)]
+        return max(ds) if ds else None
+    cds = []
+    for c in community:
+        d = built(c) or out.get("")
+        if d:
+            out[community_link(c)] = d
+            cds.append(d)
+    if cds or "" in out:
+        out[f"{COMMUNITY_DIR}/"] = max(cds) if cds else out[""]
     for t in topics:
         ds = [d for d in [newest(e) for e in selected(t, cat["cans"])] + [git_date(t["path"])] if d]
         if ds or "" in out:
@@ -1860,7 +2141,7 @@ def sitemap(site, lastmod_file):
 
 
 def generate(args):
-    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured", "--topics"], ["--skip-unpublished"])
+    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured", "--topics", "--community"], ["--skip-unpublished"])
     recipes = opts.get("--recipes", "recipes")
     generated = opts.get("--generated") or __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc
@@ -1868,16 +2149,18 @@ def generate(args):
     cat, pages, missing = catalog(recipes, opts["--facts"], opts["--commit"], generated, "--skip-unpublished" in opts)
     home = home_of(cat, opts.get("--featured"), opts["--facts"], recipes)
     topics = read_topics(opts.get("--topics"), cat["cans"])
-    write_site(cat, pages, opts["--src"], opts["--out"], home, topics)
+    sources = community_sources(opts.get("--community"))
+    community = community_cans(sources, opts["--facts"])
+    write_site(cat, pages, opts["--src"], opts["--out"], home, topics, sources, community)
     if opts.get("--lastmod"):
         with open(opts["--lastmod"], "w", encoding="utf-8") as f:
-            json.dump(last_changes(cat, opts["--src"], topics), f, indent=1, sort_keys=True)
+            json.dump(last_changes(cat, opts["--src"], topics, community), f, indent=1, sort_keys=True)
     for name in missing:
         print(f"hub: {name} isn't published yet; left out", file=sys.stderr)
-    print(f"hub: {len(cat['cans'])} cans written to {opts['--out']}")
+    print(f"hub: {len(cat['cans'])} cans and {len(community)} community cans written to {opts['--out']}")
 
 
-def write_site(cat, pages, src, out, home=None, topics=()):
+def write_site(cat, pages, src, out, home=None, topics=(), sources=(), community=()):
     if os.path.exists(out):
         shutil.rmtree(out)
     shutil.copytree(src, out)
@@ -1888,7 +2171,11 @@ def write_site(cat, pages, src, out, home=None, topics=()):
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
 
-    write("index.md", hub_page(cat, home, topics))
+    write("index.md", hub_page(cat, home, topics, community))
+    write(f"{COMMUNITY_DIR}/index.md", community_index(sources, community, cat["generated"]))
+    write("community.json", json.dumps(community_json(community), indent=1, ensure_ascii=False) + "\n")
+    for c in community:
+        write(f"{community_link(c)}index.md", community_page(c, cat["generated"]))
     write("feed.xml", feed(cat))
     write("index.json", json.dumps(cat, indent=1, ensure_ascii=False) + "\n")
     write("llms.txt", llms(cat, topics))
@@ -2373,7 +2660,58 @@ def self_test():
     assert "claude mcp add --transport stdio memory -- canx memory" in up and "isn't published by this project" in up
     assert "````" not in up and "canx model" in upstream_section(next(e for e in cat["cans"] if e["name"] == "model"))
 
+    community_self_test()
     print("hub.py: self-test passed")
+
+
+def community_self_test():
+    """14.6b: the sources file's rules, a community can only from facts its own signer signed,
+    hostile catalog text made harmless, and the search data's shape."""
+    import tempfile
+    fx = os.path.join(FIXTURES, "facts")
+    srcs = community_sources(os.path.join(FIXTURES, "community.toml"))
+    assert [x["name"] for x in srcs] == ["acme"] and srcs[0]["issuer"] == ISSUER, srcs
+    cans = community_cans(srcs, fx)
+    assert [(c["source"], c["name"]) for c in cans] == [("acme", "notes")], cans  # impostor: another signer
+    c = cans[0]
+    assert c["signer"]["identity"] == srcs[0]["identity"] and c["namespace"] == "ghcr.io/acme"
+    assert c["keywords"] == ["notes", "markdown"] and "homepage" not in c, c  # "Bad Word", javascript: dropped
+    assert c["rights"] == {"write": ["$CWD/notes"], "env": ["LC_*"]}, c["rights"]
+    page = community_page(c, "2026-12-24T00:00:00Z")
+    for bad in ("<img", "<script", "javascript:"):
+        assert bad not in page.split("---", 2)[2], bad
+    assert "cant source add acme https://acme.example/index.json" in page and 'match    = "ghcr.io/acme/*"' in page
+    assert "canx acme/notes:0.3.1" in page and "Signed by cantainer/cans" not in page
+    lst = community_index(srcs, cans, "2026-12-24T00:00:00Z")
+    assert 'data-can="acme/notes"' in lst and "hub-community" in lst and "Acme &#60;script&#62;" in lst, lst
+    j = community_json(cans)
+    assert j["community_version"] == 1 and j["cans"][0]["name"] == "acme/notes" and "signer" not in j["cans"][0], j
+    home = hub_page({"cans": [], "publisher": {}, "generated": "x"}, None, (), cans)
+    assert 'data-can="acme/notes"' in home and 'href="community/acme/notes/"' in home
+    with tempfile.TemporaryDirectory() as tmp:
+        conf = os.path.join(tmp, "c.toml")
+        good = ('[[source]]\nname = "acme"\ncatalog = "https://a.example/i.json"\nnamespace = "ghcr.io/acme"\n'
+                'identity = "https://github.com/acme/c/.github/workflows/p.yml@refs/heads/main"\n')
+        for text in (good.replace('"acme"', '"cantainer"'), good.replace("ghcr.io/acme", "ghcr.io/cantainer/acme"),
+                     good.replace('catalog = "https', 'catalog = "http'), good + 'x = "1"\n',
+                     good.replace("ghcr.io/acme", "ghcr.io/ac me"), good.replace("acme", "zz") + good):
+            with open(conf, "w") as f:
+                f.write(text)
+            try:
+                community_sources(conf)
+            except Refused:
+                pass
+            else:
+                raise AssertionError(text)
+        # Facts of another index than the catalog's, or no facts: left out, never a failure.
+        d = os.path.join(tmp, "community", "acme", "notes")
+        os.makedirs(d)
+        j = read_json(os.path.join(fx, "community", "acme", "notes", "linux-amd64.json"))
+        j["pin"]["index"] = "sha256:" + "9" * 64
+        with open(os.path.join(d, "linux-amd64.json"), "w") as f:
+            json.dump(j, f)
+        shutil.copy(os.path.join(fx, "community", "acme", "index.json"), os.path.join(tmp, "community", "acme"))
+        assert community_cans(srcs, tmp) == [] and community_cans(srcs, os.path.join(tmp, "none")) == []
 
 
 def main():

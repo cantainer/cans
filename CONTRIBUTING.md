@@ -8,7 +8,9 @@ signed, published to `ghcr.io/cantainer/NAME` and listed on
 without writing one.
 
 Publishing cans of your own, in your own registry and catalog, is a different path:
-[Publishing cans](https://cantainer.github.io/cantainer/latest/guides/publishing-cans/).
+[Publishing cans](https://cantainer.github.io/cantainer/latest/guides/publishing-cans/). Such a
+catalog can be listed in Can Hub's [Community](https://cantainer.github.io/cans/community/)
+section: see [Listing your catalog](#listing-your-catalog).
 
 ## What makes a good can
 
@@ -87,6 +89,27 @@ that right, the entry matches nothing and the check calls it stale: remove it th
 
 A scanner finding that doesn't apply goes in `recipes/NAME/accepted.toml` the same way (see
 [ci/gate.py](ci/gate.py)).
+
+## Listing your catalog
+
+Can Hub's [Community](https://cantainer.github.io/cans/community/) section lists other
+publishers' signed catalogs, apart from Cantainer's own cans: your cans keep your name
+(`SOURCE/NAME`), your signer and your registry, and a "community" badge, never Cantainer's.
+
+1. Publish a signed catalog: build, push and sign your cans in CI, then `cant catalog build`,
+   attest it and serve it ([Publishing cans](https://cantainer.github.io/cantainer/latest/guides/publishing-cans/);
+   [arieradle/cans-template](https://github.com/arieradle/cans-template) does all of it in one
+   workflow).
+2. Check it as Can Hub will: `cant catalog check URL --identity IDENTITY --pull`.
+3. Open a pull request adding one `[[source]]` table to [hub/community.toml](hub/community.toml)
+   (its header lists the fields and rules), sorted by name.
+
+The `community` check adds your catalog as a user's `cant source add` would and runs
+`cant catalog check --pull`: the catalog's signature by your identity, its cans in your
+namespace only, none named like one of Cantainer's, and each can pulled with your signer and
+compared with what the catalog says. The job summary shows what would be listed. A maintainer
+merges; the hub's next deploy pulls each can again and builds its page. A catalog that later
+stops checking out is left out of that deploy until it does.
 
 ## After the merge
 

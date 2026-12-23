@@ -2,7 +2,8 @@
 """Can Hub: the facts about each published can, on this machine's platform, for ci/hub.py
 (cantainer design/CAN-HUB-SITE.md, step B4).
 
-    hub_collect.py --recipes DIR --out DIR [--versions] [--featured FILE]
+    hub_collect.py --recipes DIR --out DIR [--versions] [--featured FILE] [--community FILE]
+    hub_collect.py --check-community FILE
     hub_collect.py --self-test
 
 For every recipe whose version is published in ghcr.io/cantainer, with a build for this
@@ -24,6 +25,18 @@ and with how many tools, or why it wasn't checked.
 --featured FILE (hub/featured.toml) names, as `first_run`, the can whose approval the home page
 shows: once it's collected, `cant approve NAME:VERSION` runs as a user would, and what it prints
 goes to OUT/first-run.json, with this machine's home directory written as ~.
+
+--community FILE (hub/community.toml, 14.6b) collects other publishers' cans for the Community
+section: per source, its catalog and bundle downloaded to OUT/community/SOURCE/index.json,
+added and checked as a user's `cant` would (`cant source add`, `cant catalog check` of that very
+file against the source's identity and namespace), its trust rule written to this run's
+policy.toml, then each can's latest version pulled on this platform, checked against the
+catalog's index digest, and `cant inspect --json` of it written to
+OUT/community/SOURCE/NAME/PLATFORM.json. A source or can that fails is left out with a
+warning: other publishers never stop the hub. --check-community FILE is the pull request
+check (community.yml): every source added and checked with --pull, what would be listed as
+Markdown on stdout; exits 1 if any source fails. Both need XDG_CONFIG_HOME set to a directory
+of this run's own.
 
 The registry is read without a token: the cans are public. Nothing here is trusted by hub.py
 beyond what `cant inspect` says about a can `cant pull` verified; the tags only name versions.
@@ -396,6 +409,165 @@ def collect(recipes, out, with_versions, show=None):
     print(f"hub_collect: {pulled} cans collected on {here}, {skipped} left out")
 
 
+# ---- Community catalogs (14.6b) --------------------------------------------------------------
+
+GITHUB_ISSUER = "https://token.actions.githubusercontent.com"
+SOURCE_KEYS = {"name", "catalog", "namespace", "identity", "issuer"}
+SOURCE_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
+CAN_NAME = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
+# What goes into policy.toml and command lines: no quote, backslash, space or control.
+PLAIN = re.compile(r"[!#-\[\]-~]+")
+MAX_CATALOG = 5 * 1024 * 1024
+
+
+class LeftOut(Exception):
+    """A community source, or one of its cans, that this build leaves out."""
+
+
+def community_sources(path):
+    """hub/community.toml's sources, checked: the keys, the shapes, sorted by name."""
+    with open(path, "rb") as f:
+        conf = tomllib.load(f)
+    if set(conf) - {"source"}:
+        sys.exit(f"hub_collect: {path}: only [[source]] tables")
+    out = []
+    for s in conf.get("source", []):
+        what = f"{path}: source {s.get('name')!r}"
+        if set(s) - SOURCE_KEYS or {"name", "catalog", "namespace", "identity"} - set(s):
+            sys.exit(f"hub_collect: {what}: keys are name, catalog, namespace, identity and issuer")
+        s = dict(s, issuer=s.get("issuer", GITHUB_ISSUER))
+        if not all(isinstance(v, str) and PLAIN.fullmatch(v) for v in s.values()):
+            sys.exit(f"hub_collect: {what}: values are plain strings (no quotes, spaces or backslashes)")
+        if not SOURCE_NAME.fullmatch(s["name"]) or s["name"] in ("cantainer", "localhost"):
+            sys.exit(f"hub_collect: {what}: not a source name")
+        if not s["catalog"].startswith("https://") or not s["identity"].startswith("https://"):
+            sys.exit(f"hub_collect: {what}: the catalog and the identity are https:// URLs")
+        ns = s["namespace"]
+        if "/" not in ns or ns == f"{REGISTRY}/{NAMESPACE}" or ns.startswith(f"{REGISTRY}/{NAMESPACE}/"):
+            sys.exit(f"hub_collect: {what}: namespace {ns} isn't REGISTRY/PATH outside {REGISTRY}/{NAMESPACE}")
+        out.append(s)
+    names = [s["name"] for s in out]
+    if names != sorted(set(names)):
+        sys.exit(f"hub_collect: {path}: sources aren't sorted by name, or a name repeats")
+    return out
+
+
+def trust_rule(s):
+    """The policy.toml rule a user adds to trust the source's cans."""
+    return (f'[[trust]]\nmatch    = "{s["namespace"]}/*"\nidentity = "{s["identity"]}"\n'
+            f'issuer   = "{s["issuer"]}"\n')
+
+
+def add_trust(s, environ=os.environ):
+    config = environ.get("XDG_CONFIG_HOME")
+    if not config:
+        sys.exit("hub_collect: set XDG_CONFIG_HOME to a directory of this run's own")
+    os.makedirs(os.path.join(config, "cantainer"), exist_ok=True)
+    with open(os.path.join(config, "cantainer", "policy.toml"), "a", encoding="utf-8") as f:
+        f.write("\n" + trust_rule(s))
+
+
+def download(url, path, opener=get):
+    try:
+        with opener(url) as r:
+            data = r.read(MAX_CATALOG + 1)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise LeftOut(f"{url}: {e}") from None
+    if len(data) > MAX_CATALOG:
+        raise LeftOut(f"{url}: over 5 MiB")
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def checked_source(s, d, run=cant, opener=get, pull_cans=False):
+    """The source's catalog in d/index.json, its bundle beside it, added and checked as a
+    user's cant would; its trust rule in this run's policy.toml. The catalog, parsed, and what
+    `cant catalog check` printed."""
+    os.makedirs(d, exist_ok=True)
+    catalog = os.path.join(d, "index.json")
+    download(s["catalog"], catalog, opener)
+    download(s["catalog"] + ".sigstore.json", catalog + ".sigstore.json", opener)
+    added = run("source", "add", s["name"], s["catalog"], "--identity", s["identity"],
+                "--issuer", s["issuer"], "--namespace", s["namespace"])
+    if added.returncode != 0:
+        raise LeftOut(f"cant source add: {added.stderr.strip()}")
+    add_trust(s)
+    checked = run("catalog", "check", catalog, "--identity", s["identity"], "--issuer", s["issuer"],
+                  "--namespace", s["namespace"], *(["--pull"] if pull_cans else []))
+    if checked.returncode != 0:
+        raise LeftOut(f"cant catalog check: {(checked.stdout + checked.stderr).strip()}")
+    with open(catalog, encoding="utf-8") as f:
+        return json.load(f), checked.stdout
+
+
+def collect_source(s, out, here, run=cant, opener=get, pull_one=pull):
+    d = os.path.join(out, "community", s["name"])
+    cat, _ = checked_source(s, d, run, opener)
+    file = here.replace("/", "-") + ".json"
+    collected = 0
+    for e in cat.get("cans", []):
+        name, latest = e.get("name", ""), e.get("latest", "")
+        if not CAN_NAME.fullmatch(name):
+            print(f"::warning::hub_collect: {s['name']}: odd can name {name!r}; left out")
+            continue
+        v = next((v for v in e.get("versions", []) if v.get("version") == latest), {})
+        if here not in [p.get("platform") for p in v.get("platforms", [])]:
+            print(f"{s['name']}/{name} {latest}: no {here} build")
+            continue
+        ref = f"{s['namespace']}/{name}:{latest}"
+        p = pull_one(ref, run)
+        i = run("inspect", "--json", ref) if p.returncode == 0 else p
+        if i.returncode != 0:
+            print(f"::warning::hub_collect: {ref} left out: {i.stderr.strip()}")
+            continue
+        facts = json.loads(i.stdout)
+        if (facts.get("pin") or {}).get("index") != v.get("index"):
+            print(f"::warning::hub_collect: {ref} left out: it isn't the index the catalog names")
+            continue
+        os.makedirs(os.path.join(d, name), exist_ok=True)
+        write(os.path.join(d, name, file), facts)
+        print(f"{s['name']}/{name} {latest}: {here} collected")
+        collected += 1
+    return collected
+
+
+def community(path, out, here=None, run=cant, opener=get):
+    """Every community source's cans on this platform; a source that fails is left out."""
+    here = here or this_platform()
+    for s in community_sources(path):
+        try:
+            n = collect_source(s, out, here, run, opener)
+            print(f"hub_collect: community source {s['name']}: {n} cans collected on {here}")
+        except (LeftOut, ValueError, KeyError, TypeError) as e:
+            print(f"::warning::hub_collect: community source {s['name']} left out: {e}")
+
+
+def check_community(path, out_dir, run=cant, opener=get):
+    """The pull request check: every source added and checked with --pull. Markdown on
+    stdout, the failures last; True if every source passed."""
+    lines, failed = ["### Community sources", ""], []
+    for s in community_sources(path):
+        try:
+            cat, said = checked_source(s, os.path.join(out_dir, s["name"]), run, opener, pull_cans=True)
+        except (LeftOut, ValueError) as e:
+            failed.append(f"- **{s['name']}**: " + str(e).replace("\n", " ")[:2000])
+            continue
+        lines += [f"**{s['name']}** ({s['catalog']}, cans in `{s['namespace']}`, signed by `{s['identity']}`): "
+                  f"would be listed as", "", "| Can | Version | Platforms | Network |", "|---|---|---|---|"]
+        for e in cat.get("cans", []):
+            v = (e.get("versions") or [{}])[0]
+            net = (e.get("rights") or {}).get("network")
+            net = "none" if net is None else "any host" if net == "any" else "named hosts"
+            cell = lambda x: str(x).replace("|", "\\|").replace("\n", " ")[:200]
+            lines.append(f"| `{cell(s['name'])}/{cell(e.get('name'))}` | {cell(e.get('latest'))} | "
+                         f"{cell(', '.join(p.get('platform', '') for p in v.get('platforms', [])))} | {net} |")
+        lines += ["", "```", said.strip()[:4000], "```", ""]
+    if failed:
+        lines += ["**Not listable:**", "", *failed, ""]
+    print("\n".join(lines))
+    return not failed
+
+
 def write(path, value):
     with open(path, "w") as f:
         json.dump(value, f, indent=1, sort_keys=True)
@@ -496,7 +668,88 @@ def self_test():
     assert handshake(["/nonexistent/canx"], {}, ".")[1].startswith("it didn't start")
     assert exited(["no kubeconfig\n", "\n"]) == "it exited without answering: no kubeconfig"
     assert exited(["\n"]) == exited([]) == "it exited without answering"
+    community_self_test()
     print("hub_collect.py: self-test passed")
+
+
+def community_self_test():
+    import io
+    import tempfile
+    from types import SimpleNamespace as R
+    with tempfile.TemporaryDirectory() as tmp:
+        conf = os.path.join(tmp, "community.toml")
+        good = ('[[source]]\nname = "acme"\ncatalog = "https://acme.example/index.json"\n'
+                'namespace = "ghcr.io/acme"\nidentity = "https://github.com/acme/cans/.github/workflows/p.yml@refs/heads/main"\n')
+        with open(conf, "w") as f:
+            f.write(good + good.replace("acme", "bad"))
+        srcs = community_sources(conf)
+        assert [x["name"] for x in srcs] == ["acme", "bad"] and srcs[0]["issuer"] == GITHUB_ISSUER, srcs
+        for text, want in [(good.replace('name = "acme"', 'name = "cantainer"'), "not a source name"),
+                           (good.replace("ghcr.io/acme", "ghcr.io/cantainer/x"), "outside"),
+                           (good.replace('"https://acme.example', '"http://acme.example'), "https://"),
+                           (good + 'extra = "x"\n', "keys are"),
+                           (good.replace('ghcr.io/acme"', 'ghcr.io/acme" \n# "'), None),
+                           (good.replace("ghcr.io/acme", 'ghcr.io/a\\"b'), "plain strings"),
+                           (good.replace("acme", "zed") + good, "sorted")]:
+            with open(conf, "w") as f:
+                f.write(text)
+            try:
+                community_sources(conf)
+            except SystemExit as e:
+                assert want and want in str(e), (want, e)
+            else:
+                assert want is None, want
+        assert trust_rule(srcs[0]).startswith('[[trust]]\nmatch    = "ghcr.io/acme/*"\n')
+
+        idx = "sha256:" + "a" * 64
+        cat = {"cans": [
+            {"name": "tool", "latest": "1.0", "versions": [{"version": "1.0", "index": idx, "platforms": [{"platform": "linux/amd64"}]}]},
+            {"name": "mac", "latest": "2.0", "versions": [{"version": "2.0", "index": idx, "platforms": [{"platform": "darwin/arm64"}]}]},
+            {"name": "moved", "latest": "1.0", "versions": [{"version": "1.0", "index": idx, "platforms": [{"platform": "linux/amd64"}]}]},
+        ]}
+        def opener(url):
+            if "bad.example" in url:
+                raise urllib.error.URLError("no route")
+            return io.BytesIO(json.dumps(cat).encode() if url.endswith("index.json") else b"{}")
+        calls = []
+        def run(*a):
+            calls.append(a)
+            if a[0] == "inspect":
+                moved = "moved" in a[2]
+                return R(returncode=0, stdout=json.dumps({"pin": {"index": "sha256:" + "b" * 64 if moved else idx}}), stderr="")
+            return R(returncode=0, stdout="checked\n", stderr="")
+        out = os.path.join(tmp, "out")
+        os.environ["XDG_CONFIG_HOME"] = os.path.join(tmp, "config")
+        n = collect_source(srcs[0], out, "linux/amd64", run, opener, pull_one=lambda ref, run: R(returncode=0, stderr=""))
+        assert n == 1, n  # mac: no build here; moved: another index than the catalog's
+        assert os.path.isfile(os.path.join(out, "community", "acme", "tool", "linux-amd64.json"))
+        assert not os.path.exists(os.path.join(out, "community", "acme", "moved"))
+        assert ("source", "add", "acme", "https://acme.example/index.json", "--identity", srcs[0]["identity"],
+                "--issuer", GITHUB_ISSUER, "--namespace", "ghcr.io/acme") in calls, calls
+        assert ("catalog", "check", os.path.join(out, "community", "acme", "index.json"), "--identity", srcs[0]["identity"],
+                "--issuer", GITHUB_ISSUER, "--namespace", "ghcr.io/acme") in calls, calls
+        with open(os.path.join(tmp, "config", "cantainer", "policy.toml")) as f:
+            assert 'match    = "ghcr.io/acme/*"' in f.read()
+        # A refused source is left out, never an error.
+        refused = lambda *a: R(returncode=1, stdout="", stderr="signed by someone else") if a[0] == "source" else run(*a)
+        try:
+            collect_source(srcs[0], out, "linux/amd64", refused, opener)
+        except LeftOut as e:
+            assert "signed by someone else" in str(e), e
+        else:
+            raise AssertionError("a refused source was collected")
+        with open(conf, "w") as f:
+            f.write(good + good.replace("acme", "bad"))
+        community(conf, out, "linux/amd64", run, opener)  # bad.example unreachable: a warning only
+        # The pull request check: with --pull, the table, and a failure makes it false.
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            ok = check_community(conf, os.path.join(tmp, "check"), run, opener)
+        text = buf.getvalue()
+        assert not ok and "| `acme/tool` | 1.0 | linux/amd64 | none |" in text and "**bad**" in text, text
+        assert any(c[:2] == ("catalog", "check") and c[-1] == "--pull" for c in calls)
+        del os.environ["XDG_CONFIG_HOME"]
 
 
 def main():
@@ -504,12 +757,16 @@ def main():
     if args == ["--self-test"]:
         self_test()
         return
+    if len(args) == 2 and args[0] == "--check-community":
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            sys.exit(0 if check_community(args[1], d) else 1)
     opts, with_versions = {}, False
     it = iter(args)
     for a in it:
         if a == "--versions":
             with_versions = True
-        elif a in ("--recipes", "--out", "--featured"):
+        elif a in ("--recipes", "--out", "--featured", "--community"):
             opts[a] = next(it, None)
         else:
             sys.exit(__doc__.split("\n\n")[1])
@@ -520,6 +777,8 @@ def main():
         with open(opts["--featured"], "rb") as f:
             show = tomllib.load(f).get("first_run")
     collect(opts["--recipes"], opts["--out"], with_versions, show)
+    if opts.get("--community"):
+        community(opts["--community"], opts["--out"])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,50 @@
+{
+ "catalog_version": 1,
+ "publisher": {
+  "name": "Acme <script>",
+  "namespace": "ghcr.io/acme",
+  "url": "https://acme.example/"
+ },
+ "generated": "2026-12-24T00:00:00Z",
+ "cans": [
+  {
+   "name": "impostor",
+   "description": "Signed by someone else: left out.",
+   "latest": "0.3.1",
+   "versions": [
+    {
+     "version": "0.3.1",
+     "index": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+     "platforms": [
+      {
+       "platform": "linux/amd64"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "notes",
+   "description": "Take notes in a folder you pick. <img src=x onerror=alert(1)>",
+   "category": "mcp-server",
+   "keywords": [
+    "notes",
+    "markdown",
+    "Bad Word"
+   ],
+   "homepage": "javascript:alert(1)",
+   "latest": "0.3.1",
+   "versions": [
+    {
+     "version": "0.3.1",
+     "index": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+     "platforms": [
+      {
+       "platform": "linux/amd64"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

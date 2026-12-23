@@ -1,0 +1,48 @@
+name: community
+
+# The check on a pull request that lists a catalog on Can Hub's Community section (14.6b;
+# hub/community.toml, cantainer docs/guides/publishing-cans.md "Being listed on Can Hub"). For
+# every listed source, as a user's cant would: `cant source add` (the name, the namespace
+# outside Cantainer's and apart from the others', the catalog's signature by `identity`), then
+# `cant catalog check --pull` (the format's rules, no can named like Cantainer's, and every can
+# pulled with the publisher's signer and compared with what the catalog says). What would be
+# listed goes to the job summary; any failure fails the check. A maintainer merges; the hub's
+# next deploy collects the cans (hub.yml).
+#
+# Nothing here runs a can or builds one: cant pull only fetches and verifies. No secret, and
+# the pull request's code isn't trusted beyond reading hub/community.toml with this branch's
+# ci/hub_collect.py (a change to that script is a change to hub.yml's checks, reviewed as such).
+
+on:
+  pull_request:
+    paths: [hub/community.toml, ci/hub_collect.py, .github/workflows/community.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: community-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
+        uses: cantainer/setup-cant@v0
+        with:
+          version: "0.0.51"
+      - name: Each source, added and checked as a user's cant would, every can pulled
+        shell: bash
+        run: |
+          set -o pipefail
+          XDG_DATA_HOME=$(mktemp -d); XDG_CONFIG_HOME=$(mktemp -d); XDG_CACHE_HOME=$(mktemp -d)
+          export XDG_DATA_HOME XDG_CONFIG_HOME XDG_CACHE_HOME
+          unset CANT_REGISTRY_USER CANT_REGISTRY_TOKEN
+          python3 -I ci/hub_collect.py --self-test
+          python3 -I ci/hub_collect.py --check-community hub/community.toml | tee -a "$GITHUB_STEP_SUMMARY"
