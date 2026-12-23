@@ -36,10 +36,12 @@ Tools and agents can read it; it's regenerated whenever a can is published.
 
 New releases are in an Atom feed, [`feed.xml`](feed.xml), for feed readers.
 
-It's signed by the workflow that generates it, with its bundle beside it at `index.json.sigstore.json`:
+It's signed by the workflow that generates it: an attestation, with its bundle beside it at
+`index.json.sigstore.json`. `cant search` checks it; with cosign:
 
 ```sh
-cosign verify-blob --bundle index.json.sigstore.json \
+cosign verify-blob-attestation --bundle index.json.sigstore.json \
+  --type https://cantainer.github.io/cantainer/spec/catalog/v1 \
   --certificate-identity https://github.com/cantainer/cans/.github/workflows/hub.yml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com index.json
 ```
