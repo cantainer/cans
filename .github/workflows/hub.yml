@@ -225,9 +225,12 @@ jobs:
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
           # The site's own pages are checked by hub_check.py at every build; shields.io and
-          # the docs' install script are checked where they're made.
+          # the docs' install script are checked where they're made. npmjs.com answers 403 to
+          # every automated client (first weekly run, 2026-12-21), so its package pages are
+          # left out; each build fetches the package itself from registry.npmjs.org.
           args: >-
             --no-progress --max-retries 4 --retry-wait-time 10 --accept 200,206,429
             --exclude '^https://cantainer\.github\.io/cans/' --exclude '^https://img\.shields\.io/'
+            --exclude '^https://www\.npmjs\.com/'
             ${{ env.PAGES }}
           fail: true
