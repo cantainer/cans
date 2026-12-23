@@ -5,6 +5,9 @@
     recipes.py --all               every recipe
     recipes.py --darwin NAMES_JSON those of NAMES_JSON with a darwin build ([build.darwin]):
                                    the macOS rows of the test and reports jobs (ci/darwin.sh)
+    recipes.py --check-names OLD_JSON  refuses a recipe added since OLD_JSON (the names before
+                                   the change) whose name is one canx reserves, or one edit
+                                   from another recipe's (a lookalike)
     recipes.py --self-test
 
 With no changed files (a manual run, or a diff that couldn't be computed: pass --all), every
@@ -46,6 +49,35 @@ def with_darwin(names, root=ROOT):
     return [n for n in names if has(n)]
 
 
+# canx's command words (cantainer cant_registry::catalog::RESERVED; ci/hub.py refuses them too).
+CANX_RESERVED = frozenset({"help", "info", "list", "run", "search", "source", "update", "x"})
+
+
+def one_edit(a, b):
+    """True when `a` and `b` differ by exactly one insertion, deletion or substitution
+    (cantainer's lookalike rule: equal, or one edit, from another name)."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i + (len(a) == len(b)):] == b[i + 1:]
+
+
+def name_problems(old, now):
+    """Why each recipe in `now` but not in `old` may not have its name."""
+    out = []
+    for name in sorted(set(now) - set(old)):
+        if name in CANX_RESERVED:
+            out.append(f"{name}: a word canx reserves for its commands")
+        near = [o for o in now if o != name and one_edit(name, o)]
+        if near:
+            out.append(f"{name}: one letter from {', '.join(near)}; choose a name people won't confuse with it")
+    return out
+
+
 def self_test():
     rs = ["a", "b", "c"]
     assert select(["recipes/b/Canfile"], rs) == ["b"]
@@ -58,6 +90,15 @@ def self_test():
     assert "server-memory" in all_recipes()
     assert with_darwin(["server-memory"]) == ["server-memory"]
     assert with_darwin([]) == []
+    assert one_edit("server-memory", "server-memorry") and one_edit("server-memory", "server-memorx")
+    assert one_edit("jq", "jqq") and one_edit("ab", "b") and one_edit("ab", "a")
+    assert not one_edit("jq", "jq") and not one_edit("jq", "yq-x") and not one_edit("abc", "bca")
+    assert name_problems(["server-memory"], ["server-memory", "server-memorry"]) == [
+        "server-memorry: one letter from server-memory; choose a name people won't confuse with it"]
+    assert name_problems(["a"], ["a", "search"]) == ["search: a word canx reserves for its commands"]
+    # Only new names are judged; old neighbours stay.
+    assert name_problems(["mcp-a", "mcp-b"], ["mcp-a", "mcp-b", "other"]) == []
+    assert name_problems(all_recipes(), all_recipes()) == []
     print("recipes.py: self-test passed")
 
 
@@ -66,6 +107,11 @@ def main():
     if args == ["--self-test"]:
         self_test()
         return
+    if len(args) == 2 and args[0] == "--check-names":
+        problems = name_problems(json.loads(args[1]), all_recipes())
+        for p in problems:
+            print(f"recipes.py: {p}", file=sys.stderr)
+        sys.exit(1 if problems else 0)
     if len(args) == 2 and args[0] == "--darwin":
         print(json.dumps(with_darwin(json.loads(args[1])), separators=(",", ":")))
         return

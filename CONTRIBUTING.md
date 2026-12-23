@@ -1,0 +1,100 @@
+# Contributing a can
+
+A can here is one recipe, `recipes/NAME/Canfile`, in a pull request. CI builds it, tests it,
+scans it and shows what it may do; once a maintainer merges it, it's built again on `main`,
+signed, published to `ghcr.io/cantainer/NAME` and listed on
+[Can Hub](https://cantainer.github.io/cans/). You can also
+[ask for a can](https://github.com/cantainer/cans/issues/new?template=request-a-can.yml)
+without writing one.
+
+Publishing cans of your own, in your own registry and catalog, is a different path:
+[Publishing cans](https://cantainer.github.io/cantainer/latest/guides/publishing-cans/).
+
+## What makes a good can
+
+A recipe is accepted when:
+
+- **The upstream is real and maintained**: a published npm or PyPI package, or a release with
+  checksums, from the project itself. The can's `version` is upstream's.
+- **Its license is clear.** Every package the lock pins has a license `ci/licenses.py` knows,
+  or a reviewed exception; a `binary` recipe names its `spdx` and `source_url`. Copyleft parts
+  carry their sources (`cant push` refuses them otherwise).
+- **The label is the narrowest that works**: only the files, hosts and variables the program
+  needs, each with a comment saying why. No `network = true` where an allow list will do.
+- **It proves it starts**: a `[test]`, and for an MCP server `[[test.call]]`s of tools that
+  work without an account, so CI (and `cant lint`) see real work.
+- **Its name is upstream's**, or close to it; not a word `canx` reserves for its commands
+  (`help`, `info`, `list`, `run`, `search`, `source`, `update`, `x`) and not one letter from
+  another can's name.
+- **`[about]`** gives Can Hub a category, keywords and the upstream homepage.
+
+## Step by step
+
+1. [Install Cantainer](https://cantainer.github.io/cantainer/latest/getting-started/install/)
+   (Linux, or a Mac with Apple silicon).
+2. Copy the closest recipe and change it. One of each kind:
+   - an npm package: [server-memory](recipes/server-memory/Canfile);
+   - a PyPI package: [mcp-server-fetch](recipes/mcp-server-fetch/Canfile);
+   - a release archive of a Go program: [github-mcp-server](recipes/github-mcp-server/Canfile);
+   - a release with libraries and a large file beside it: [qwen3-0.6b](recipes/qwen3-0.6b/Canfile).
+
+   The fields are in the [Canfile reference](https://cantainer.github.io/cantainer/latest/reference/canfile/);
+   the README's [Adding a can](README.md) says what each part is for.
+3. `cant build --lock recipes/NAME/Canfile`, then `cant build recipes/NAME/Canfile -o NAME.can`
+   and `cant run ./NAME.can …` to check it works. `cant lint ./NAME.can …` lists what the
+   sandbox refused and what the label grants that the run never used.
+4. Update the README's table: `python3 -I ci/hub.py readme --recipes recipes README.md`.
+5. Commit the Canfile with its lock (and the table), and open the pull request. The template
+   asks the questions a reviewer will.
+
+## What CI checks on your pull request
+
+Pull requests run with read-only permissions and no secrets: nothing is pushed or signed until
+the recipe is merged. For each recipe the change touches, on Linux x86-64 and arm64 (and on
+macOS for a recipe with `[build.darwin]`):
+
+| Check | Fails when |
+|---|---|
+| Build from the lock | the lock is stale or a pinned file changed |
+| Licenses (`ci/licenses.py`) | a package has no known license and no exception |
+| Name (`ci/recipes.py --check-names`) | a new recipe takes a reserved word or a lookalike name |
+| README table | it isn't what the recipes say |
+| `[test]`, and under `cant lint` | the test fails (lint's findings are report-only) |
+| Scans (gitleaks, osv, GuardDog; `ci/gate.py`) | a blocking finding isn't in `recipes/NAME/accepted.toml` |
+| Through `canx`, from a registry | the can doesn't run as users will run it |
+| **Rights** (`ci/rights.py`) | the can may do something the published one may not, and `recipes/NAME/accepted-rights.toml` doesn't say why |
+
+Each job's summary shows the details: the label, the scan findings and, under **Rights**, a
+table of what changed against `ghcr.io/cantainer/NAME:latest` (for a new recipe, every right
+it asks for).
+
+### When a can needs a new right
+
+A right added on purpose is fine; it has to be visible. Name it, with the reason, in
+`recipes/NAME/accepted-rights.toml`:
+
+```toml
+[[accepted]]
+right = "network.hosts"
+value = "api.example.com:443"
+reason = "The server's own API; every tool calls it."
+```
+
+`right` is one of `read`, `write`, `exec`, `cants`, `env`, `unix_sockets`, `chmod_by_path`,
+`network` (`value = "any"`), `network.hosts` and `network.from_env`; `value` is the path,
+host, variable or program, as the summary's table shows it. Once the can is published with
+that right, the entry matches nothing and the check calls it stale: remove it then.
+
+A scanner finding that doesn't apply goes in `recipes/NAME/accepted.toml` the same way (see
+[ci/gate.py](ci/gate.py)).
+
+## After the merge
+
+`main` builds the recipe again, signs the can keyless (Sigstore, this repository's
+`build.yml`), pushes it, pulls it back and runs it without a token, scans it and attests the
+reports, then regenerates Can Hub. Every Tuesday [bump-base](.github/workflows/bump-base.yml)
+moves the recipes to that day's Debian snapshot; a new upstream version is a pull request
+changing `version` and the lock.
+
+Work here is tracked in the [Cantainer project](https://github.com/orgs/cantainer/projects/1).
+A pull request that adds a requested can names the issue it closes.

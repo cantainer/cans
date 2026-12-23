@@ -53,8 +53,10 @@ checks each can itself.
 
 Open a pull request in [cantainer/cans](https://github.com/cantainer/cans) with a
 `recipes/NAME/Canfile` ([the Canfile reference](https://cantainer.github.io/cantainer/latest/reference/canfile/)).
-CI builds it, tests it and shows its label; once merged, it's built, signed, published and
-listed here.
+CI builds it, tests it and shows its label, and what it may do that the published can may
+not; once merged, it's built, signed, published and listed here.
+[CONTRIBUTING.md](https://github.com/cantainer/cans/blob/main/CONTRIBUTING.md) says what's
+accepted and how; or [ask for a can](https://github.com/cantainer/cans/issues/new?template=request-a-can.yml).
 
 ## Badges
 
