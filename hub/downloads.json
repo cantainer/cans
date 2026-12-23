@@ -1,0 +1,119 @@
+{
+ "cans": {
+  "brave-search-mcp-server": [
+   {
+    "date": "2026-12-23",
+    "total": 2624
+   }
+  ],
+  "context7": [
+   {
+    "date": "2026-12-23",
+    "total": 2627
+   }
+  ],
+  "exa-mcp-server": [
+   {
+    "date": "2026-12-23",
+    "total": 2672
+   }
+  ],
+  "firecrawl-mcp": [
+   {
+    "date": "2026-12-23",
+    "total": 2664
+   }
+  ],
+  "github-mcp-server": [
+   {
+    "date": "2026-12-23",
+    "total": 2430
+   }
+  ],
+  "gitleaks": [
+   {
+    "date": "2026-12-23",
+    "total": 29137
+   }
+  ],
+  "guarddog": [
+   {
+    "date": "2026-12-23",
+    "total": 18025
+   }
+  ],
+  "kubernetes-mcp-server": [
+   {
+    "date": "2026-12-23",
+    "total": 2362
+   }
+  ],
+  "mcp-grafana": [
+   {
+    "date": "2026-12-23",
+    "total": 2388
+   }
+  ],
+  "mcp-remote": [
+   {
+    "date": "2026-12-23",
+    "total": 2614
+   }
+  ],
+  "mcp-server-fetch": [
+   {
+    "date": "2026-12-23",
+    "total": 2719
+   }
+  ],
+  "mcp-server-time": [
+   {
+    "date": "2026-12-23",
+    "total": 2870
+   }
+  ],
+  "notion-mcp-server": [
+   {
+    "date": "2026-12-23",
+    "total": 2615
+   }
+  ],
+  "qwen3-0.6b": [
+   {
+    "date": "2026-12-23",
+    "total": 2354
+   }
+  ],
+  "server-filesystem": [
+   {
+    "date": "2026-12-23",
+    "total": 2645
+   }
+  ],
+  "server-memory": [
+   {
+    "date": "2026-12-23",
+    "total": 3117
+   }
+  ],
+  "server-sequential-thinking": [
+   {
+    "date": "2026-12-23",
+    "total": 2683
+   }
+  ],
+  "supabase-mcp-server": [
+   {
+    "date": "2026-12-23",
+    "total": 2607
+   }
+  ],
+  "terraform-mcp-server": [
+   {
+    "date": "2026-12-23",
+    "total": 2332
+   }
+  ]
+ },
+ "source": "github.com package pages (Total downloads)"
+}

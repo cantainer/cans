@@ -145,6 +145,14 @@
       }
     });
     shown.sort(function (a, b) {
+      if (want.sort === "downloads") {
+        // hub.py writes each card's count (-1: none counted, so last).
+        const da = Number(a.li.dataset.downloads || -1);
+        const db = Number(b.li.dataset.downloads || -1);
+        if (da !== db) {
+          return db - da;
+        }
+      }
       if (want.sort === "released" && a.f.released !== b.f.released) {
         return b.f.released - a.f.released; // unknown dates last
       }
