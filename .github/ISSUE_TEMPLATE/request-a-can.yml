@@ -1,0 +1,31 @@
+name: Request a can
+description: Ask for a program or MCP server to be packed as a can here.
+title: "Can: "
+body:
+  - type: input
+    id: upstream
+    attributes:
+      label: Upstream
+      description: The package (npm, PyPI) or release page, from the project itself.
+      placeholder: https://www.npmjs.com/package/…
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it's for
+      description: What you'd use it for, and with which client or agent.
+    validations:
+      required: true
+  - type: textarea
+    id: needs
+    attributes:
+      label: What it needs
+      description: >-
+        As far as you know: the hosts it talks to, the files or directories it reads or
+        writes, the credentials or variables it takes, other programs it runs.
+  - type: input
+    id: license
+    attributes:
+      label: License
+      placeholder: MIT

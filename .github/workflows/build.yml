@@ -43,7 +43,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.45
+        default: 0.0.51
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -56,7 +56,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.45' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.51' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:
@@ -88,6 +88,7 @@ jobs:
           python3 -I ci/osv.py --self-test
           python3 -I ci/bump-base.py --self-test
           python3 -I ci/recipes.py --self-test
+          python3 -I ci/rights.py --self-test
       # Only the recipes a change touches, when it stays inside recipes/NAME/; every recipe for
       # any other change, a manual run, or a diff that can't be computed (ci/recipes.py).
       - id: list
@@ -107,6 +108,11 @@ jobs:
             names=$(python3 -I ci/recipes.py $changed)
           else
             names=$(python3 -I ci/recipes.py --all)
+          fi
+          # A recipe added by this change mustn't take a reserved word or a lookalike name.
+          if [ -n "$from" ] && [ "$from" != 0000000000000000000000000000000000000000 ]; then
+            old=$(git ls-tree --name-only "$from" recipes/ | sed 's#^recipes/##' | jq -R . | jq -sc .)
+            python3 -I ci/recipes.py --check-names "$old"
           fi
           darwin=$(python3 -I ci/recipes.py --darwin "$names")
           echo "recipes: $names"
@@ -170,6 +176,9 @@ jobs:
         run: ci/test-can.sh osv "$NAME" >> "$GITHUB_STEP_SUMMARY"
       - name: Scan, and stop on a finding nobody accepted
         run: ci/test-can.sh scan "$NAME" "$PWD/$NAME.can"
+      - name: What it may do, against the published can (stops on a right nobody accepted)
+        if: github.event_name == 'pull_request'
+        run: ci/test-can.sh rights "$NAME" "$PWD/$NAME.can"
       - name: The same through canx, pulled from a registry
         run: |
           docker run -d --rm -p 127.0.0.1:5000:5000 --name registry \

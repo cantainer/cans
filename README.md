@@ -87,7 +87,9 @@ A build downloads only the pinned files, checks every hash, runs npm (for Node r
 cant with no network, strips the binaries and packs. A Canfile committed here builds to the same
 can digest every time.
 
-**Adding a can** is one directory with one `Canfile` in a pull request:
+**Adding a can** is one directory with one `Canfile` in a pull request
+([CONTRIBUTING.md](CONTRIBUTING.md): what's accepted, what CI checks, and how to explain a new
+right):
 
 1. Write the top part: `name`, `version` (upstream's), `description`, `[build]` (a `runtime`
    preset, `node@VERSION` or `binary`, and a source, `npm` or `url`), the label
@@ -225,7 +227,8 @@ macOS runner is free nothing is deployed and the site stays as it was. A valid s
 Work on these recipes and their CI is managed with Cantainer's, in the GitHub project
 [Cantainer](https://github.com/orgs/cantainer/projects/1): every piece of work is an issue here
 or in [cantainer/cantainer](https://github.com/cantainer/cantainer) (phases there carry the
-`phase` label). Open an issue for a can you'd like, or a pull request with its Canfile that
+`phase` label). [Ask for a can](https://github.com/cantainer/cans/issues/new?template=request-a-can.yml)
+you'd like, or open a pull request with its Canfile ([CONTRIBUTING.md](CONTRIBUTING.md)) that
 names the issue it closes.
 
 ## Licenses and sources

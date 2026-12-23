@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Publish cans of your own
+    url: https://cantainer.github.io/cantainer/latest/guides/publishing-cans/
+    about: Your own registry and signed catalog, which anyone can add with cant source add.
+  - name: Cantainer itself (cant, canx)
+    url: https://github.com/cantainer/cantainer/issues
+    about: Bugs and ideas for the runtime go to cantainer/cantainer.

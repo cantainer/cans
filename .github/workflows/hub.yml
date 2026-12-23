@@ -47,7 +47,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.45' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.51' }}
 
 jobs:
   fixtures:

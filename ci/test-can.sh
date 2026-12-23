@@ -10,6 +10,9 @@
 #                                  gate: fails on a blocking finding accepted.toml doesn't name
 #   ci/test-can.sh canx NAME CAN   pushed to the registry on 127.0.0.1:5000 (started by the
 #                                  caller), approved, and tested again through canx
+#   ci/test-can.sh rights NAME CAN what the can may do against the published can's (pull
+#                                  requests): a table in the summary; fails on a right added
+#                                  that recipes/NAME/accepted-rights.toml doesn't name
 #
 # ARCH (amd64, arm64 or darwin) names the row in the job summary.
 set -euo pipefail
@@ -95,8 +98,33 @@ canx)
     CAN_TEST_RUNNER=canx python3 -I "recipes/$name/test.py" "$canfile" "$ref"
   fi
   ;;
+rights)
+  # The published can, pulled as anyone would (its signature checked against the built-in
+  # rule), is ghcr.io/cantainer/NAME:latest. GHCR refuses a pull token for a package that
+  # doesn't exist (403): a recipe never published, whose every right is new.
+  can=${3:?can}
+  XDG_DATA_HOME=$(mktemp -d)
+  XDG_CONFIG_HOME=$(mktemp -d)
+  export XDG_DATA_HOME XDG_CONFIG_HOME
+  new=$(mktemp) old=$(mktemp) out=$(mktemp)
+  cant inspect --json "$can" > "$new"
+  ref="ghcr.io/cantainer/$name:latest"
+  code=$(curl -s -o /dev/null -w '%{http_code}' "https://ghcr.io/token?scope=repository:cantainer/$name:pull")
+  if [ "$code" = 403 ]; then
+    echo "$ref: not published yet"
+    published=()
+  else
+    cant pull --quiet "$ref"
+    cant inspect --json "$ref" > "$old"
+    published=("$old")
+  fi
+  python3 -I ci/rights.py "$name" "$new" "${published[@]}" > "$out" && status=0 || status=$?
+  cat "$out"
+  sed "s/^### Rights: .*/&, $arch/" "$out" >> "$summary"
+  exit "$status"
+  ;;
 *)
-  echo "test-can.sh: unknown step $step (test, osv, scan or canx)" >&2
+  echo "test-can.sh: unknown step $step (test, osv, scan, canx or rights)" >&2
   exit 2
   ;;
 esac
