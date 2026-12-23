@@ -52,7 +52,7 @@ checks each can itself.
 ## Download counts
 
 A can's count is how often its package was downloaded, as GitHub's package page shows it,
-read once a day ([`ci/downloads.py`](https://github.com/cantainer/cans/blob/main/ci/downloads.py))
+read once a day ([`ci/hub_downloads.py`](https://github.com/cantainer/cans/blob/main/ci/hub_downloads.py))
 and kept in [`hub/downloads.json`](https://github.com/cantainer/cans/blob/main/hub/downloads.json).
 The site shows the count from its last update, with the day it was read.
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """How often each can was downloaded, as GitHub counts it, kept day by day for Can Hub.
 
-    downloads.py --recipes recipes --file hub/downloads.json [--date YYYY-MM-DD] [--dry-run]
-    downloads.py --self-test
+    hub_downloads.py --recipes recipes --file hub/downloads.json [--date YYYY-MM-DD] [--dry-run]
+    hub_downloads.py --self-test
 
 GitHub's Packages API has no download count; each package's page on github.com shows "Total
 downloads", the exact number in the title of the heading after it:
@@ -248,7 +248,7 @@ def self_test():
         assert load(f) == {"source": SOURCE, "cans": {}}
         save(f, out)
         assert load(f) == out
-    print("downloads.py: self-test passed")
+    print("hub_downloads.py: self-test passed")
 
 
 def main():
@@ -271,7 +271,7 @@ def main():
     try:
         collect(recipes_of(a.recipes), doc, date)
     except (Unreadable, urllib.error.URLError) as e:
-        print(f"downloads.py: {e}; {a.file} left as it was", file=sys.stderr)
+        print(f"hub_downloads.py: {e}; {a.file} left as it was", file=sys.stderr)
         return 1
     if not a.dry_run:
         save(a.file, doc)

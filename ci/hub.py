@@ -18,7 +18,7 @@ design/CAN-HUB-SITE.md, spec/catalog-format.md).
 pages are written beside it: index.md (the hub), NAME/index.md (a page per can),
 category/CATEGORY/index.md, index.json (the catalog) and llms.txt. Zensical builds --out.
 
---downloads FILE (hub/downloads.json, kept by ci/downloads.py) gives each can's download count
+--downloads FILE (hub/downloads.json, kept by ci/hub_downloads.py) gives each can's download count
 as GitHub's package page shows it: on its card and page, and for the "Most downloaded" sort.
 The counts are GitHub's, not the publisher's claim, so they never go into index.json.
 
@@ -820,13 +820,13 @@ def human_size(n):
         n /= 1000
 
 
-# Download counts by can name: (total, date counted), from hub/downloads.json (ci/downloads.py)
+# Download counts by can name: (total, date counted), from hub/downloads.json (ci/hub_downloads.py)
 # when generate is given --downloads. GitHub's figures, not the catalog's: never in index.json.
 DOWNLOADS = {}
 
 
 def downloads_of(path):
-    """{name: (total, date)}: each can's newest entry in a downloads file (ci/downloads.py).
+    """{name: (total, date)}: each can's newest entry in a downloads file (ci/hub_downloads.py).
     Only whole numbers and YYYY-MM-DD dates are kept; anything else is refused."""
     doc = read_json(path)
     out = {}

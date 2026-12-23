@@ -63,6 +63,7 @@ jobs:
           python3 -I ci/hub_check.py --self-test
           python3 -I ci/hub_collect.py --self-test
           python3 -I ci/hub_indexnow.py --self-test
+          python3 -I ci/hub_downloads.py --self-test
           python3 -I ci/hub.py readme --recipes recipes --check README.md
       - name: Zensical (hashed pins, the same as cantainer's docs)
         run: |

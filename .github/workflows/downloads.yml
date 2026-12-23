@@ -1,7 +1,7 @@
 name: downloads
 
 # Each can's download count, as GitHub's package pages show it, recorded day by day in
-# hub/downloads.json for Can Hub (ci/downloads.py; cantainer design/PLAN-MCP-CANS.md 14.6c).
+# hub/downloads.json for Can Hub (ci/hub_downloads.py; cantainer design/PLAN-MCP-CANS.md 14.6c).
 # Daily on main, it commits the file when a count changed. The push uses this workflow's
 # GITHUB_TOKEN, and pushes made with it start no workflows: a count never rebuilds a can or the
 # hub. The hub shows the counts at its next deploy (weekly, and whenever a can is published).
@@ -13,7 +13,7 @@ on:
   schedule:
     - cron: "23 4 * * *" # daily, 04:23 UTC
   pull_request:
-    paths: [ci/downloads.py, .github/workflows/downloads.yml]
+    paths: [ci/hub_downloads.py, .github/workflows/downloads.yml]
   workflow_dispatch:
 
 permissions:
@@ -36,13 +36,13 @@ jobs:
           # Kept only for the push to main below; pull requests check out without it.
           persist-credentials: ${{ env.COMMIT == 'true' }}
       - name: Self-test
-        run: python3 -I ci/downloads.py --self-test
+        run: python3 -I ci/hub_downloads.py --self-test
       - name: Read every can's count
         run: |
           if [ "$COMMIT" = true ]; then
-            python3 -I ci/downloads.py --recipes recipes --file hub/downloads.json
+            python3 -I ci/hub_downloads.py --recipes recipes --file hub/downloads.json
           else
-            python3 -I ci/downloads.py --recipes recipes --file hub/downloads.json --dry-run
+            python3 -I ci/hub_downloads.py --recipes recipes --file hub/downloads.json --dry-run
           fi
       - name: Commit the counts
         if: env.COMMIT == 'true'
