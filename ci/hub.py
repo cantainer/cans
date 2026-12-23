@@ -111,6 +111,9 @@ def h(s, limit=LIMITS["other"]):
     return md(s, limit)
 
 
+# canx's command words (cantainer cant_registry::catalog::RESERVED, spec/catalog-format.md
+# §1): `canx search` must never mean a can called search, so the catalog lists none.
+CANX_RESERVED = frozenset({"help", "info", "list", "run", "search", "source", "update", "x"})
 TOKEN = re.compile(r"[A-Za-z0-9_.+-]{1,64}")
 
 
@@ -501,6 +504,8 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
         canfile = tomllib.load(f)
     if canfile.get("name") != name:
         raise Refused(f"{name}: the Canfile names {clean(canfile.get('name'), 64)!r}")
+    if name in CANX_RESERVED:
+        raise Refused(f"{name}: a name canx reserves for its commands ({', '.join(sorted(CANX_RESERVED))})")
     # The version goes into commands and code blocks: letters, digits and ._+- only.
     if not TOKEN.fullmatch(str(canfile.get("version", ""))):
         raise Refused(f"{name}: version {clean(canfile.get('version'), 64)!r} isn't 1-64 of A-Za-z0-9._+-")
@@ -1939,6 +1944,16 @@ HOSTILE = [
 
 
 def self_test():
+    # A reserved name is refused before anything else is read.
+    with tempfile.TemporaryDirectory() as d:
+        with open(os.path.join(d, "Canfile"), "w") as f:
+            f.write('name = "search"\nversion = "1.0.0"\n')
+        try:
+            entry("search", d, d, "c")
+        except Refused as e:
+            assert "reserves for its commands" in str(e), e
+        else:
+            raise AssertionError("a reserved name was accepted")
     # Release dates come from git; the fixtures' are fixed here, so pages don't depend on the
     # checkout's history.
     def FIXED(recipe_dir):
@@ -1992,7 +2007,7 @@ def self_test():
     # The fixtures: three good cans.
     recipes, facts = os.path.join(FIXTURES, "recipes"), os.path.join(FIXTURES, "facts")
     cat, pages, missing = catalog(recipes, facts, "7ea945c", "2026-12-16T12:00:00Z", skip_unpublished=True, released=FIXED)
-    assert [c["name"] for c in cat["cans"]] == ["memory", "model", "search"], cat["cans"]
+    assert [c["name"] for c in cat["cans"]] == ["memory", "model", "websearch"], cat["cans"]
     assert missing == ["unpublished"], missing
     mem = cat["cans"][0]
     assert mem["category"] == "mcp-server" and mem["keywords"] == ["memory", "knowledge-graph"]
@@ -2016,7 +2031,7 @@ def self_test():
     assert mem["versions"][0]["platforms"][0]["reports"][0]["label"] == "gitleaks"
     assert len(mem["versions"][0]["platforms"][1]["reports"]) == 0, "unsigned reports are left out"
     search = cat["cans"][2]
-    assert network_of(search["rights"]) == "hosts" and pages["search"]["env"] == ["SEARCH_API_KEY"]
+    assert network_of(search["rights"]) == "hosts" and pages["websearch"]["env"] == ["SEARCH_API_KEY"]
     assert "homepage" not in cat["cans"][1] or cat["cans"][1]["homepage"].startswith("https://")
 
     # What a can may access: the same summary from a Canfile (the README) as from its published
@@ -2060,13 +2075,13 @@ def self_test():
         text = open(path).read()
         assert text.startswith("# x\n\n") and text.endswith(f"{README_END}\n\nafter\n")
         assert "[`memory`](https://cantainer.github.io/cans/memory/)" in text and "`api.search.example`" in text, text
-        canfile = os.path.join(rdir, "search", "Canfile")
+        canfile = os.path.join(rdir, "websearch", "Canfile")
         with open(canfile) as f:
             c = f.read().replace('description = "A search API as MCP tools"', 'description = "a | b <script> [x](y) `c`"')
         with open(canfile, "w") as f:
             f.write(c)
         readme(rdir, path)
-        row = next(l for l in open(path) if "/search/" in l)
+        row = next(l for l in open(path) if "/websearch/" in l)
         assert row.count("|") == 7 and "<script>" not in row and "](y)" not in row and "`c`" not in row, row
         with open(path, "w") as f:
             f.write("no markers\n")
@@ -2080,7 +2095,7 @@ def self_test():
     # version only, counts from the catalog; a featured name that isn't a recipe stops it.
     featured = os.path.join(FIXTURES, "featured.toml")
     home = home_of(cat, featured, facts, recipes)
-    assert home["featured"] == ["search", "memory"], home
+    assert home["featured"] == ["websearch", "memory"], home
     assert home["first_run"]["name"] == "memory" and home["first_run"]["lines"][1] == "  ! read and write ~/.local/share/mcp-memory", home
     assert home_of(cat, None, facts, recipes) == {"featured": [], "first_run": None}
     assert counts(cat["cans"]) == {"cans": 3, "mcp": 1, "offline": 2, "macos": 0}, counts(cat["cans"])
@@ -2127,12 +2142,12 @@ def self_test():
     assert claude_command("fs", [], operand="rw") == "claude mcp add --transport stdio fs -- canx fs /path/to/directory"
     assert pages["memory"]["checks"] == [{"platform": "linux/amd64", "ok": True, "tools": 9, "checked": "2026-12-16T09:50:00Z", "reason": ""}]
     assert check_note(pages["memory"]) == ["Checked 2026&#45;12&#45;16: started from this configuration on Linux x86&#45;64, it answered and listed 9 tools."], check_note(pages["memory"])
-    assert check_note(pages["search"])[0].startswith("Not checked from this configuration: it exited")
+    assert check_note(pages["websearch"])[0].startswith("Not checked from this configuration: it exited")
     assert check_note({"checks": []}) == []
     known = also_known_as(mem)
     assert known[0].startswith("[@modelcontextprotocol/server&#45;memory](https://www.npmjs.com/package/@modelcontextprotocol/server-memory) 2&#46;2&#46;3 (npm)"), known
     assert known[1] == "[modelcontextprotocol/servers](https://github.com/modelcontextprotocol/servers) on GitHub", known
-    summary = "\n".join(permission_summary(search, pages["search"]))
+    summary = "\n".join(permission_summary(search, pages["websearch"]))
     assert "hub-state-scoped" in summary and "A token it receives" in summary and "Only api&#46;search&#46;example" in summary, summary
 
     # Topic pages: read and checked, filled from the catalog, in llms.txt; bad sources refused.
@@ -2197,8 +2212,8 @@ def self_test():
                     "category/mcp-server/index.md", "category/ai-model/index.md"):
             assert os.path.isfile(os.path.join(out, rel)), rel
         assert read_json(os.path.join(out, "index.json")) == cat
-        page = open(os.path.join(out, "search", "index.md")).read()
-        assert "claude mcp add --transport stdio search -e SEARCH_API_KEY=... -- canx search:1.0.0" in page
+        page = open(os.path.join(out, "websearch", "index.md")).read()
+        assert "claude mcp add --transport stdio websearch -e SEARCH_API_KEY=... -- canx websearch:1.0.0" in page
         assert '=== "Claude Desktop"' in page and "Not checked from this configuration" in page
         assert "**network: api.search.example:443**" not in page  # not notable
         assert "- network: api.search.example:443" in page.replace("&#46;", ".").replace("&#58;", ":")

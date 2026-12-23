@@ -1,3 +1,3 @@
 # The fixtures' home page (ci/hub.py --self-test and the fixtures job).
-featured = ["search", "memory", "unpublished"]
+featured = ["websearch", "memory", "unpublished"]
 first_run = "memory"
