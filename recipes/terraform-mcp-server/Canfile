@@ -5,9 +5,14 @@ description = "HashiCorp's Terraform MCP server (stdio): the Terraform Registry 
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Terraform MCP Server"
 category = "mcp-server"
 keywords = ["terraform", "hashicorp", "infrastructure", "cloud"]
 homepage = "https://github.com/hashicorp/terraform-mcp-server"
+
+[about.env]
+TFE_TOKEN = { description = "An HCP Terraform or Terraform Enterprise token, for its workspace and private registry tools" }
+TFE_ADDRESS = { description = "Your Terraform Enterprise address (default: app.terraform.io); the can may reach its host" }
 
 [build]
 runtime = "binary"

@@ -5,6 +5,7 @@ description = "MCP time server (stdio): times and time-zone conversions, no netw
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Time MCP Server"
 category = "mcp-server"
 keywords = ["time", "time-zones", "reference-server"]
 homepage = "https://github.com/modelcontextprotocol/servers/tree/main/src/time"

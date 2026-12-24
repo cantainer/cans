@@ -5,9 +5,13 @@ description = "Supabase's MCP server (stdio): Supabase's API only, with your acc
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Supabase MCP Server"
 category = "mcp-server"
 keywords = ["supabase", "postgres", "database", "data"]
 homepage = "https://github.com/supabase/mcp"
+
+[about.env]
+SUPABASE_ACCESS_TOKEN = { required = true, description = "A Supabase personal access token" }
 
 [build]
 runtime = "node@24.22.3"

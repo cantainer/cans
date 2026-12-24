@@ -5,9 +5,13 @@ description = "MCP sequential-thinking server (stdio): no network, no files"
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Sequential Thinking MCP Server"
 category = "mcp-server"
 keywords = ["reasoning", "thinking", "reference-server"]
 homepage = "https://github.com/modelcontextprotocol/servers"
+
+[about.env]
+DISABLE_THOUGHT_LOGGING = { description = "Set to true to stop it logging thoughts" }
 
 [build]
 runtime = "node@24.22.3"

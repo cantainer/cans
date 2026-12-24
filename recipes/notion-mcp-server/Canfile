@@ -5,9 +5,14 @@ description = "Notion's MCP server (stdio): Notion's API only, with your integra
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Notion MCP Server"
 category = "mcp-server"
 keywords = ["notion", "notes", "productivity", "docs"]
 homepage = "https://github.com/makenotion/notion-mcp-server"
+
+[about.env]
+NOTION_TOKEN = { description = "A Notion integration token (or give it in OPENAPI_MCP_HEADERS)" }
+OPENAPI_MCP_HEADERS = { description = "HTTP headers as JSON, the older way to give the token" }
 
 [build]
 runtime = "node@24.22.3"

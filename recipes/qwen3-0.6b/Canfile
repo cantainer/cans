@@ -12,6 +12,7 @@ description = "Qwen3 0.6B (Q8_0) on llama.cpp: text in, text out; no network, fi
 # the archive (other programs, the RPC backend, multimodal support) is left out.
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Qwen3 0.6B"
 category = "ai-model"
 keywords = ["llm", "qwen", "llama-cpp", "local", "offline", "gguf"]
 homepage = "https://huggingface.co/Qwen/Qwen3-0.6B-GGUF"
