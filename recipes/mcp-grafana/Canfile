@@ -5,9 +5,14 @@ description = "Grafana's MCP server (stdio): your Grafana only, with your Grafan
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Grafana MCP Server"
 category = "mcp-server"
 keywords = ["grafana", "observability", "dashboards", "monitoring"]
 homepage = "https://github.com/grafana/mcp-grafana"
+
+[about.env]
+GRAFANA_URL = { required = true, description = "Your Grafana's address; the can may reach its host" }
+GRAFANA_SERVICE_ACCOUNT_TOKEN = { description = "A Grafana service account token, if your Grafana needs one" }
 
 [build]
 runtime = "binary"

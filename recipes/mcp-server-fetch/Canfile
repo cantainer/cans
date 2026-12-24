@@ -5,6 +5,7 @@ description = "MCP fetch server (stdio): fetches web pages as markdown, with non
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Fetch MCP Server"
 category = "mcp-server"
 keywords = ["web", "fetch", "markdown", "reference-server"]
 homepage = "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch"

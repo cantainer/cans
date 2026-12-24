@@ -1,0 +1,150 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "read"
+value = "~/.gitconfig"
+reason = "git's user configuration, read as git always does (name, email, aliases)."
+
+[[accepted]]
+right = "read"
+value = "~/.config/git/config"
+reason = "git's user configuration in its XDG place."
+
+[[accepted]]
+right = "read"
+value = "~/.config/git/ignore"
+reason = "git's global ignore file, so status and add see what the user's own git sees."
+
+[[accepted]]
+right = "read"
+value = "~/.config/git/attributes"
+reason = "git's global attributes (line endings, diff drivers), read by diff and add."
+
+[[accepted]]
+right = "read"
+value = "/etc/gitconfig"
+reason = "git's system configuration on Linux."
+
+[[accepted]]
+right = "read"
+value = "/usr/share/git-core"
+reason = "git's templates and data files on Linux (Debian, Ubuntu, Fedora)."
+
+[[accepted]]
+right = "read"
+value = "/etc/passwd"
+reason = "User lookups (getpwuid) for git's default identity and HOME on Linux."
+
+[[accepted]]
+right = "read"
+value = "/etc/group"
+reason = "Group lookups beside /etc/passwd."
+
+[[accepted]]
+right = "read"
+value = "/etc/nsswitch.conf"
+reason = "How glibc does those lookups."
+
+[[accepted]]
+right = "read"
+value = "/private/var/select/developer_dir"
+reason = "macOS: where xcode-select points, which Apple's git reads to find itself."
+
+[[accepted]]
+right = "read"
+value = "/Library/Developer/CommandLineTools/usr/share/git-core"
+reason = "macOS: the Command Line Tools git's data files."
+
+[[accepted]]
+right = "read"
+value = "/Applications/Xcode.app/Contents/Developer/usr/share/git-core"
+reason = "macOS: Xcode's git's data files."
+
+[[accepted]]
+right = "read"
+value = "/opt/homebrew/share/git-core"
+reason = "macOS: Homebrew git's data files."
+
+[[accepted]]
+right = "read"
+value = "/opt/homebrew/etc/gitconfig"
+reason = "macOS: Homebrew git's system configuration."
+
+[[accepted]]
+right = "exec"
+value = "git"
+reason = "The server drives this machine's git (GitPython runs it); found on PATH. Hooks aren't exec targets, so they don't run."
+
+[[accepted]]
+right = "exec"
+value = "/usr/lib/git-core"
+reason = "git's own helper programs on Debian and Ubuntu, which git runs for its subcommands."
+
+[[accepted]]
+right = "exec"
+value = "/usr/libexec/git-core"
+reason = "git's helper programs on Fedora and others."
+
+[[accepted]]
+right = "exec"
+value = "/Library/Developer/CommandLineTools/usr/bin/git"
+reason = "macOS: the Command Line Tools git, which /usr/bin/git hands over to."
+
+[[accepted]]
+right = "exec"
+value = "/Library/Developer/CommandLineTools/usr/libexec/git-core"
+reason = "macOS: its helper programs."
+
+[[accepted]]
+right = "exec"
+value = "/Applications/Xcode.app/Contents/Developer/usr/bin/git"
+reason = "macOS: Xcode's git, when xcode-select points there."
+
+[[accepted]]
+right = "exec"
+value = "/Applications/Xcode.app/Contents/Developer/usr/libexec/git-core"
+reason = "macOS: its helper programs."
+
+[[accepted]]
+right = "exec"
+value = "/opt/homebrew/bin/git"
+reason = "macOS: Homebrew's git, when it comes first on PATH."
+
+[[accepted]]
+right = "exec"
+value = "/opt/homebrew/opt/git/libexec/git-core"
+reason = "macOS: Homebrew git's helper programs."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "git finds ~/.gitconfig through HOME."
+
+[[accepted]]
+right = "env"
+value = "PATH"
+reason = "To find the user's git (Homebrew's on a Mac); the label limits what may run."
+
+[[accepted]]
+right = "env"
+value = "GIT_AUTHOR_NAME"
+reason = "Who commits made through it are by: a macOS cant can't look users up, so git needs these there."
+
+[[accepted]]
+right = "env"
+value = "GIT_AUTHOR_EMAIL"
+reason = "As GIT_AUTHOR_NAME."
+
+[[accepted]]
+right = "env"
+value = "GIT_COMMITTER_NAME"
+reason = "As GIT_AUTHOR_NAME."
+
+[[accepted]]
+right = "env"
+value = "GIT_COMMITTER_EMAIL"
+reason = "As GIT_AUTHOR_NAME."
+
+[[accepted]]
+right = "chmod_by_path"
+reason = "GitPython's commit sets file modes by path (chmod), which the sandbox otherwise refuses."

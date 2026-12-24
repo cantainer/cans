@@ -139,7 +139,18 @@ def main():
                 with open(path, "w") as f:
                     f.write(text)
             env["HOME"] = home
-        grants = [env["HOME"] + g[1:] if g.startswith("~/") else g for g in test.get("grant", [])]
+        # A leading ~/ in grants, arguments and tool arguments is the test's home, as a shell
+        # expands it for a user (recipes/mcp-server-git: a repository laid out by [test] home).
+        def tilde(v):
+            if isinstance(v, str) and v.startswith("~/"):
+                return env["HOME"] + v[1:]
+            if isinstance(v, dict):
+                return {k: tilde(x) for k, x in v.items()}
+            if isinstance(v, list):
+                return [tilde(x) for x in v]
+            return v
+
+        grants = tilde(test.get("grant", []))
         # CAN_TEST_RUNNER=canx: the same test through `canx REF` (a pulled registry reference);
         # CAN_TEST_RUNNER=lint: through `cant lint`, which prints what the sandbox refused and
         # what the label grants that the test never used, and keeps that as a report.
@@ -149,7 +160,7 @@ def main():
         run = [*runner, *(f"--grant={g}" for g in grants), can]
         if test.get("mcp"):
             with tempfile.TemporaryDirectory() as empty:
-                mcp([*run, *test.get("args", [])], env, empty, test.get("call", []))
+                mcp([*run, *tilde(test.get("args", []))], env, empty, tilde(test.get("call", [])))
         elif "run" in test:
             status = subprocess.run([*run, *test["run"]], env=env).returncode
             if status != 0:

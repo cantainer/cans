@@ -219,7 +219,26 @@ def about_of(canfile):
     home = about.get("homepage")
     if home is not None and safe_url(home) is None:
         raise Refused(f"[about] homepage {clean(home, 80)!r} is not an https:// URL")
-    return cat, list(words), home
+    title = about.get("title")
+    if title is not None and not (
+        isinstance(title, str) and 1 <= len(title) <= 60 and title == title.strip() and not CONTROL.search(title)
+    ):
+        raise Refused("[about] title: 1 to 60 characters, no control characters or spaces at either end")
+    passes = [p for p in (canfile.get("env") or {}).get("pass", []) if isinstance(p, str)]
+    variables = []
+    env = about.get("env", {})
+    if not isinstance(env, dict) or len(env) > 32:
+        raise Refused("[about.env]: at most 32 variables")
+    for var, v in sorted(env.items()):
+        if not ENV_VAR.fullmatch(var) or not any(var == p or (p.endswith("*") and var.startswith(p[:-1])) for p in passes):
+            raise Refused(f"[about.env] {clean(var, 70)!r} is not a variable [env] pass gives it")
+        if not isinstance(v, dict) or set(v) - {"required", "description"} or not isinstance(v.get("required", False), bool):
+            raise Refused(f"[about.env] {var}: only required (true or false) and description")
+        d = v.get("description")
+        if d is not None and not (isinstance(d, str) and 1 <= len(d) <= 200 and not CONTROL.search(d)):
+            raise Refused(f"[about.env] {var}: a description of 1 to 200 characters")
+        variables.append({"name": var, "required": v.get("required", False)} | ({"description": d} if d else {}))
+    return {"category": cat, "keywords": list(words), "homepage": home, "title": title, "variables": variables}
 
 
 # ---- What a can may access ---------------------------------------------------------------------
@@ -261,8 +280,8 @@ def rights_of_canfile(canfile):
 
 def args_of_canfile(canfile):
     """Which kinds of command-line argument the label grants (powerbox): files read, files or
-    directories written, URLs whose host it may reach. From the recipe: `cant inspect --json`
-    doesn't carry argument kinds yet (cantainer#162)."""
+    directories written, URLs whose host it may reach. From a Canfile, or from `cant inspect
+    --json` (its `args` has the same shape, since cant 0.0.54)."""
     a = canfile.get("args") or {}
     kinds = [a.get("operands")] + list((a.get("options") or {}).values())
     return {"read": "r" in kinds, "write": "rw" in kinds, "url": "url" in kinds}
@@ -549,7 +568,8 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
     diff = label_differences(canfile, rights)
     if diff:
         raise Refused(f"{name}: the Canfile's label differs from the published can's: " + "; ".join(diff))
-    category, keywords, homepage = about_of(canfile)
+    about = about_of(canfile)
+    category, keywords, homepage = about["category"], about["keywords"], about["homepage"]
     upstream, home_guess = upstream_of(canfile.get("build", {}))
     version = canfile["version"]
 
@@ -629,6 +649,8 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
     e = {
         "name": name,
         "description": clean(first.get("description") or canfile.get("description"), LIMITS["description"]),
+        **({"title": about["title"]} if about["title"] else {}),
+        **({"variables": about["variables"]} if about["variables"] else {}),
         **({"category": category} if category else {}),
         **({"keywords": keywords} if keywords else {}),
     }
@@ -661,7 +683,7 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
         "mcp": bool(test.get("mcp")),
         "env": [v for v in passes if isinstance(v, str) and ENV_VAR.fullmatch(v)],
         "preset": clean(first.get("preset"), 32) if first.get("preset") else None,
-        "args": args_of_canfile(canfile),
+        "args": args_of_canfile(first if isinstance(first.get("args"), dict) else canfile),
         "operand": (canfile.get("args") or {}).get("operands") if (canfile.get("args") or {}).get("operands") in OPERANDS else None,
         "checks": client_checks(facts_dir),
     }
@@ -735,6 +757,14 @@ def check_catalog(cat):
         for k in ("homepage",):
             if k in c and safe_url(c[k]) is None:
                 raise Refused(f"{c['name']}: {k} is not an https:// URL")
+        if "title" in c and not (isinstance(c["title"], str) and 1 <= len(c["title"]) <= 60):
+            raise Refused(f"{c['name']}: title out of limits")
+        variables = c.get("variables", [])
+        names = [v.get("name") for v in variables]
+        if len(variables) > 32 or names != sorted(set(names)) or not all(
+            isinstance(n, str) and ENV_VAR.fullmatch(n) for n in names
+        ) or any(len(v.get("description") or "") > 200 or not isinstance(v.get("required", False), bool) for v in variables):
+            raise Refused(f"{c['name']}: variables out of limits, unsorted or repeated")
 
 
 # ---- Pages ------------------------------------------------------------------------------------
@@ -838,7 +868,8 @@ def card(e, link, community=False):
         f'<li class="hub-can{" hub-community-can" if community else ""}" data-can="{h(key)}">'
         '<span class="hub-icon" aria-hidden="true"></span><span class="hub-body">'
         f'<span class="hub-title"><a href="{h(link)}"><strong>{h(key)}</strong></a> '
-        f'<span class="hub-version">{h(e["latest"])}</span> {mark}</span>'
+        + (f'<span class="hub-display">{h(e["title"])}</span> ' if e.get("title") and e["title"] != e["name"] else "")
+        + f'<span class="hub-version">{h(e["latest"])}</span> {mark}</span>'
         f'<span class="hub-description">{h(e["description"])}</span>'
         f'<span class="hub-badges">{b}'
         f'{platform_tags(p["platform"] for p in e["versions"][0].get("platforms", []))}</span>'
@@ -1079,7 +1110,7 @@ def seo_title(e):
     """A title people search with: the can, what it runs, and what kind of thing it is."""
     name, kind = e["name"], KINDS.get(e.get("category"), "tool")
     offline = " (no network)" if network_of(e["rights"]) == "none" else ""
-    label = upstream_label(e)
+    label = e.get("title") or upstream_label(e)
     for t in (
         f"{name}: {label}, sandboxed {kind}{offline}" if label and label != name else None,
         f"{name}: {label}, sandboxed {kind}" if label and label != name else None,
@@ -1157,7 +1188,8 @@ def can_head(e, tab, up):
         '<div class="hub-head">',
         '<span class="hub-icon hub-icon-large" aria-hidden="true"></span>',
         "<div>",
-        f'<h1 id="{h(name)}">{h(name)}</h1>',
+        f'<h1 id="{h(name)}">{h(e.get("title") or name)}</h1>',
+        *([f'<p class="hub-name"><code>{h(name)}</code></p>'] if e.get("title") and e["title"] != name else []),
         f'<p class="hub-facts">{" · ".join(facts)}</p>',
         f'<p class="hub-head-description">{h(e["description"])}</p>',
         f'<p class="hub-badges">{plats}</p>',
@@ -1261,6 +1293,19 @@ def check_note(page):
     return []
 
 
+def variables_list(e):
+    """The publisher's help for the variables it receives (catalog `variables`): which it
+    needs, which are optional, and what each is for. Help only: what it receives is its label."""
+    vs = e.get("variables") or []
+    if not vs:
+        return []
+    out = ["", "| Variable | | What it's for |", "|---|---|---|"]
+    for v in vs:
+        d = md(v.get("description") or "", 200)
+        out.append(f"| `{v['name']}` | {'required' if v.get('required') else 'optional'} | {d} |")
+    return out + [""]
+
+
 def can_page(e, page, generated):
     name, version = e["name"], e["latest"]
     v0 = e["versions"][0]
@@ -1285,6 +1330,7 @@ def can_page(e, page, generated):
         if page["env"]:
             out += ["Replace each `...` with your value, or leave out the variables you don't use. The can receives "
                     "these and no others."]
+        out += variables_list(e)
         out += ["", *check_note(page), "", f"More in [MCP servers]({DOCS}mcp/) in the documentation.", ""]
     else:
         out += ["Then run it:", "", code("sh", f"canx {name}:{version}"), ""]
@@ -2344,6 +2390,42 @@ def self_test():
     assert empty["text"] == "only hosts you allow when you run it (cant run --allow-host)"
     assert args_of_canfile({"args": {"operands": "rw", "options": {"-u": "url"}}}) == {"read": False, "write": True, "url": True}
     assert platforms_of_canfile({"build": {"darwin": {}}})[-1] == "darwin/arm64" and len(platforms_of_canfile({})) == 2
+    # [about] title and [about.env]: checked, catalog-shaped, sorted; only variables it passes.
+    cf = {"env": {"pass": ["GITHUB_TOKEN", "GRAFANA_*"]},
+          "about": {"title": "GitHub MCP Server", "env": {
+              "GRAFANA_URL": {"description": "Your Grafana"},
+              "GITHUB_TOKEN": {"required": True, "description": "A token"}}}}
+    a = about_of(cf)
+    assert a["title"] == "GitHub MCP Server" and a["variables"] == [
+        {"name": "GITHUB_TOKEN", "required": True, "description": "A token"},
+        {"name": "GRAFANA_URL", "required": False, "description": "Your Grafana"}], a
+    assert about_of({})["title"] is None and about_of({})["variables"] == []
+    for bad in ({"about": {"title": " padded"}}, {"about": {"title": "x" * 61}}, {"about": {"title": "a\x07b"}},
+                {"about": {"env": {"OTHER": {}}}, "env": {"pass": ["GITHUB_TOKEN"]}},
+                {"about": {"env": {"GITHUB_TOKEN": {"secret": True}}}, "env": {"pass": ["GITHUB_TOKEN"]}},
+                {"about": {"env": {"GITHUB_TOKEN": {"required": "yes"}}}, "env": {"pass": ["GITHUB_TOKEN"]}},
+                {"about": {"env": {"GITHUB_TOKEN": {"description": ""}}}, "env": {"pass": ["GITHUB_TOKEN"]}}):
+        try:
+            about_of(bad)
+            raise AssertionError(f"accepted {bad}")
+        except Refused:
+            pass
+    vl = "\n".join(variables_list({"variables": a["variables"] + [{"name": "X_Y", "description": "a | b"}]}))
+    assert "| `GITHUB_TOKEN` | required | A token |" in vl and "| `X_Y` | optional | a &#124; b |" in vl, vl
+    assert variables_list({}) == []
+    base = {"catalog_version": 1, "cans": [{"name": "x", "description": "d", "latest": "1", "versions": [{"version": "1"}]}]}
+    check_catalog(base)
+    for extra in ({"title": "y" * 61}, {"variables": [{"name": "B"}, {"name": "A"}]},
+                  {"variables": [{"name": "A"}, {"name": "A"}]}, {"variables": [{"name": "a"}]},
+                  {"variables": [{"name": "A", "required": 1}]}):
+        bad = json.loads(json.dumps(base))
+        bad["cans"][0].update(extra)
+        try:
+            check_catalog(bad)
+            raise AssertionError(f"accepted {extra}")
+        except Refused:
+            pass
+    assert args_of_canfile({"args": {"operands": "none", "options": {"--repository": "rw"}}})["write"]
     # The README's table: written between its markers, checked, refused when stale; a
     # description can't break out of its cell.
     with tempfile.TemporaryDirectory() as tmp:

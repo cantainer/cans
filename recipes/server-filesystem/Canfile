@@ -5,6 +5,7 @@ description = "MCP filesystem server (stdio): only the directories named on its 
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Filesystem MCP Server"
 category = "mcp-server"
 keywords = ["files", "filesystem", "reference-server"]
 homepage = "https://github.com/modelcontextprotocol/servers"

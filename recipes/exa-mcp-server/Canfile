@@ -5,9 +5,13 @@ description = "Exa's MCP server (stdio): web search through Exa's API. Exa's API
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Exa MCP Server"
 category = "mcp-server"
 keywords = ["search", "web-search", "exa"]
 homepage = "https://github.com/exa-labs/exa-mcp-server"
+
+[about.env]
+EXA_API_KEY = { required = true, description = "Your Exa API key" }
 
 [build]
 runtime = "node@24.22.3"

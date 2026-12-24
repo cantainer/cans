@@ -5,6 +5,7 @@ description = "MCP knowledge-graph memory server (stdio)"
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Memory MCP Server"
 category = "mcp-server"
 keywords = ["memory", "knowledge-graph", "reference-server"]
 homepage = "https://github.com/modelcontextprotocol/servers"

@@ -5,9 +5,15 @@ description = "GitHub's MCP server (stdio): GitHub's API (or your GitHub Enterpr
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "GitHub MCP Server"
 category = "mcp-server"
 keywords = ["github", "git", "issues", "pull-requests"]
 homepage = "https://github.com/github/github-mcp-server"
+
+[about.env]
+GITHUB_PERSONAL_ACCESS_TOKEN = { required = true, description = "A GitHub token, scoped to what it may do" }
+GITHUB_HOST = { description = "A GitHub Enterprise address; the can may reach its host" }
+GITHUB_TOOLSETS = { description = "Which tool sets to turn on (default: all)" }
 
 [build]
 runtime = "binary"

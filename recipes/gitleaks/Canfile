@@ -5,6 +5,7 @@ description = "Finds secrets (keys, tokens, passwords) in files and git history:
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Gitleaks"
 category = "security"
 keywords = ["secrets", "scanner", "git", "credentials"]
 homepage = "https://github.com/gitleaks/gitleaks"

@@ -5,9 +5,14 @@ description = "Context7's MCP server (stdio): current library docs for coding ag
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Context7"
 category = "mcp-server"
 keywords = ["documentation", "libraries", "coding", "upstash"]
 homepage = "https://github.com/upstash/context7"
+
+[about.env]
+CONTEXT7_API_KEY = { description = "A Context7 API key, for higher rate limits" }
+CONTEXT7_API_URL = { description = "Another Context7 API address; the can may reach its host" }
 
 [build]
 runtime = "node@24.22.3"

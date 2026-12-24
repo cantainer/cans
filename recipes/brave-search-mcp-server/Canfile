@@ -5,9 +5,16 @@ description = "Brave Search's MCP server (stdio): Brave Search's API only, with 
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Brave Search MCP Server"
 category = "mcp-server"
 keywords = ["search", "web-search", "brave"]
 homepage = "https://github.com/brave/brave-search-mcp-server"
+
+[about.env]
+BRAVE_API_KEY = { required = true, description = "Your Brave Search API key" }
+BRAVE_MCP_ENABLED_TOOLS = { description = "Only these tools (default: all)" }
+BRAVE_MCP_DISABLED_TOOLS = { description = "Tools to leave out" }
+BRAVE_MCP_LOG_LEVEL = { description = "How much it logs" }
 
 [build]
 runtime = "node@24.22.3"

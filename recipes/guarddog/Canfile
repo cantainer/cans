@@ -5,6 +5,7 @@ description = "Finds malicious code in npm, PyPI and Go packages (Datadog's Guar
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "GuardDog"
 category = "security"
 keywords = ["malware", "supply-chain", "npm", "pypi", "go", "scanner"]
 homepage = "https://github.com/DataDog/guarddog"

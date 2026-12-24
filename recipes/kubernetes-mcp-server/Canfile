@@ -5,6 +5,7 @@ description = "Kubernetes MCP server (stdio): the network and your kubeconfig, r
 
 # How Can Hub files it (never part of the can's label).
 [about]
+title = "Kubernetes MCP Server"
 category = "mcp-server"
 keywords = ["kubernetes", "k8s", "cloud", "containers"]
 homepage = "https://github.com/containers/kubernetes-mcp-server"
