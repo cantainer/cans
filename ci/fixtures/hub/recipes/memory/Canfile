@@ -27,3 +27,18 @@ arguments = { query = "x" }
 category = "mcp-server"
 keywords = ["memory", "knowledge-graph"]
 homepage = "https://github.com/modelcontextprotocol/servers"
+
+[lock.runtime.amd64]
+url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz"
+sha256 = "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
+
+[lock.npm."node_modules/@modelcontextprotocol/server-memory"]
+version = "2.2.3"
+resolved = "https://registry.npmjs.org/@modelcontextprotocol/server-memory/-/server-memory-2.2.3.tgz"
+integrity = "sha512-fixture"
+
+[lock.libs.amd64.libc6]
+version = "2.41-12+deb13u6"
+
+[lock.sources."glibc_2.41-12+deb13u6"]
+files = []

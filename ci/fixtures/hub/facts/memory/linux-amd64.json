@@ -45,7 +45,8 @@
   "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main",
   "issuer": "https://token.actions.githubusercontent.com",
   "logged": 1797456900,
-  "entry": "built-in entry ghcr.io/cantainer/*"
+  "entry": "built-in entry ghcr.io/cantainer/*",
+  "build": {"repository": "https://github.com/cantainer/cans", "commit": "1234567890abcdef1234567890abcdef12345678", "ref": "refs/heads/main", "workflow": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main", "trigger": "push", "run": "https://github.com/cantainer/cans/actions/runs/1/attempts/1", "runner": "github-hosted", "visibility": "public"}
  },
  "preset": "node",
  "sbom": {
