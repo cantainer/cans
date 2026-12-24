@@ -103,16 +103,28 @@ jobs:
           - runner: macos-15
     runs-on: ${{ matrix.runner }}
     steps:
+      # main's newest commit, not the one this run started from: a re-run of an older build
+      # (retry-macos) would otherwise collect and deploy that commit's recipes and pages over
+      # newer ones. The deploy checks out main too.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: cant's version (the newer of this run's and main's; an older cant refuses newer Canfiles)
+        id: cant
+        run: |
+          main=$(sed -nE "s/^  CANT_VERSION: .*'([0-9]+\.[0-9]+\.[0-9]+)'.*/\1/p" .github/workflows/hub.yml)
+          [ -n "$main" ] || { echo "::error::no CANT_VERSION in main's hub.yml"; exit 1; }
+          newer=$(printf '%s\n%s\n' "$CANT_VERSION" "$main" | sort -V | tail -n1)
+          echo "this run: $CANT_VERSION, main: $main -> $newer"
+          echo "version=$newer" >> "$GITHUB_OUTPUT"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         uses: cantainer/setup-cant@v0
         with:
-          version: ${{ env.CANT_VERSION }}
+          version: ${{ steps.cant.outputs.version }}
       - name: Pull and inspect every published can (no token, as anyone would)
         env:
           VERSIONS: ${{ matrix.versions }}
@@ -149,6 +161,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # main's newest commit, as the collect: never an older site over a newer one.
+          ref: main
           # Release dates come from each recipe's history (ci/hub.py releases_of).
           fetch-depth: 0
       - name: Zensical (hashed pins, the same as cantainer's docs)
