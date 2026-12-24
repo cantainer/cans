@@ -85,9 +85,16 @@ def get(url, token=None, accept=None, method="GET"):
 
 
 def token_for(name):
+    """An anonymous pull token, or None when the repository doesn't exist (or isn't public):
+    GHCR refuses the token itself then, as for a recipe merged before its can is pushed."""
     url = f"https://{REGISTRY}/token?scope=repository:{NAMESPACE}/{name}:pull"
-    with get(url) as r:
-        return json.load(r)["token"]
+    try:
+        with get(url) as r:
+            return json.load(r)["token"]
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403, 404):
+            return None
+        raise
 
 
 def tags_of(name, token):
@@ -359,7 +366,7 @@ def collect(recipes, out, with_versions, show=None):
     pulled = skipped = 0
     for name, version in recipes_of(recipes):
         token = token_for(name)
-        tags = tags_of(name, token)
+        tags = tags_of(name, token) if token is not None else None
         digest, platforms = (None, {})
         if tags is not None and version in tags:
             digest, platforms = index_of(name, version, token)
@@ -578,6 +585,25 @@ def write(path, value):
 
 
 def self_test():
+    global get
+    real_get = get
+
+    def refused(url, token=None, accept=None, method="GET"):
+        raise urllib.error.HTTPError(url, 403, "Forbidden", {}, None)
+
+    def failing(url, token=None, accept=None, method="GET"):
+        raise urllib.error.HTTPError(url, 500, "Server Error", {}, None)
+
+    # An unpublished can: GHCR refuses its token, and that's "not published", not a failure.
+    get = refused
+    assert token_for("new-recipe") is None
+    get = failing
+    try:
+        token_for("new-recipe")
+        raise AssertionError("a server error must not read as unpublished")
+    except urllib.error.HTTPError as e:
+        assert e.code == 500
+    get = real_get
     a, b, c = ("sha256:" + x * 64 for x in "abc")
     versions, moving = versions_and_tags(
         {
