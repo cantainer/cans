@@ -16,7 +16,7 @@ hide:
 <p class="hub-badges"><span class="hub-badge hub-platform" title="linux/amd64">Linux x86&#45;64</span> <span class="hub-badge hub-platform" title="linux/arm64">Linux arm64</span></p>
 </div>
 </div>
-<nav class="hub-tabs" aria-label="memory"><a href="./" aria-current="page">Overview</a><a href="./tags/">Tags</a></nav>
+<nav class="hub-tabs" aria-label="memory"><a href="./" aria-current="page">Overview</a><a href="./tags/">Tags</a><a href="./supply-chain/">Supply chain</a></nav>
 
 <div class="hub-columns" markdown>
 

@@ -686,6 +686,9 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
         "args": args_of_canfile(first if isinstance(first.get("args"), dict) else canfile),
         "operand": (canfile.get("args") or {}).get("operands") if (canfile.get("args") or {}).get("operands") in OPERANDS else None,
         "checks": client_checks(facts_dir),
+        "supply": supply_facts(name, recipe_dir, canfile, facts),
+        "sboms": {p: {k: int((j.get("sbom") or {}).get(k, 0)) for k in ("files", "bytes", "packages", "licensed")}
+                  for p, j in facts.items() if j.get("sbom")},
     }
     return e, page
 
@@ -1182,7 +1185,8 @@ def can_head(e, tab, up):
     plats = platform_tags(p["platform"] for p in e["versions"][0]["platforms"])
     tabs = "".join(
         f'<a href="{href}"{" aria-current=\"page\"" if key == tab else ""}>{label}</a>'
-        for key, label, href in (("overview", "Overview", f"{up}"), ("tags", "Tags", f"{up}tags/"))
+        for key, label, href in (("overview", "Overview", f"{up}"), ("tags", "Tags", f"{up}tags/"),
+                                 ("supply-chain", "Supply chain", f"{up}supply-chain/"))
     )
     return [
         '<div class="hub-head">',
@@ -1789,6 +1793,298 @@ def badge_snippets(e):
     ]
 
 
+# ---- Supply chain (M7) ------------------------------------------------------------------------
+#
+# Where a can came from and what vouches for it, per platform: upstream (the recipe's [lock] at
+# the commit that built it), the build (the Sigstore certificate's claims, `cant inspect
+# --json`'s signature.build since cant 0.0.54), digests, the signature, the SBOM, attestations
+# and scans. Facts only: never a score, and nothing here is called safe.
+
+REPORT_TYPE = "https://cantainer.github.io/cantainer/spec/report/v1"
+CATALOG_TYPE = "https://cantainer.github.io/cantainer/spec/catalog/v1"
+OSV_FRESH_DAYS = 7  # advisories change; an osv report older than this is outdated
+LOCK_ARCH = {"linux/amd64": "amd64", "linux/arm64": "arm64", "darwin/arm64": "darwin/arm64"}
+BUILD_FIELDS = ("repository", "commit", "ref", "workflow", "trigger", "run", "runner", "visibility")
+SCANNERS_TOML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scanners.toml")
+
+
+def build_of(j):
+    """signature.build of one platform's facts, checked: URLs only on github.com, a commit
+    that is one; None when the can was signed before cant reported it (or it's unreadable)."""
+    b = ((j.get("signature") or {}).get("build"))
+    if not isinstance(b, dict):
+        return None
+    out = {}
+    for k in BUILD_FIELDS:
+        v = b.get(k)
+        if not isinstance(v, str) or not v:
+            continue
+        if k in ("repository", "workflow", "run"):
+            u = safe_url(v)
+            if u and urllib.parse.urlsplit(v).hostname == "github.com":
+                out[k] = u
+        elif k == "commit":
+            if re.fullmatch(r"[0-9a-f]{40}", v):
+                out[k] = v
+        else:
+            out[k] = clean(v, 128)
+    return out or None
+
+
+def recipe_at(recipe_dir, commit):
+    """The Canfile as it was at `commit` (git), or None (no git, or the commit isn't here)."""
+    if not commit:
+        return None
+    rel = "Canfile"
+    p = subprocess.run(["git", "-C", recipe_dir, "show", f"{commit}:./{rel}"], capture_output=True)
+    if p.returncode != 0:
+        return None
+    try:
+        return tomllib.loads(p.stdout.decode())
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError):
+        return None
+
+
+def pinned(d):
+    """{url, sha256} of a lock entry, checked, or None."""
+    if not isinstance(d, dict):
+        return None
+    u, s = safe_url(d.get("url")), d.get("sha256")
+    return {"url": u, "sha256": s} if u and isinstance(s, str) and re.fullmatch(r"[0-9a-f]{64}", s) else None
+
+
+def upstream_of_lock(canfile, platform):
+    """What one platform was built from, by the recipe's [lock]: the runtime, the program
+    (a release archive, or the top npm or PyPI package), the program's source, and counts of
+    Debian packages and pinned sources."""
+    lock, build = canfile.get("lock") or {}, canfile.get("build") or {}
+    arch = LOCK_ARCH.get(platform)
+    out = {}
+    rt = pinned((lock.get("runtime") or {}).get(arch))
+    if rt:
+        out["runtime"] = rt | {"name": clean(build.get("runtime"), 64)}
+    src = pinned((lock.get("source") or {}).get(arch))
+    if src:
+        out["program"] = src
+    spec = build.get("npm")
+    if isinstance(spec, str) and "@" in spec[1:]:
+        name = spec[: spec.rindex("@")]
+        e = (lock.get("npm") or {}).get(f"node_modules/{name}") or {}
+        u = safe_url(e.get("resolved"))
+        if u:
+            out["program"] = {"url": u, "name": clean(name, 128), "version": clean(e.get("version"), 64),
+                              "integrity": clean(e.get("integrity"), 128)}
+    spec = build.get("pypi")
+    if isinstance(spec, str) and "==" in spec:
+        name = spec.split("==", 1)[0]
+        pkgs = (lock.get("pypi") or {}).get(arch) or {}
+        e = next((v for k, v in pkgs.items() if k.lower().replace("_", "-") == name.lower().replace("_", "-")), {})
+        p = pinned(e)
+        if p:
+            out["program"] = p | {"name": clean(name, 128), "version": clean(e.get("version"), 64)}
+    ps = pinned(lock.get("program_source"))
+    if ps:
+        out["program_source"] = ps
+    libs = (lock.get("libs") or {}).get(arch) or {}
+    if libs:
+        out["debian"] = len(libs)
+    if lock.get("sources"):
+        out["sources"] = len(lock["sources"])
+    return out
+
+
+def scanners_config(path=SCANNERS_TOML):
+    try:
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
+
+
+def expected_scans(name, preset, platform, config):
+    """[(scanner, runs here)] the cans CI runs on this can (ci/scanners.toml), in its order."""
+    want = list(config.get("default", [])) + list((config.get("runtime") or {}).get(preset or "", []))
+    want += list((config.get("recipes") or {}).get(name, []))
+    os_ = platform.split("/")[0]
+    seen, out = set(), []
+    for s in want:
+        if isinstance(s, str) and s not in seen:
+            seen.add(s)
+            out.append((s, os_ in (config.get("platforms") or {}).get(s, [os_])))
+    return out
+
+
+def scan_rows(name, preset, platform, reports, generated, config):
+    """One row per scanner for one platform: state scanned, outdated, none or unavailable.
+    `reports` are the signed ones (catalog shape). A failed scan leaves no signed report, so
+    it reads as none."""
+    by = {r["label"]: r for r in reports}
+    rows = []
+    for s, here in expected_scans(name, preset, platform, config):
+        r = by.pop(s, None)
+        if r:
+            age = days_between(r.get("started"), generated)
+            state = "outdated" if s == "osv" and age is not None and age > OSV_FRESH_DAYS else "scanned"
+            rows.append({"scanner": s, "state": state, "report": r})
+        else:
+            rows.append({"scanner": s, "state": "none" if here else "unavailable", "report": None})
+    rows += [{"scanner": s, "state": "scanned", "report": r} for s, r in by.items()]
+    return rows
+
+
+def days_between(a, b):
+    import datetime
+
+    if not (isinstance(a, str) and isinstance(b, str) and RFC3339.fullmatch(a) and RFC3339.fullmatch(b)):
+        return None
+    t = lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return (t(b) - t(a)).total_seconds() / 86400
+
+
+def supply_facts(name, recipe_dir, canfile, facts):
+    """Page-only facts for the supply-chain tab, per platform: build, the recipe it was built
+    from (and whether that's the recipe at the build commit), upstream, signature time."""
+    out = {}
+    for platform in sorted(facts):
+        j = facts[platform]
+        b = build_of(j)
+        at = recipe_at(recipe_dir, b.get("commit")) if b else None
+        logged = (j.get("signature") or {}).get("logged")
+        out[platform] = {
+            "build": b,
+            "recipe_at_build": at is not None,
+            "upstream": upstream_of_lock(at or canfile, platform),
+            "logged": logged if isinstance(logged, int) and logged > 0 else None,
+        }
+    return out
+
+
+def utc_of(seconds):
+    import datetime
+
+    return datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def supply_chain_page(e, page, generated, config=None):
+    config = scanners_config() if config is None else config
+    name, v0 = e["name"], e["versions"][0]
+    supply = page.get("supply") or {}
+    preset = page.get("preset")
+    out = [front(f"{name} supply chain",
+                 f"{name}: where the sandboxed can came from, how it was built and signed, its SBOM, attestations and scans.",
+                 hide=("navigation", "toc"))]
+    out += can_head(e, "supply-chain", "../")
+    out += ["Where this can came from and what vouches for it, per platform. These are facts to check, "
+            "not a verdict: a signature says who built it, a scan what that scanner found.", ""]
+
+    def link(u, text=None):
+        return f"[{md(text or u)}]({u})" if u else "unknown"
+
+    def short(d):
+        return f"`{d[:19]}…`" if isinstance(d, str) else "unknown"
+
+    out += ["## Upstream", ""]
+    home = e.get("homepage")
+    if home:
+        out += [f"Project: {link(home)}", ""]
+    out += ["| Platform | Runtime | Program | Program's source | Debian packages |", "|---|---|---|---|---|"]
+    for p in v0["platforms"]:
+        u = (supply.get(p["platform"]) or {}).get("upstream") or {}
+        rt = u.get("runtime")
+        prog = u.get("program")
+        ps = u.get("program_source")
+        prog_text = "unknown"
+        if prog:
+            label = f"{prog['name']} {prog['version']}" if prog.get("name") else urllib.parse.unquote(prog["url"].rsplit("/", 1)[-1])
+            prog_text = link(prog["url"], label) + (f" sha256 {short(prog['sha256'])}" if prog.get("sha256") else "")
+        out.append(
+            f"| {md(platform_name(p['platform']))} | {link(rt['url'], rt.get('name') or 'runtime') if rt else '—'} | {prog_text} | "
+            f"{link(ps['url'], 'archive') if ps else '—'} | {u.get('debian', 0) or '—'} |"
+        )
+    srcs = max(((supply.get(p["platform"]) or {}).get("upstream") or {}).get("sources", 0) for p in v0["platforms"]) if v0["platforms"] else 0
+    note = ("Every URL and digest is pinned in the recipe's lock; `cant build` checks each download against it.")
+    if srcs:
+        note += f" The sources of {srcs} Debian source package{'s' if srcs != 1 else ''} are pinned too: `cant pull --sources {NAMESPACE}/{name}:{e['latest']}` fetches them."
+    out += ["", note, ""]
+
+    out += ["## Recipe and build", "",
+            "From the signing certificate (Sigstore, GitHub's OIDC token): the repository, commit and workflow run that built "
+            "each platform. `cant inspect` shows the same on your machine.", "",
+            "| Platform | Recipe | Workflow | Run | Trigger | Runner |", "|---|---|---|---|---|---|"]
+    for p in v0["platforms"]:
+        s = supply.get(p["platform"]) or {}
+        b = s.get("build")
+        if not b:
+            out.append(f"| {md(platform_name(p['platform']))} | unknown | unknown | unknown | unknown | unknown |")
+            continue
+        commit = b.get("commit")
+        recipe = (f"[{commit[:12]}]({REPO}/blob/{commit}/recipes/{name}/Canfile)" if commit and b.get("repository") == REPO
+                  else (f"`{commit[:12]}`" if commit else "unknown"))
+        wf = b.get("workflow")
+        wf_text = link(wf, urllib.parse.unquote(wf.split("/.github/workflows/", 1)[-1])) if wf else "unknown"
+        m = re.search(r"/actions/runs/(\d+)", b.get("run") or "")
+        run = link(b["run"], f"run {m.group(1)}" if m else "run") if b.get("run") else "unknown"
+        runner = md(b.get("runner") or "unknown") + (f", {md(b['visibility'])} repository" if b.get("visibility") else "")
+        out.append(f"| {md(platform_name(p['platform']))} | {recipe} | {wf_text} | {run} | {md(b.get('trigger') or 'unknown')} | {runner} |")
+    if any(not (supply.get(p["platform"]) or {}).get("build") for p in v0["platforms"]):
+        out += ["", "Unknown: signed before `cant` reported the certificate's build claims (0.0.54)."]
+    if any((supply.get(p["platform"]) or {}).get("build") and not (supply.get(p["platform"]) or {}).get("recipe_at_build")
+           for p in v0["platforms"]):
+        out += ["", "Where the build commit isn't in this site's history, the upstream table shows the recipe as it is now."]
+    out += [""]
+
+    out += ["## References and digests", "",
+            code("sh", f"cant pull {NAMESPACE}/{name}@{v0['index']}"), "",
+            f"pins {md(e['latest'])} on every platform (the image index). Each platform's own manifest:", "",
+            "| Platform | Manifest | Download |", "|---|---|---|"]
+    for p in v0["platforms"]:
+        out.append(f"| {md(platform_name(p['platform']))} | `{p['manifest']}` | {md(human_size(p['size'])) if 'size' in p else '—'} |")
+    out += ["", "[All versions and tags](../tags/).", ""]
+
+    out += ["## Signature", "",
+            f"Keyless (Sigstore), by `{e['signer']['identity']}`, issued by `{e['signer']['issuer']}`."]
+    logged = sorted({s["logged"] for s in supply.values() if s.get("logged")})
+    if logged:
+        out += [f"Recorded in Sigstore's transparency log (Rekor) {md(utc_of(logged[-1])[:10])}."]
+    out += ["", f"`cant pull` checks the signature, the certificate and the log's proof on your machine, and refuses a can "
+            f"under `{NAMESPACE}/*` signed by anyone else.", ""]
+
+    out += ["## SBOM", "", "| Platform | Files | Size | Packages | With a known license | Built |", "|---|---|---|---|---|---|"]
+    for p in v0["platforms"]:
+        sb = (page.get("sboms") or {}).get(p["platform"]) or {}
+        if not sb:
+            out.append(f"| {md(platform_name(p['platform']))} | unknown | unknown | unknown | unknown | {md((p.get('built') or 'unknown')[:10])} |")
+            continue
+        out.append(f"| {md(platform_name(p['platform']))} | {sb.get('files', 0):,} | {md(human_size(sb.get('bytes', 0)))} | "
+                   f"{sb.get('packages', 0)} | {sb.get('licensed', 0)} | {md((p.get('built') or 'unknown')[:10])} |")
+    if e.get("copyleft"):
+        out += ["", "Copyleft: " + ", ".join(md(c) for c in e["copyleft"]) + ". Their sources are pinned with the can."]
+    out += ["", f"The SBOM (CycloneDX) is in the can: `cant pull`, then `cant inspect {NAMESPACE}/{name}:{e['latest']}` lists "
+            f"its contents and licenses. [Inspecting a can]({DOCS}reference/inspect-json/).", ""]
+
+    out += ["## Attestations", "",
+            f"Signed by the same workflow and pulled with the can: one scan report per scanner and platform, "
+            f"type `{REPORT_TYPE}`. This site's catalog (`index.json`) is attested too, type `{CATALOG_TYPE}`, "
+            f"which `cant search` and `cant info` check.", ""]
+
+    out += ["## Scans", "",
+            "| Platform | Scanner | State | Results | Scanned |", "|---|---|---|---|---|"]
+    words = {"scanned": "scanned", "outdated": f"outdated (over {OSV_FRESH_DAYS} days old: newer advisories aren't in it)",
+             "none": "no signed report", "unavailable": "doesn't run on this platform"}
+    for p in v0["platforms"]:
+        for r in scan_rows(name, preset, p["platform"], p.get("reports", []), generated, config):
+            rep = r["report"]
+            results = "—"
+            if rep:
+                levels = ", ".join(f"{n} {md(k)}" for k, n in sorted(rep.get("levels", {}).items()))
+                results = (f"{rep['results']} ({levels})" if levels else str(rep["results"])) if rep["results"] else "none"
+            out.append(f"| {md(platform_name(p['platform']))} | {md(rep['tool'] if rep else r['scanner'])} | {md(words[r['state']])} | "
+                       f"{results} | {md(rep['started'][:10]) if rep and rep.get('started') else '—'} |")
+    out += ["", "A scan lists what that scanner found when it ran; none found is not a promise there's nothing.", ""]
+    out += ["---", "", f'<p class="hub-build">Generated {h(generated)} from the registry and the verified cans.</p>', ""]
+    return "\n".join(out)
+
+
 def tags_page(e, generated):
     """Every published version of a can, newest first: its tags, platforms, digests and sizes,
     and the command that runs exactly it."""
@@ -2120,7 +2416,7 @@ def last_changes(cat, src, topics=(), community=()):
     for e in cat["cans"]:
         d = newest(e)
         if d:
-            out[f"{e['name']}/"] = out[f"{e['name']}/tags/"] = d
+            out[f"{e['name']}/"] = out[f"{e['name']}/tags/"] = out[f"{e['name']}/supply-chain/"] = d
     all_dates = [d for d in out.values()]
     if all_dates:
         out[""] = max(all_dates)
@@ -2233,6 +2529,7 @@ def write_site(cat, pages, src, out, home=None, topics=(), sources=(), community
     for e in cat["cans"]:
         write(f"{e['name']}/index.md", can_page(e, pages[e["name"]], cat["generated"]))
         write(f"{e['name']}/tags/index.md", tags_page(e, cat["generated"]))
+        write(f"{e['name']}/supply-chain/index.md", supply_chain_page(e, pages[e["name"]], cat["generated"]))
         write(f"{e['name']}/badge.svg", version_badge(e))
         write(f"{e['name']}/badge-network.svg", network_badge(e))
         write(f"{e['name']}/shields.json", json.dumps(shields_json(e)) + "\n")
@@ -2426,6 +2723,37 @@ def self_test():
         except Refused:
             pass
     assert args_of_canfile({"args": {"operands": "none", "options": {"--repository": "rw"}}})["write"]
+    # Supply chain: build claims checked, hostile values dropped or escaped, every scan state.
+    good = {"repository": "https://github.com/cantainer/cans", "commit": "a" * 40, "ref": "refs/heads/main",
+            "workflow": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main",
+            "trigger": "push", "run": "https://github.com/cantainer/cans/actions/runs/9/attempts/1",
+            "runner": "github-hosted", "visibility": "public"}
+    assert build_of({"signature": {"build": good}}) == good
+    assert build_of({"signature": {}}) is None and build_of({}) is None
+    evil = build_of({"signature": {"build": {"run": "https://evil.example/x", "commit": "nothex", "repository": "javascript:x",
+                                             "trigger": "push<script>", "workflow": "http://github.com/x"}}})
+    assert evil == {"trigger": "push<script>"}, evil
+    cfg = {"default": ["gitleaks", "osv"], "runtime": {"node": ["guarddog"]}, "platforms": {"guarddog": ["linux"]}}
+    assert expected_scans("x", "node", "darwin/arm64", cfg) == [("gitleaks", True), ("osv", True), ("guarddog", False)]
+    reps = [{"label": "gitleaks", "tool": "gitleaks 8", "started": "2026-12-01T00:00:00Z", "results": 0, "levels": {}},
+            {"label": "osv", "tool": "osv 2", "started": "2026-12-01T00:00:00Z", "results": 1, "levels": {"warning": 1}},
+            {"label": "lint", "tool": "cant lint", "started": "2026-12-01T00:00:00Z", "results": 0, "levels": {}}]
+    st = {r["scanner"]: r["state"] for r in scan_rows("x", "node", "darwin/arm64", reps, "2026-12-20T00:00:00Z", cfg)}
+    assert st == {"gitleaks": "scanned", "osv": "outdated", "guarddog": "unavailable", "lint": "scanned"}, st
+    st = {r["scanner"]: r["state"] for r in scan_rows("x", "node", "linux/amd64", reps[:1], "2026-12-02T00:00:00Z", cfg)}
+    assert st == {"gitleaks": "scanned", "osv": "none", "guarddog": "none"}, st
+    assert days_between("x", "2026-12-02T00:00:00Z") is None
+    lock = {"build": {"runtime": "node@24", "npm": "@scope/pkg@1.2.3"},
+            "lock": {"runtime": {"amd64": {"url": "https://nodejs.org/n.tar.xz", "sha256": "b" * 64}},
+                     "npm": {"node_modules/@scope/pkg": {"version": "1.2.3", "resolved": "https://registry.npmjs.org/p.tgz", "integrity": "sha512-x"}},
+                     "libs": {"amd64": {"libc6": {}, "gcc-14-base": {}}}, "sources": {"glibc_2": {}}}}
+    up = upstream_of_lock(lock, "linux/amd64")
+    assert up["runtime"]["url"] == "https://nodejs.org/n.tar.xz" and up["program"]["name"] == "@scope/pkg", up
+    assert up["debian"] == 2 and up["sources"] == 1 and set(upstream_of_lock(lock, "darwin/arm64")) == {"program", "sources"}
+    py = {"build": {"pypi": "mcp_server_git==1"}, "lock": {"pypi": {"amd64": {"mcp-server-git": {"version": "1", "url": "https://files.pythonhosted.org/x.whl", "sha256": "c" * 64}}}}}
+    assert upstream_of_lock(py, "linux/amd64")["program"]["version"] == "1"
+    assert pinned({"url": "https://x.example/a", "sha256": "short"}) is None
+    assert recipe_at(tempfile.gettempdir(), None) is None
     # The README's table: written between its markers, checked, refused when stale; a
     # description can't break out of its cell.
     with tempfile.TemporaryDirectory() as tmp:
@@ -2586,6 +2914,11 @@ def self_test():
         assert '=== "Claude Desktop"' in page and "Not checked from this configuration" in page
         assert "**network: api.search.example:443**" not in page  # not notable
         assert "- network: api.search.example:443" in page.replace("&#46;", ".").replace("&#58;", ":")
+        sc = open(os.path.join(out, "memory", "supply-chain", "index.md")).read()
+        assert "[run 1](https://github.com/cantainer/cans/actions/runs/1/attempts/1)" in sc, sc
+        assert "| Linux arm64 | unknown | unknown | unknown | unknown | unknown |" in sc and "CycloneDX" in sc
+        assert "| guarddog | no signed report |" in sc and 'aria-current="page">Supply chain' in sc
+        assert not re.search(r"\b(safe|score|secure)\b", sc.lower()), "the supply chain never gives a verdict"
         golden = open(os.path.join(FIXTURES, "memory.md")).read()
         got = open(os.path.join(out, "memory", "index.md")).read()
         if os.environ.get("HUB_UPDATE_GOLDEN"):
@@ -2606,6 +2939,8 @@ def self_test():
                 j["name"] = "evil"
                 j["description"] = evil
                 j["label"] = [{"text": s, "notable": True} for s in HOSTILE]
+                j.setdefault("signature", {})["build"] = {k: HOSTILE[i % len(HOSTILE)] for i, k in enumerate(BUILD_FIELDS)} | {
+                    "run": "https://github.com/x/y/actions/runs/1/<script>", "workflow": "https://evil.example/w"}
                 j["reports"][0:0] = [{"label": HOSTILE[0], "tool": HOSTILE[1], "started": HOSTILE[2],
                                       "summary": {"results": 1, "levels": {HOSTILE[3]: 1}}, "signer": SIGNER}] if j["reports"] else []
                 with open(os.path.join(f_, p), "w") as w:
@@ -2618,7 +2953,7 @@ def self_test():
         out = os.path.join(tmp, "out")
         os.makedirs(os.path.join(tmp, "src"))
         write_site(cat2, pages2, os.path.join(tmp, "src"), out)
-        for rel in ("index.md", "evil/index.md", "category/mcp-server/index.md"):
+        for rel in ("index.md", "evil/index.md", "evil/supply-chain/index.md", "category/mcp-server/index.md"):
             meta, body = open(os.path.join(out, rel)).read().split("\n---\n", 1)
             # Front matter: JSON strings in YAML, without the characters that make markup.
             assert not re.search(r"[<>&\x00-\x1f]", meta.replace("\n", " ")), (rel, meta)
