@@ -156,3 +156,17 @@ package = "pypi yara-python"
 license = ""
 reason = "Apache-2.0 (its LICENSE in VirusTotal/yara-python; metadata \"Apache 2.0\" in words)."
 reviewed = "2026-12-15"
+
+[[exception]]
+recipe = "mcp-server-git"
+package = "bundled sqlite"
+license = ""
+reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
+reviewed = "2026-12-24"
+
+[[exception]]
+recipe = "mcp-server-git"
+package = "pypi gitdb"
+license = ""
+reason = "PyPI says only \"BSD License\" (a classifier, no expression); the repository's LICENSE (gitpython-developers/gitdb) is the BSD 3-clause text. Its source is pinned in the lock anyway."
+reviewed = "2026-12-24"
