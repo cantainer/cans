@@ -1,0 +1,21 @@
+# Packages whose license ci/licenses.py can't read, accepted after a review of each package's own
+# files at the version the lock pins (ci/licenses.py; the format is ci/license-exceptions.toml's,
+# without `recipe`).
+
+[[exception]]
+package = "bundled sqlite"
+license = ""
+reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi olefile"
+license = "BSD"
+reason = "BSD-2-Clause: its LICENSE.txt is the two-clause BSD text (Philippe Lagadec); the metadata says only `BSD`."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi pillow"
+license = "MIT-CMU"
+reason = "MIT-CMU, the SPDX id of PIL's historical permissive license (its LICENSE): use, copy, modify and distribute with the notice kept."
+reviewed = "2026-12-25"
