@@ -25,6 +25,10 @@ base = "debian:trixie@20261215T000000Z"
 # macOS on Apple silicon: the same packages, on the runtime's macOS build.
 [build.darwin]
 
+# GHSA-f897-62hf-6gxq, GHSA-46jr-4wx8-v453, GHSA-22jm-h49p-29qw, GHSA-6qxp-vccf-f47h: fixed in 1.32.0.
+[build.overrides]
+"@modelcontextprotocol/sdk" = "1.32.0"
+
 [capabilities]
 network = { allow = ["api.tavily.com"] }
 
@@ -44,6 +48,9 @@ base = "debian:trixie@20261215T000000Z"
 
 [lock.inputs.darwin]
 
+[lock.inputs.overrides]
+"@modelcontextprotocol/sdk" = "1.32.0"
+
 [lock.runtime.amd64]
 url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.xz"
 sha256 = "4f2b175a6d53a5c617a80dba2676238a0688cef28c6da4eba35c7d844e66fcfb"
@@ -57,22 +64,22 @@ url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.xz"
 sha256 = "1d64136c8a43d648d1b3bad10797a4c995b1ca032d2bde8799de43b37f058fe5"
 
 [lock.npm."node_modules/@hono/node-server"]
-version = "1.19.20"
-resolved = "https://registry.npmjs.org/@hono/node-server/-/node-server-1.19.20.tgz"
-integrity = "sha512-b9Pd/OQ0/jmr0G1ai8plJ2DIYopm+7sKq6c5SVw7prr70dTObLso9lPIstkZuz3FXT4U4bD82bYY6/pwfIUsng=="
+version = "2.2.0"
+resolved = "https://registry.npmjs.org/@hono/node-server/-/node-server-2.2.0.tgz"
+integrity = "sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g=="
 license = "MIT"
 
 [lock.npm."node_modules/@hono/node-server".peerDependencies]
-hono = "^4"
+hono = "^4 || ^5.0.0-0"
 
 [lock.npm."node_modules/@modelcontextprotocol/sdk"]
-version = "1.26.0"
-resolved = "https://registry.npmjs.org/@modelcontextprotocol/sdk/-/sdk-1.26.0.tgz"
-integrity = "sha512-Y5RmPncpiDtTXDbLKswIJzTqu2hyBKxTNsgKqKclDbhIgg1wgtf1fRuvxgTnRfcnxtvvgbIEcqUOzZrJ6iSReg=="
+version = "1.32.0"
+resolved = "https://registry.npmjs.org/@modelcontextprotocol/sdk/-/sdk-1.32.0.tgz"
+integrity = "sha512-8BviX/hK4Gd2eL1KdTwm0gfl4d3wdoErW0Jd00h6nomUAtk6IJk5vwQJc6kfWtJTzN5OEV/lgIiJKI8fiDGAlA=="
 license = "MIT"
 
 [lock.npm."node_modules/@modelcontextprotocol/sdk".dependencies]
-"@hono/node-server" = "^1.19.9"
+"@hono/node-server" = "^1.19.9 || ^2.0.5"
 ajv = "^8.17.1"
 ajv-formats = "^3.0.1"
 content-type = "^1.0.5"

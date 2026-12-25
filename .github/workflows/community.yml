@@ -36,7 +36,7 @@ jobs:
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         uses: cantainer/setup-cant@v0
         with:
-          version: "0.0.54"
+          version: "0.0.55"
       - name: Each source, added and checked as a user's cant would, every can pulled
         shell: bash
         run: |
