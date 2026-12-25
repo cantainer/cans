@@ -1,0 +1,46 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "AUTH_PASSWORD"
+reason = "The instance's password, if it has one."
+
+[[accepted]]
+right = "env"
+value = "AUTH_USERNAME"
+reason = "The instance's login name, if it has one."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "Node and npm packages look for their files under HOME; nothing there is granted."
+
+[[accepted]]
+right = "env"
+value = "SEARXNG_API_KEY"
+reason = "The instance's API key, if it has one."
+
+[[accepted]]
+right = "env"
+value = "SEARXNG_DEFAULT_LANGUAGE"
+reason = "The language searches default to."
+
+[[accepted]]
+right = "env"
+value = "SEARXNG_DEFAULT_SAFESEARCH"
+reason = "The safe-search level searches default to."
+
+[[accepted]]
+right = "env"
+value = "SEARXNG_MAX_RESULTS"
+reason = "How many results a search returns at most."
+
+[[accepted]]
+right = "env"
+value = "SEARXNG_URL"
+reason = "Your SearXNG instance, as a URL; its host is allowed."
+
+[[accepted]]
+right = "network.from_env"
+value = "SEARXNG_URL"
+reason = "The user's own SearXNG instance: the one host every search goes to."

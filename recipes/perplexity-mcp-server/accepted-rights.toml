@@ -1,0 +1,36 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "Node and npm packages look for their files under HOME; nothing there is granted."
+
+[[accepted]]
+right = "env"
+value = "PERPLEXITY_API_KEY"
+reason = "Your Perplexity API key."
+
+[[accepted]]
+right = "env"
+value = "PERPLEXITY_BASE_URL"
+reason = "Another API endpoint (default: https://api.perplexity.ai); its host is allowed."
+
+[[accepted]]
+right = "env"
+value = "PERPLEXITY_LOG_LEVEL"
+reason = "How much it logs."
+
+[[accepted]]
+right = "env"
+value = "PERPLEXITY_TIMEOUT_MS"
+reason = "How long a request may take, in milliseconds."
+
+[[accepted]]
+right = "network.hosts"
+value = "api.perplexity.ai:443"
+reason = "Perplexity's API: every tool is a call to it."
+
+[[accepted]]
+right = "network.from_env"
+value = "PERPLEXITY_BASE_URL"
+reason = "Another Perplexity endpoint the user names; only its host is allowed."
