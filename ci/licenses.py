@@ -2,7 +2,9 @@
 """The license check: `licenses.py [--self-test] CANFILE...`.
 
 Every package a recipe's lock pins must name a license this repository has reviewed (KNOWN
-below), or be listed in ci/license-exceptions.toml with the reason it was accepted. A package
+below), or be listed with the reason it was accepted: in the recipe's own
+recipes/NAME/license-exceptions.toml (no `recipe` key needed, so a new recipe's PR builds only
+itself), or in ci/license-exceptions.toml (older entries). A package
 with no license, or with one outside KNOWN and not excepted, fails the check, so a relock that
 brings in something new is looked at before it ships.
 
@@ -67,17 +69,33 @@ def packages(canfile):
     return sorted(set(out), key=lambda p: (p[0], p[1] or ""))
 
 
-def load_exceptions(path=EXCEPTIONS):
-    """{(recipe, package): license-as-found} from the exceptions file."""
+def load_exceptions(path=EXCEPTIONS, recipe=None):
+    """{(recipe, package): license-as-found} from an exceptions file: the shared one, or with
+    `recipe` a recipe's own (its entries are that recipe's; a `recipe` key must name it)."""
     if not path.exists():
         return {}
     out = {}
     for e in tomllib.loads(path.read_text()).get("exception", []):
+        if recipe is not None:
+            if e.setdefault("recipe", recipe) != recipe:
+                sys.exit(f"licenses: {path}: an exception for {e['recipe']!r} in {recipe}'s file")
         for key in ("recipe", "package", "license", "reason", "reviewed"):
             if key not in e:
                 sys.exit(f"licenses: {path.name}: an exception without `{key}`: {e}")
-        out[(e["recipe"], e["package"])] = e["license"]
+        k = (e["recipe"], e["package"])
+        if k in out:
+            sys.exit(f"licenses: {path}: {k[1]} listed twice for {k[0]}")
+        out[k] = e["license"]
     return out
+
+
+def exceptions_for(canfile, shared):
+    """The shared exceptions plus the recipe's own; one package in both is refused."""
+    own = load_exceptions(canfile.parent / "license-exceptions.toml", canfile.parent.name)
+    if both := sorted(set(own) & set(shared)):
+        sys.exit(f"licenses: {both[0][1]} of {both[0][0]} is in both ci/license-exceptions.toml "
+                 "and the recipe's own file; keep one")
+    return shared | own
 
 
 def check(canfile, exceptions):
@@ -126,6 +144,20 @@ def self_test():
         e.write_text('[[exception]]\nrecipe = "demo"\npackage = "npm b"\nlicense = ""\n'
                      'reason = "r"\nreviewed = "2026-12-13"\n')
         assert load_exceptions(e) == {("demo", "npm b"): ""}
+        # A recipe's own file: no `recipe` key needed, another recipe's name refused.
+        own = c.parent / "license-exceptions.toml"
+        own.write_text('[[exception]]\npackage = "program demo"\nlicense = ""\n'
+                       'reason = "r"\nreviewed = "2026-12-25"\n')
+        ex = exceptions_for(c, {("demo", "npm b"): "", ("demo", "gomod x.io/y"): "SSPL-1.0"})
+        assert check(c, ex) == [], check(c, ex)
+        for bad, shared in [('recipe = "other"\n', {}), ("", {("demo", "program demo"): ""})]:
+            own.write_text(f'[[exception]]\n{bad}package = "program demo"\nlicense = ""\n'
+                           'reason = "r"\nreviewed = "2026-12-25"\n')
+            try:
+                exceptions_for(c, shared)
+                raise AssertionError(f"accepted: {bad!r} {shared}")
+            except SystemExit:
+                pass
     print("licenses: self-test passed")
 
 
@@ -138,12 +170,12 @@ def main(args):
     for arg in args:
         canfile = pathlib.Path(arg)
         seen += len(packages(canfile))
-        bad += check(canfile, exceptions)
+        bad += check(canfile, exceptions_for(canfile, exceptions))
     for line in bad:
         print(f"licenses: {line}", file=sys.stderr)
     if bad:
         print(f"licenses: {len(bad)} not reviewed; add the license to KNOWN in ci/licenses.py "
-              "or an exception to ci/license-exceptions.toml, with the reason", file=sys.stderr)
+              "or an exception to recipes/NAME/license-exceptions.toml, with the reason", file=sys.stderr)
         sys.exit(1)
     if args:
         print(f"licenses: {seen} packages in {len(args)} recipes, all reviewed")

@@ -45,7 +45,8 @@ A recipe is accepted when:
 3. `cant build --lock recipes/NAME/Canfile`, then `cant build recipes/NAME/Canfile -o NAME.can`
    and `cant run ./NAME.can …` to check it works. `cant lint ./NAME.can …` lists what the
    sandbox refused and what the label grants that the run never used.
-4. Update the README's table: `python3 -I ci/hub.py readme --recipes recipes README.md`.
+4. Update the README's table: `python3 -I ci/hub.py readme --recipes recipes README.md`. A pull
+   request that changes only `recipes/NAME/` and that table builds only the recipes it touches.
 5. Commit the Canfile with its lock (and the table), and open the pull request. The template
    asks the questions a reviewer will.
 
@@ -58,7 +59,7 @@ macOS for a recipe with `[build.darwin]`):
 | Check | Fails when |
 |---|---|
 | Build from the lock | the lock is stale or a pinned file changed |
-| Licenses (`ci/licenses.py`) | a package has no known license and no exception |
+| Licenses (`ci/licenses.py`) | a package has no known license and no exception (in `recipes/NAME/license-exceptions.toml`: `package`, `license`, `reason`, `reviewed`) |
 | Name (`ci/recipes.py --check-names`) | a new recipe takes a reserved word or a lookalike name |
 | README table | it isn't what the recipes say |
 | `[test]`, and under `cant lint` | the test fails (lint's findings are report-only) |

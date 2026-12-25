@@ -11,9 +11,10 @@
     recipes.py --self-test
 
 With no changed files (a manual run, or a diff that couldn't be computed: pass --all), every
-recipe builds. When every changed file is under recipes/NAME/, only those recipes build. Any
-other change (ci/, scanners/, the workflows, the README...) can affect every can, so every
-recipe builds. A change that only removes recipes builds every recipe too: there would be
+recipe builds. When every changed file is under recipes/NAME/, only those recipes build;
+README.md doesn't count (its table is generated from the recipes, and the lint job checks it),
+so a new recipe with its README row builds only itself. Any other change (ci/, scanners/, the
+workflows...) can affect every can, so every recipe builds. A change that only removes recipes builds every recipe too: there would be
 nothing else to build, and an empty matrix is an error in GitHub Actions.
 """
 
@@ -33,6 +34,8 @@ def all_recipes(root=ROOT):
 def select(changed, recipes):
     touched = set()
     for path in changed:
+        if path == "README.md":
+            continue
         parts = path.split("/")
         if len(parts) < 3 or parts[0] != "recipes":
             return list(recipes)
@@ -85,6 +88,10 @@ def self_test():
     assert select(["recipes/b/Canfile", "ci/osv.py"], rs) == rs
     assert select([".github/workflows/build.yml"], rs) == rs
     assert select(["recipes/README.md"], rs) == rs
+    # The README's generated table rides along with a recipe; alone, it builds every recipe.
+    assert select(["recipes/b/Canfile", "README.md"], rs) == ["b"]
+    assert select(["README.md"], rs) == rs
+    assert select(["docs/README.md", "recipes/b/Canfile"], rs) == rs
     assert select(["recipes/gone/Canfile"], rs) == rs
     assert select([], rs) == rs
     assert "server-memory" in all_recipes()
