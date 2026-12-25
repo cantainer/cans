@@ -1831,6 +1831,18 @@ def build_of(j):
     return out or None
 
 
+def workflow_page(wf, commit, repository):
+    """The page of the workflow file a certificate names (`https://github.com/O/R/PATH@REF`, a
+    workflow identity, which GitHub itself doesn't serve): the file at the build's commit when
+    it's the build's own repository, else at its ref; None when it doesn't read as one."""
+    m = re.fullmatch(r"https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(\.github/workflows/[A-Za-z0-9_./-]+\.ya?ml)@(refs/(?:heads|tags)/[A-Za-z0-9_./-]+)", wf or "")
+    if not m:
+        return None
+    repo, path, ref = m.groups()
+    at = commit if commit and repository == f"https://github.com/{repo}" else ref.split("/", 2)[2]
+    return f"https://github.com/{repo}/blob/{at}/{path}"
+
+
 def recipe_at(recipe_dir, commit):
     """The Canfile as it was at `commit` (git), or None (no git, or the commit isn't here)."""
     if not commit:
@@ -2021,7 +2033,9 @@ def supply_chain_page(e, page, generated, config=None):
         recipe = (f"[{commit[:12]}]({REPO}/blob/{commit}/recipes/{name}/Canfile)" if commit and b.get("repository") == REPO
                   else (f"`{commit[:12]}`" if commit else "unknown"))
         wf = b.get("workflow")
-        wf_text = link(wf, urllib.parse.unquote(wf.split("/.github/workflows/", 1)[-1])) if wf else "unknown"
+        wf_name = urllib.parse.unquote(wf.split("/.github/workflows/", 1)[-1]) if wf else None
+        wf_page = workflow_page(wf, commit, b.get("repository"))
+        wf_text = (link(wf_page, wf_name) if wf_page else md(wf_name)) if wf else "unknown"
         m = re.search(r"/actions/runs/(\d+)", b.get("run") or "")
         run = link(b["run"], f"run {m.group(1)}" if m else "run") if b.get("run") else "unknown"
         runner = md(b.get("runner") or "unknown") + (f", {md(b['visibility'])} repository" if b.get("visibility") else "")
@@ -2707,6 +2721,16 @@ def self_test():
             raise AssertionError(f"accepted {bad}")
         except Refused:
             pass
+    wf, c = "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main", "a" * 40
+    assert workflow_page(wf, c, "https://github.com/cantainer/cans") == \
+        f"https://github.com/cantainer/cans/blob/{c}/.github/workflows/build.yml"
+    # A reusable workflow from another repository: at its own ref, not the caller's commit.
+    assert workflow_page("https://github.com/o/r/.github/workflows/w.yaml@refs/tags/v1", c,
+                         "https://github.com/cantainer/cans") == "https://github.com/o/r/blob/v1/.github/workflows/w.yaml"
+    assert workflow_page(wf, None, None) == "https://github.com/cantainer/cans/blob/main/.github/workflows/build.yml"
+    for bad in ("https://github.com/cantainer/cans/.github/workflows/build.yml", "https://evil.example/o/r/.github/workflows/w.yml@refs/heads/main",
+                "https://github.com/o/r/.github/workflows/w.yml@refs/heads/main)<script>", None, ""):
+        assert workflow_page(bad, c, "https://github.com/o/r") is None, bad
     vl = "\n".join(variables_list({"variables": a["variables"] + [{"name": "X_Y", "description": "a | b"}]}))
     assert "| `GITHUB_TOKEN` | required | A token |" in vl and "| `X_Y` | optional | a &#124; b |" in vl, vl
     assert variables_list({}) == []
@@ -2916,6 +2940,10 @@ def self_test():
         assert "- network: api.search.example:443" in page.replace("&#46;", ".").replace("&#58;", ":")
         sc = open(os.path.join(out, "memory", "supply-chain", "index.md")).read()
         assert "[run 1](https://github.com/cantainer/cans/actions/runs/1/attempts/1)" in sc, sc
+        # The workflow links to its file at the build's commit; the identity itself is a 404.
+        assert ("(https://github.com/cantainer/cans/blob/1234567890abcdef1234567890abcdef12345678/"
+                ".github/workflows/build.yml)") in sc, sc
+        assert "build.yml@refs/heads/main)" not in sc, sc
         assert "| Linux arm64 | unknown | unknown | unknown | unknown | unknown |" in sc and "CycloneDX" in sc
         assert "| guarddog | no signed report |" in sc and 'aria-current="page">Supply chain' in sc
         assert not re.search(r"\b(safe|score|secure)\b", sc.lower()), "the supply chain never gives a verdict"
