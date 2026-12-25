@@ -119,14 +119,19 @@ done
 } >> "$summary"
 
 if [ "$mode" = reports ] && [ -d sarif ]; then
-  # One upload for every recipe: each run gets its own category (recipe/darwin), the one the
-  # Linux rows give through upload-sarif's input.
+  # One SARIF file per recipe, its scanners' runs together, each with the category the Linux
+  # rows give through upload-sarif's input (recipe/darwin). ci/upload-sarif.sh sends them one
+  # by one: code scanning takes at most 20 runs in one upload, and every can's reports
+  # together are more.
   mkdir -p sarif-darwin
-  for f in sarif/*/*.sarif; do
-    [ -e "$f" ] || continue
-    recipe=$(basename "$(dirname "$f")")
-    jq --arg id "$recipe/darwin/" '.runs[].automationDetails = {id: $id}' "$f" \
-      > "sarif-darwin/$recipe-$(basename "$f")"
+  for d in sarif/*/; do
+    recipe=$(basename "$d")
+    files=("$d"*.sarif)
+    [ -e "${files[0]}" ] || continue
+    jq -s --arg id "$recipe/darwin/" \
+      '{"$schema": .[0]["$schema"], version: .[0].version,
+        runs: [.[].runs[] | .automationDetails = {id: $id}]}' "${files[@]}" \
+      > "sarif-darwin/$recipe.sarif"
   done
 fi
 
