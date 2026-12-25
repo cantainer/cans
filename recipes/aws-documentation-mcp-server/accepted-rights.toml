@@ -1,0 +1,31 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "AWS_DOCUMENTATION_PARTITION"
+reason = "aws (default) or aws-cn, for the China regions' documentation."
+
+[[accepted]]
+right = "env"
+value = "FASTMCP_LOG_LEVEL"
+reason = "How much it logs."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "network.hosts"
+value = "docs.amazonaws.cn:443"
+reason = "The China regions' documentation, read with AWS_DOCUMENTATION_PARTITION=aws-cn."
+
+[[accepted]]
+right = "network.hosts"
+value = "docs.aws.amazon.com:443"
+reason = "The AWS documentation: the pages read_documentation and read_sections fetch."
+
+[[accepted]]
+right = "network.hosts"
+value = "proxy.search.docs.aws.com:443"
+reason = "The AWS documentation's search service, for search_documentation and recommend."
