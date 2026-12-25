@@ -1,0 +1,21 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "DEFAULT_PARAMETERS"
+reason = "Default search parameters, as JSON."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "Node and npm packages look for their files under HOME; nothing there is granted."
+
+[[accepted]]
+right = "env"
+value = "TAVILY_API_KEY"
+reason = "Your Tavily API key."
+
+[[accepted]]
+right = "network.hosts"
+value = "api.tavily.com:443"
+reason = "Tavily's API: every tool is a call to it."

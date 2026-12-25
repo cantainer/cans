@@ -1,0 +1,21 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "FIGMA_API_KEY"
+reason = "Your Figma personal access token (or set FIGMA_OAUTH_TOKEN)."
+
+[[accepted]]
+right = "env"
+value = "FIGMA_OAUTH_TOKEN"
+reason = "A Figma OAuth token, instead of FIGMA_API_KEY."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "Node and npm packages look for their files under HOME; nothing there is granted."
+
+[[accepted]]
+right = "network.hosts"
+value = "api.figma.com:443"
+reason = "Figma's REST API: the file data and image URLs the tools return."

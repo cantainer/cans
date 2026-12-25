@@ -1,0 +1,7 @@
+# Scanner findings accepted for this recipe (ci/gate.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+scanner = "osv"
+rule = "GHSA-qxc2-j82w-r537"
+match = "@faker-js/faker"
+reason = "Template injection through faker's helpers.fake / fake(). Its only user here, postman-collection 4.4.0, never calls fake(): its dynamic variables (lib/superstring/dynamic-variables.js) call fixed generators such as phone.phoneNumberFormat. 10.x, the fixed version, renames that API, so an override would break runCollection's {{$random...}} variables."
