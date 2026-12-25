@@ -245,7 +245,8 @@ Two checks keep this true:
 
 - **Licenses** ([ci/licenses.py](ci/licenses.py), in [the build workflow](.github/workflows/build.yml)):
   every package a lock pins must name a reviewed license, or have an exception with its reason
-  in [ci/license-exceptions.toml](ci/license-exceptions.toml). `cant push` refuses a can with a
+  in the recipe's own `recipes/NAME/license-exceptions.toml` (older entries are in
+  [ci/license-exceptions.toml](ci/license-exceptions.toml)). `cant push` refuses a can with a
   copyleft package and no source pointer.
 - **Sources** ([ci/sources.py](ci/sources.py), [weekly](.github/workflows/sources.yml)):
   every source a lock points to must still answer.
