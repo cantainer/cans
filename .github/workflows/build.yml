@@ -249,6 +249,9 @@ jobs:
 
   push:
     needs: [recipes, test, macos]
+    # A push that stalls (a connection that stops answering) must not hold main's builds,
+    # which wait for each other: the largest can (qwen3-0.6b, ~640 MB) pushes in minutes.
+    timeout-minutes: 30
     if: >-
       !cancelled() && needs.test.result == 'success' && needs.macos.result == 'success'
       && needs.macos.outputs.cans != 'blocked'
@@ -469,12 +472,14 @@ jobs:
           IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/build.yml@${{ github.ref }}
         run: ci/darwin.sh reports "$NAMES"
       - name: The reports to code scanning (the Security tab)
-        # One upload; each recipe's runs carry their category (recipe/darwin, ci/darwin.sh).
+        # One upload per recipe (ci/upload-sarif.sh): code scanning takes at most 20 runs in
+        # an upload, fewer than every can's reports together. Each recipe's runs carry their
+        # category (recipe/darwin, ci/darwin.sh). Never fails the job.
         if: always() && hashFiles('sarif-darwin/*.sarif') != ''
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: sarif-darwin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ci/upload-sarif.sh sarif-darwin
 
   # Can Hub (https://cantainer.github.io/cans/): after cans are published and their reports
   # attested, the catalog site is rebuilt from every published can and deployed (hub.yml). On
