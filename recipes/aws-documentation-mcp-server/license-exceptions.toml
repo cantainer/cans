@@ -1,0 +1,45 @@
+# Packages whose license ci/licenses.py can't read, accepted after a review of each package's own
+# files at the version the lock pins (ci/licenses.py; the format is ci/license-exceptions.toml's,
+# without `recipe`).
+
+[[exception]]
+package = "bundled sqlite"
+license = ""
+reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi beautifulsoup4"
+license = ""
+reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi loguru"
+license = ""
+reason = "MIT: its licenses/LICENSE is the MIT text; the metadata has only the MIT classifier."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi markdown-it-py"
+license = ""
+reason = "MIT: its licenses/LICENSE (and the bundled markdown-it's) are the MIT text; the metadata has only the MIT classifier."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi markdownify"
+license = ""
+reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi mdurl"
+license = ""
+reason = "MIT: its LICENSE is the MIT text (Vitaly Puzrin, Alex Kocharin, Taneli Hukkinen); the metadata has only the MIT classifier."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi shellingham"
+license = ""
+reason = "ISC: its LICENSE is the ISC text (Tzu-ping Chung); the metadata says `ISC License`."
+reviewed = "2026-12-25"
