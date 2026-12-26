@@ -1,0 +1,57 @@
+# Packages whose license ci/licenses.py can't read, accepted after a review of each package's own
+# files at the version the lock pins (ci/licenses.py; the format is ci/license-exceptions.toml's,
+# without `recipe`).
+
+[[exception]]
+package = "bundled sqlite"
+license = ""
+reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi olefile"
+license = "BSD"
+reason = "BSD-2-Clause: its LICENSE.txt is the two-clause BSD text (Philippe Lagadec); the metadata says only `BSD`."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi pillow"
+license = "MIT-CMU"
+reason = "MIT-CMU, the SPDX id of PIL's historical permissive license (its LICENSE): use, copy, modify and distribute with the notice kept."
+reviewed = "2026-12-25"
+
+[[exception]]
+package = "pypi cobble"
+license = ""
+reason = "BSD-2-Clause: the README at the 0.1.4 tag says 2-Clause BSD (its only OSI classifier is the generic BSD one; no license file in the wheel or the repository)."
+reviewed = "2026-12-26"
+
+[[exception]]
+package = "pypi defusedxml"
+license = "PSFL"
+reason = "PSF-2.0: its LICENSE is the Python Software Foundation License version 2; the metadata says only `PSFL`."
+reviewed = "2026-12-26"
+
+[[exception]]
+package = "pypi flatbuffers"
+license = ""
+reason = "Apache-2.0: its licenses/LICENSE is the Apache License 2.0; the metadata says `Apache 2.0`, not an SPDX id."
+reviewed = "2026-12-26"
+
+[[exception]]
+package = "pypi isodate"
+license = ""
+reason = "BSD-3-Clause: its LICENSE is the three-clause BSD text (Gerhard Weis, Hugo van Kemenade); the License field is a copyright line."
+reviewed = "2026-12-26"
+
+[[exception]]
+package = "pypi pypdfium2"
+license = ""
+reason = "BSD-3-Clause AND Apache-2.0 for pypdfium2 itself (LICENSES/), with a PDFium build under permissive licenses (BUILD_LICENSES: pdfium BSD-3-Clause, FreeType's FTL, ICU's Unicode-3.0, libjpeg-turbo, libpng, zlib, lcms, openjpeg, harfbuzz, abseil, v8). ICU's GPL passages are for its autoconf files, not the library; the libgcc notice is for the musl wheels, not the manylinux ones pinned here."
+reviewed = "2026-12-26"
+
+[[exception]]
+package = "pypi xlrd"
+license = "BSD"
+reason = "BSD-3-Clause AND BSD-4-Clause: its LICENSE has Stephen John Machin's three-clause text for the bulk of the work and David Giffin's four-clause notice (advertising and acknowledgment clauses) for earlier work, which the shipped LICENSE file carries; permissive, no copyleft. The metadata says only `BSD`."
+reviewed = "2026-12-26"

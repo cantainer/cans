@@ -1,0 +1,46 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "read"
+value = "/etc/apache/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
+
+[[accepted]]
+right = "read"
+value = "/etc/apache2/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
+
+[[accepted]]
+right = "read"
+value = "/etc/httpd/conf/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
+
+[[accepted]]
+right = "read"
+value = "/etc/httpd/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
+
+[[accepted]]
+right = "read"
+value = "/etc/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
+
+[[accepted]]
+right = "read"
+value = "/usr/local/etc/httpd/conf/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
+
+[[accepted]]
+right = "read"
+value = "/usr/local/etc/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
+
+[[accepted]]
+right = "read"
+value = "/usr/local/lib/netscape/mime.types"
+reason = "A MIME table on Python's mimetypes.knownfiles list: MarkItDown's converters load them when the server starts, and a denied one that exists ends it."
