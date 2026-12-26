@@ -74,7 +74,16 @@ for s in $(python3 -I "$root/ci/scanners.py" "$1"); do
   # A published scanner can: pulled and approved as anyone would (a local cant needs neither).
   case $run in
     */*)
-      if ! out=$(cant pull --quiet "$run" 2>&1 >/dev/null); then
+      # A scanner can pushed in this same run may be seen for a moment without its
+      # signature (the tag moved, the signature not yet found): tried again a few times.
+      pulled=false
+      for try in 1 2 3 4; do
+        if out=$(cant pull --quiet "$run" 2>&1 >/dev/null); then pulled=true; break; fi
+        grep -q "isn't signed" <<<"$out" && [ "$try" -lt 4 ] || break
+        echo "::warning::scanner $s: $run seen unsigned; trying again in 30 s" >&2
+        sleep 30
+      done
+      if ! $pulled; then
         if $skip_unbuilt && grep -q "has no build for" <<<"$out"; then
           echo "::warning::scanner $s skipped: $run $(grep -o 'has no build for [^ ,;)]*' <<<"$out" | head -n 1) yet" >&2
           continue
