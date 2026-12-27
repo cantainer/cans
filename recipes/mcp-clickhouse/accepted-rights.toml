@@ -1,0 +1,91 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_ALLOW_DROP"
+reason = "Whether DROP statements are allowed (the server's own check; off by default)."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_ALLOW_WRITE_ACCESS"
+reason = "Whether statements that write are allowed (off by default: read-only)."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_CONNECT_TIMEOUT"
+reason = "The connection timeout."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_DATABASE"
+reason = "The default database."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_HOST"
+reason = "The user's ClickHouse server; its host is allowed."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_MCP_QUERY_TIMEOUT"
+reason = "The longest a query may run."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_PASSWORD"
+reason = "The user's password."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_PORT"
+reason = "Its HTTP(S) port; allowed with the host."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_ROLE"
+reason = "The ClickHouse role to use."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_SECURE"
+reason = "HTTPS or plain HTTP."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_SEND_RECEIVE_TIMEOUT"
+reason = "The send and receive timeout."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_SERVER_HOST_NAME"
+reason = "The TLS server name to check, when it differs from the host."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_TLS_MODE"
+reason = "How TLS is used (the client's modes)."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_USER"
+reason = "The user."
+
+[[accepted]]
+right = "env"
+value = "CLICKHOUSE_VERIFY"
+reason = "Whether the server's certificate is checked."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "env"
+value = "MCP_CLICKHOUSE_TRUSTSTORE_DISABLE"
+reason = "Use certifi's certificates instead of the system's trust store."
+
+[[accepted]]
+right = "network.from_env"
+value = "CLICKHOUSE_HOST:CLICKHOUSE_PORT"
+reason = "The user's own ClickHouse server, by host and port (8443 when unset): the one host its queries go to."
