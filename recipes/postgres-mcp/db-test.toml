@@ -1,0 +1,20 @@
+# The can against PostgreSQL (ci/db-test.py): by name through its TCP endpoint, the login in
+# DATABASE_URI never printed.
+image = "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+env = { POSTGRES_USER = "ci", POSTGRES_PASSWORD = "cans-ci-postgres-pw-0123456789", POSTGRES_DB = "ci" }
+ready = ["pg_isready", "-U", "ci", "-d", "ci", "-h", "127.0.0.1"]
+secret = "cans-ci-postgres-pw-0123456789"
+explain = "db.test:5432 (DATABASE_URI)"
+
+[test]
+mcp = true
+env = { DATABASE_URI = "postgresql://ci:cans-ci-postgres-pw-0123456789@db.test:5432/ci" }
+
+[[test.call]]
+tool = "list_schemas"
+expect = "public"
+
+[[test.call]]
+tool = "execute_sql"
+arguments = { sql = "SELECT 'answered by PostgreSQL' AS reply" }
+expect = "answered by PostgreSQL"

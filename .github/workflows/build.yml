@@ -89,6 +89,7 @@ jobs:
           python3 -I ci/bump-base.py --self-test
           python3 -I ci/recipes.py --self-test
           python3 -I ci/rights.py --self-test
+          python3 -I ci/db-test.py --self-test
       # Only the recipes a change touches, when it stays inside recipes/NAME/; every recipe for
       # any other change, a manual run, or a diff that can't be computed (ci/recipes.py).
       - id: list

@@ -3,7 +3,8 @@
 # job per recipe and architecture; on macOS, ci/darwin.sh runs all four for each recipe in turn
 # on one runner.
 #
-#   ci/test-can.sh test NAME CAN   [test], the recipe's test.py, and (Linux) the same test under
+#   ci/test-can.sh test NAME CAN   [test], the recipe's test.py and db-test.toml (ci/db-test.py),
+#                                  and (Linux) the same test under
 #                                  `cant lint`; the SBOMs as installed go to $RUNNER_TEMP/sbom/NAME
 #   ci/test-can.sh osv  NAME       the known advisories in those SBOMs, a Markdown table on stdout
 #   ci/test-can.sh scan NAME CAN   the recipe's scanners (ci/scanners.toml) on the can, then the
@@ -34,6 +35,10 @@ test)
   # native build), with the same arguments.
   if [ -f "recipes/$name/test.py" ]; then
     python3 -I "recipes/$name/test.py" "$canfile" "$can"
+  fi
+  # Against a real database (ci/db-test.py), for a recipe with a db-test.toml.
+  if [ -f "recipes/$name/db-test.toml" ]; then
+    python3 -I ci/db-test.py "$canfile" "$can" "recipes/$name/db-test.toml"
   fi
   # The same test under `cant lint`: what the sandbox refused and what the label grants
   # unused, into the job summary. Report-only (gating is PLAN-MCP-CANS.md 7.6). Not on macOS
@@ -96,6 +101,9 @@ canx)
   CAN_TEST_RUNNER=canx python3 -I ci/can-test.py "$canfile" "$ref"
   if [ -f "recipes/$name/test.py" ]; then
     CAN_TEST_RUNNER=canx python3 -I "recipes/$name/test.py" "$canfile" "$ref"
+  fi
+  if [ -f "recipes/$name/db-test.toml" ]; then
+    CAN_TEST_RUNNER=canx python3 -I ci/db-test.py "$canfile" "$ref" "recipes/$name/db-test.toml"
   fi
   ;;
 rights)
