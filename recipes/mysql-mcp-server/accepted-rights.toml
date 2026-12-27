@@ -1,0 +1,76 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_AUTH_PLUGIN"
+reason = "The authentication plugin to use."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_CHARSET"
+reason = "The connection's character set."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_COLLATION"
+reason = "The connection's collation."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_CONNECT_TIMEOUT"
+reason = "The connection timeout."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_DATABASE"
+reason = "The database."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_HOST"
+reason = "The user's MySQL server; its host is allowed."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_PASSWORD"
+reason = "The user's password."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_PORT"
+reason = "Its port; allowed with the host."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_RAISE_ON_WARNINGS"
+reason = "Whether MySQL warnings are errors."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_SQL_MODE"
+reason = "The session's SQL mode."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_SSL_MODE"
+reason = "Whether and how TLS is used."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_USER"
+reason = "The user."
+
+[[accepted]]
+right = "env"
+value = "MYSQL_USE_PURE"
+reason = "The driver's pure-Python implementation instead of its C extension."
+
+[[accepted]]
+right = "network.from_env"
+value = "MYSQL_HOST:MYSQL_PORT"
+reason = "The user's own MySQL server, by host and port (3306 when unset): the one host its queries go to."

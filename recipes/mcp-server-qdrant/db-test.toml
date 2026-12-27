@@ -1,0 +1,21 @@
+# The can against a Qdrant server (ci/db-test.py): by name, through its TCP endpoint, with an
+# API key that must never be printed.
+image = "qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23"
+env = { QDRANT__SERVICE__API_KEY = "cans-ci-qdrant-key-0123456789" }
+ready = ["bash", "-c", "echo > /dev/tcp/127.0.0.1/6333"]
+secret = "cans-ci-qdrant-key-0123456789"
+explain = "db.test:6333"
+
+[test]
+mcp = true
+env = { QDRANT_URL = "http://db.test:6333", QDRANT_API_KEY = "cans-ci-qdrant-key-0123456789", COLLECTION_NAME = "cans-ci" }
+
+[[test.call]]
+tool = "qdrant-store"
+arguments = { information = "A server reached through a TCP endpoint, by its name." }
+expect = "Remembered:"
+
+[[test.call]]
+tool = "qdrant-find"
+arguments = { query = "How is the server reached?" }
+expect = "through a TCP endpoint"

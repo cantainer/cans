@@ -1,0 +1,16 @@
+# The can against MySQL (ci/db-test.py): by name through its TCP endpoint, the password never
+# printed.
+image = "mysql:8.4@sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea"
+env = { MYSQL_ROOT_PASSWORD = "cans-ci-mysql-root-0123456789", MYSQL_DATABASE = "ci", MYSQL_USER = "ci", MYSQL_PASSWORD = "cans-ci-mysql-pw-0123456789" }
+ready = ["mysql", "-h", "127.0.0.1", "-uci", "-pcans-ci-mysql-pw-0123456789", "-e", "SELECT 1"]
+secret = "cans-ci-mysql-pw-0123456789"
+explain = "db.test:3306"
+
+[test]
+mcp = true
+env = { MYSQL_HOST = "db.test", MYSQL_USER = "ci", MYSQL_PASSWORD = "cans-ci-mysql-pw-0123456789", MYSQL_DATABASE = "ci" }
+
+[[test.call]]
+tool = "execute_sql"
+arguments = { query = "SELECT 'answered by MySQL' AS reply" }
+expect = "answered by MySQL"

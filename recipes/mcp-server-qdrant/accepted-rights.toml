@@ -1,0 +1,61 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "write"
+value = "~/.cache/mcp-server-qdrant"
+reason = "Its temporary directory (TMPDIR): Python's tempfile needs a writable one, which fastembed asks for even with the model's cache path set."
+
+[[accepted]]
+right = "env"
+value = "COLLECTION_NAME"
+reason = "The default collection."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "env"
+value = "QDRANT_ALLOW_ARBITRARY_FILTER"
+reason = "Whether qdrant-find takes any filter (the server's own switch)."
+
+[[accepted]]
+right = "env"
+value = "QDRANT_API_KEY"
+reason = "The API key for the user's Qdrant server."
+
+[[accepted]]
+right = "env"
+value = "QDRANT_LOCAL_PATH"
+reason = "A local store instead of a server: a directory the user also grants with --grant DIR:rw."
+
+[[accepted]]
+right = "env"
+value = "QDRANT_READ_ONLY"
+reason = "true offers only qdrant-find."
+
+[[accepted]]
+right = "env"
+value = "QDRANT_SEARCH_LIMIT"
+reason = "The most results qdrant-find returns."
+
+[[accepted]]
+right = "env"
+value = "QDRANT_URL"
+reason = "The user's Qdrant server; its host is allowed."
+
+[[accepted]]
+right = "env"
+value = "TOOL_FIND_DESCRIPTION"
+reason = "The qdrant-find tool's description, for the agent."
+
+[[accepted]]
+right = "env"
+value = "TOOL_STORE_DESCRIPTION"
+reason = "The qdrant-store tool's description, for the agent."
+
+[[accepted]]
+right = "network.from_env"
+value = "QDRANT_URL"
+reason = "The user's own Qdrant server: the one host it stores to and searches."

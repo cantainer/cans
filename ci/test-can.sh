@@ -3,7 +3,8 @@
 # job per recipe and architecture; on macOS, ci/darwin.sh runs all four for each recipe in turn
 # on one runner.
 #
-#   ci/test-can.sh test NAME CAN   [test], the recipe's test.py, and (Linux) the same test under
+#   ci/test-can.sh test NAME CAN   [test], the recipe's test.py and db-test.toml (ci/db-test.py),
+#                                  and (Linux) the same test under
 #                                  `cant lint`; the SBOMs as installed go to $RUNNER_TEMP/sbom/NAME
 #   ci/test-can.sh osv  NAME       the known advisories in those SBOMs, a Markdown table on stdout
 #   ci/test-can.sh scan NAME CAN   the recipe's scanners (ci/scanners.toml) on the can, then the
@@ -34,6 +35,10 @@ test)
   # native build), with the same arguments.
   if [ -f "recipes/$name/test.py" ]; then
     python3 -I "recipes/$name/test.py" "$canfile" "$can"
+  fi
+  # Against a real database (ci/db-test.py), for a recipe with a db-test.toml.
+  if [ -f "recipes/$name/db-test.toml" ]; then
+    python3 -I ci/db-test.py "$canfile" "$can" "recipes/$name/db-test.toml"
   fi
   # The same test under `cant lint`: what the sandbox refused and what the label grants
   # unused, into the job summary. Report-only (gating is PLAN-MCP-CANS.md 7.6). Not on macOS
@@ -97,11 +102,16 @@ canx)
   if [ -f "recipes/$name/test.py" ]; then
     CAN_TEST_RUNNER=canx python3 -I "recipes/$name/test.py" "$canfile" "$ref"
   fi
+  if [ -f "recipes/$name/db-test.toml" ]; then
+    CAN_TEST_RUNNER=canx python3 -I ci/db-test.py "$canfile" "$ref" "recipes/$name/db-test.toml"
+  fi
   ;;
 rights)
   # The published can, pulled as anyone would (its signature checked against the built-in
-  # rule), is ghcr.io/cantainer/NAME:latest. GHCR refuses a pull token for a package that
-  # doesn't exist (403): a recipe never published, whose every right is new.
+  # rule), is ghcr.io/cantainer/NAME:latest, or, for a version that isn't all numbers (a
+  # pre-release such as 0.0.1a9, which ci/tags.py tags only as itself), the recipe's own
+  # version. GHCR refuses a pull token for a package that doesn't exist (403): a recipe never
+  # published, whose every right is new.
   can=${3:?can}
   XDG_DATA_HOME=$(mktemp -d)
   XDG_CONFIG_HOME=$(mktemp -d)
@@ -114,6 +124,17 @@ rights)
     echo "$ref: not published yet"
     published=()
   else
+    token=$(curl -s "https://ghcr.io/token?scope=repository:cantainer/$name:pull" | jq -r '.token')
+    tags=$(curl -sf -H "Authorization: Bearer $token" \
+      "https://ghcr.io/v2/cantainer/$name/tags/list" | jq -r '.tags[]?')
+    if ! grep -qx latest <<< "$tags"; then
+      version=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["version"])' "$canfile")
+      if ! grep -qxF "$version" <<< "$tags"; then
+        echo "::error::ghcr.io/cantainer/$name has neither a latest tag nor $version to compare with"
+        exit 1
+      fi
+      ref="ghcr.io/cantainer/$name:$version"
+    fi
     cant pull --quiet "$ref"
     cant inspect --json "$ref" > "$old"
     published=("$old")

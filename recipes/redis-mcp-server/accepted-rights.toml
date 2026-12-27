@@ -1,0 +1,56 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "env"
+value = "MCP_REDIS_LOG_LEVEL"
+reason = "How much it logs (to stderr)."
+
+[[accepted]]
+right = "env"
+value = "REDIS_CLUSTER_MODE"
+reason = "Whether the server is a Redis Cluster."
+
+[[accepted]]
+right = "env"
+value = "REDIS_DB"
+reason = "The database number."
+
+[[accepted]]
+right = "env"
+value = "REDIS_HOST"
+reason = "The user's Redis server; its host is allowed."
+
+[[accepted]]
+right = "env"
+value = "REDIS_PORT"
+reason = "Its port; allowed with the host."
+
+[[accepted]]
+right = "env"
+value = "REDIS_PWD"
+reason = "The password."
+
+[[accepted]]
+right = "env"
+value = "REDIS_SSL"
+reason = "Whether TLS is used."
+
+[[accepted]]
+right = "env"
+value = "REDIS_SSL_CERT_REQS"
+reason = "Whether the server's certificate is required."
+
+[[accepted]]
+right = "env"
+value = "REDIS_USERNAME"
+reason = "The user (Redis ACL)."
+
+[[accepted]]
+right = "network.from_env"
+value = "REDIS_HOST:REDIS_PORT"
+reason = "The user's own Redis server, by host and port (6379 when unset): the one host its commands go to."

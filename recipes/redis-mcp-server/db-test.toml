@@ -1,0 +1,21 @@
+# The can against Redis (ci/db-test.py): by name through its TCP endpoint, the password never
+# printed. Redis 7.2, the last BSD-licensed release line.
+image = "redis:7.2@sha256:6a8e28edea75d4d5e9c98447447cc6c69f5ddb451f79177b10d76e877a6bdee5"
+args = ["redis-server", "--requirepass", "cans-ci-redis-pw-0123456789"]
+ready = ["redis-cli", "-a", "cans-ci-redis-pw-0123456789", "--no-auth-warning", "ping"]
+secret = "cans-ci-redis-pw-0123456789"
+explain = "db.test:6379"
+
+[test]
+mcp = true
+env = { REDIS_HOST = "db.test", REDIS_PWD = "cans-ci-redis-pw-0123456789" }
+
+[[test.call]]
+tool = "set"
+arguments = { key = "cans-ci", value = "stored through a TCP endpoint" }
+expect = "Successfully set cans-ci"
+
+[[test.call]]
+tool = "get"
+arguments = { key = "cans-ci" }
+expect = "stored through a TCP endpoint"

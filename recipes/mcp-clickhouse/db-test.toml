@@ -1,0 +1,20 @@
+# The can against a ClickHouse server (ci/db-test.py): by name, over plain HTTP through its TCP
+# endpoint, with a password that must never be printed.
+image = "clickhouse/clickhouse-server:25.8@sha256:0152dd511befe6a2c2ef53e930726179669b08116da78500b37c51c96ff5ee77"
+env = { CLICKHOUSE_USER = "ci", CLICKHOUSE_PASSWORD = "cans-ci-clickhouse-pw-0123456789", CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT = "1" }
+ready = ["clickhouse-client", "--user", "ci", "--password", "cans-ci-clickhouse-pw-0123456789", "-q", "SELECT 1"]
+secret = "cans-ci-clickhouse-pw-0123456789"
+explain = "db.test:8123"
+
+[test]
+mcp = true
+env = { CLICKHOUSE_HOST = "db.test", CLICKHOUSE_PORT = "8123", CLICKHOUSE_SECURE = "false", CLICKHOUSE_USER = "ci", CLICKHOUSE_PASSWORD = "cans-ci-clickhouse-pw-0123456789" }
+
+[[test.call]]
+tool = "list_databases"
+expect = "system"
+
+[[test.call]]
+tool = "run_query"
+arguments = { query = "SELECT 'answered by ClickHouse' AS reply" }
+expect = "answered by ClickHouse"
