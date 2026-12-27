@@ -181,6 +181,19 @@ def paths(caps, *keys):
     return out
 
 
+def env_hosts(net):
+    """A Canfile's allow_env items as a can's rights write them: VAR, or HOST_VAR:PORT_VAR for
+    the split form { host, port, default } (cant-manifest's EnvHost; the default port isn't
+    part of the rights). An item of any other shape is dropped: cant build refuses it."""
+    out = []
+    for item in net.get("allow_env", []):
+        if isinstance(item, str):
+            out.append(item)
+        elif isinstance(item, dict) and isinstance(item.get("host"), str) and isinstance(item.get("port"), str):
+            out.append(f"{item['host']}:{item['port']}")
+    return out
+
+
 def label_differences(canfile, rights):
     """How a Canfile's label differs from its published can's rights (an empty list: no
     difference). Compares what the Canfile writes: files, network kind and its host variables.
@@ -200,7 +213,7 @@ def label_differences(canfile, rights):
     if want != have:
         out.append(f"network: Canfile {want}, can {have}")
     if want == "hosts" == have:
-        want_env = set(net.get("allow_env", []))
+        want_env = set(env_hosts(net))
         have_env = set(got.get("hosts", {}).get("from_env", []))
         if want_env != have_env:
             out.append(f"hosts from variables: Canfile {sorted(want_env)}, can {sorted(have_env)}")
@@ -267,7 +280,7 @@ def rights_of_canfile(canfile):
         out["network"] = "any"
     elif isinstance(net, dict):
         hosts = [h if re.search(r":\d+$", h) else f"{h}:443" for h in net.get("allow", []) if isinstance(h, str)]
-        out["network"] = {"hosts": {k: v for k, v in (("hosts", sorted(hosts)), ("from_env", sorted(net.get("allow_env", [])))) if v}}
+        out["network"] = {"hosts": {k: v for k, v in (("hosts", sorted(hosts)), ("from_env", sorted(env_hosts(net)))) if v}}
     env = [v for v in (canfile.get("env") or {}).get("pass", []) if isinstance(v, str)]
     if env:
         out["env"] = sorted(env)
@@ -316,7 +329,10 @@ def access(rights, args=None):
     else:
         hosts = net.get("hosts", {}) if isinstance(net, dict) else {}
         items = [h.removesuffix(":443") for h in names(hosts.get("hosts", []))]
-        items += [f"the host in ${v}" for v in names(hosts.get("from_env", []))]
+        items += [
+            f"the host in ${v.split(':')[0]} (its port in ${v.split(':')[1]})" if ":" in v else f"the host in ${v}"
+            for v in names(hosts.get("from_env", []))
+        ]
         if args.get("url"):
             items.append("the hosts of URLs you name on its command line")
         if items:
@@ -441,8 +457,10 @@ def readme_table(recipes):
         def one(x):
             if TOKEN.fullmatch(x.replace("/", "").replace("~", "").replace("*", "")):
                 return f"`{x}`"
-            m = re.fullmatch(r"the host in \$([A-Z_][A-Z0-9_]*)", x)
-            return f"the host in `${m.group(1)}`" if m else readme_text(x)
+            m = re.fullmatch(r"the host in \$([A-Z_][A-Z0-9_]*)(?: \(its port in \$([A-Z_][A-Z0-9_]*)\))?", x)
+            if not m:
+                return readme_text(x)
+            return f"the host in `${m.group(1)}`" + (f" (its port in `${m.group(2)}`)" if m.group(2) else "")
 
         def cell(items):
             return ", ".join(one(x) for x in items)
@@ -2695,6 +2713,14 @@ def self_test():
     assert gh["network"]["items"] == ["api.github.com", "x.example:8443", "the host in $GITHUB_HOST",
                                       "the hosts of URLs you name on its command line"], gh
     assert gh["files written"]["state"] == "broad" and gh["programs"]["text"] == "may run git"
+    # The split form { host, port, default } (0.0.56), as the can's rights write it.
+    split = {"capabilities": {"network": {"allow": [], "allow_env": ["URI", {"host": "DB_HOST", "port": "DB_PORT", "default": 3306}]}}}
+    assert env_hosts(split["capabilities"]["network"]) == ["URI", "DB_HOST:DB_PORT"]
+    assert rights_of_canfile(split)["network"] == {"hosts": {"from_env": ["DB_HOST:DB_PORT", "URI"]}}
+    assert label_differences(split, {"network": {"hosts": {"from_env": ["DB_HOST:DB_PORT", "URI"]}}}) == []
+    assert label_differences(split, {"network": {"hosts": {"from_env": ["URI"]}}}) != []
+    sp = {r["kind"]: r for r in access(rights_of_canfile(split), {})}["network"]
+    assert sp["items"] == ["the host in $DB_HOST (its port in $DB_PORT)", "the host in $URI"], sp
     assert {r["kind"]: r for r in access({"network": "any"}, {})}["network"]["state"] == "broad"
     empty = {r["kind"]: r for r in access({"network": {"hosts": {}}}, {})}["network"]
     assert empty["items"] == ["hosts you allow when you run it (cant run --allow-host)"]
