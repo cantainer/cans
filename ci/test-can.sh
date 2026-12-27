@@ -108,8 +108,10 @@ canx)
   ;;
 rights)
   # The published can, pulled as anyone would (its signature checked against the built-in
-  # rule), is ghcr.io/cantainer/NAME:latest. GHCR refuses a pull token for a package that
-  # doesn't exist (403): a recipe never published, whose every right is new.
+  # rule), is ghcr.io/cantainer/NAME:latest, or, for a version that isn't all numbers (a
+  # pre-release such as 0.0.1a9, which ci/tags.py tags only as itself), the recipe's own
+  # version. GHCR refuses a pull token for a package that doesn't exist (403): a recipe never
+  # published, whose every right is new.
   can=${3:?can}
   XDG_DATA_HOME=$(mktemp -d)
   XDG_CONFIG_HOME=$(mktemp -d)
@@ -122,6 +124,17 @@ rights)
     echo "$ref: not published yet"
     published=()
   else
+    token=$(curl -s "https://ghcr.io/token?scope=repository:cantainer/$name:pull" | jq -r '.token')
+    tags=$(curl -sf -H "Authorization: Bearer $token" \
+      "https://ghcr.io/v2/cantainer/$name/tags/list" | jq -r '.tags[]?')
+    if ! grep -qx latest <<< "$tags"; then
+      version=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["version"])' "$canfile")
+      if ! grep -qxF "$version" <<< "$tags"; then
+        echo "::error::ghcr.io/cantainer/$name has neither a latest tag nor $version to compare with"
+        exit 1
+      fi
+      ref="ghcr.io/cantainer/$name:$version"
+    fi
     cant pull --quiet "$ref"
     cant inspect --json "$ref" > "$old"
     published=("$old")
