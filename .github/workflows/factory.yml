@@ -36,8 +36,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # cant factory is in cantainer after 0.0.59; until 0.0.60 is released, built from this commit.
-  CANTAINER_REF: 5ba2b93b55c277c1798a88ff155758368e8e5f21
+  # The released cant (cant factory is in 0.0.60 and later), as build.yml's.
+  CANT_VERSION: 0.0.60
 
 jobs:
   run:
@@ -56,8 +56,10 @@ jobs:
         run: |
           python3 -I factory/check.py --self-test
           python3 -I factory/check.py .github/workflows/factory.yml .github/workflows/factory-check.yml
-      - name: Get cant (built from CANTAINER_REF)
-        run: sh ci/get-cant.sh
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
+        uses: cantainer/setup-cant@v0
+        with:
+          version: ${{ env.CANT_VERSION }}
       - name: Start from the open queue pull request's queue
         run: |
           if git ls-remote --exit-code --heads origin factory/queue >/dev/null; then
