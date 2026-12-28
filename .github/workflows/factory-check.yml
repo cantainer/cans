@@ -1,0 +1,32 @@
+name: factory-check
+
+# The factory's workflow-injection test (factory/check.py) on pull requests that touch the
+# factory. Its own workflow, not build.yml's: changes there or under ci/ rebuild every can.
+
+on:
+  pull_request:
+    paths: [factory/**, .github/workflows/factory.yml, .github/workflows/factory-check.yml]
+  push:
+    branches: [main]
+    paths: [factory/**, .github/workflows/factory.yml, .github/workflows/factory-check.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: No expressions in run scripts
+        run: |
+          python3 -I factory/check.py --self-test
+          python3 -I factory/check.py .github/workflows/factory.yml .github/workflows/factory-check.yml
+      - name: The queue, the backlog and the overrides read
+        run: |
+          python3 -I -c 'import json; q = json.load(open("factory/queue.json")); assert q["schema_version"] == 1, q["schema_version"]; print(len(q["items"]), "items")'
+          python3 -I -c 'import json; b = json.load(open("factory/backlog.json")); assert len(b["items"]) == 150; print("backlog: 150 items")'
+          python3 -I -c 'import tomllib; o = tomllib.load(open("factory/overrides.toml", "rb")); print(len(o["override"]), "overrides")'
