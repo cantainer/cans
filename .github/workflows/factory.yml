@@ -80,9 +80,13 @@ jobs:
             -o "$RUNNER_TEMP/backlog.json"
       - name: Reconcile with the recipes
         run: |
+          # New registry-only servers come in on full reads only (at most 500 a week). cant
+          # after 0.0.60 does this itself; with 0.0.60, an incremental day admits none.
+          max_new=500
+          if [ "$FULL" != true ]; then max_new=0; fi
           cant factory reconcile --queue factory/queue.json --recipes recipes \
             --discovery "$RUNNER_TEMP/registry.json" --discovery "$RUNNER_TEMP/backlog.json" \
-            --overrides factory/overrides.toml
+            --overrides factory/overrides.toml --max-new "$max_new"
       - name: Plan the next batch (a dry run)
         run: |
           cant factory run --queue factory/queue.json --today "$(date -u +%F)" --limit "$LIMIT" \
