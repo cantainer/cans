@@ -2,7 +2,7 @@
   "schema_version": 1,
   "checkpoints": {
     "mcp-registry": {
-      "updated_since": "2026-12-28T12:00:00Z"
+      "updated_since": "2026-12-28T12:22:49Z"
     }
   },
   "sources": {
@@ -13,7 +13,7 @@
       "candidates": 30578,
       "held": {
         "over_cap": 24643,
-        "unverified_namespace": 4889
+        "unverified_namespace": 4894
       },
       "skipped": {
         "no_package": 857,
@@ -7218,48 +7218,33 @@
       "published_version": "2.2.0"
     },
     {
+      "candidate_id": "npm://@businesskit/agent",
+      "version": "1.0.12",
+      "source_refs": [
+        "mcp-registry:io.github.businesskitai/agent@1.0.12"
+      ],
+      "priority": "P5",
+      "state": "queued"
+    },
+    {
       "candidate_id": "npm://@bytebase/dbhub",
-      "version": "2.9.0",
       "source_refs": [
         "backlog:github:bytebase/dbhub",
         "mcp-registry:io.github.bytebase/dbhub@2.9.0"
       ],
       "priority": "P0",
       "rank": 20,
-      "state": "queued",
-      "declared_env": [
-        "DB_HOST",
-        "DB_NAME",
-        "DB_PASSWORD",
-        "DB_PORT",
-        "DB_TYPE",
-        "DB_USER",
-        "DSN",
-        "ID",
-        "PORT",
-        "SSH_AUTH_SOCK",
-        "SSH_HOST",
-        "SSH_KEY",
-        "SSH_PASSPHRASE",
-        "SSH_PASSWORD",
-        "SSH_PORT",
-        "SSH_USER",
-        "TRANSPORT"
-      ]
+      "state": "queued"
     },
     {
       "candidate_id": "npm://@mapbox/mcp-server",
-      "version": "0.20.1",
       "source_refs": [
         "backlog:github:mapbox/mcp-server#servers/mcp-server",
         "mcp-registry:io.github.mapbox/mcp-server@0.20.1"
       ],
       "priority": "P1",
       "rank": 59,
-      "state": "queued",
-      "declared_env": [
-        "MAPBOX_ACCESS_TOKEN"
-      ]
+      "state": "queued"
     },
     {
       "candidate_id": "npm://@modelcontextprotocol/server-filesystem",
@@ -7284,7 +7269,9 @@
         "mcp-registry:io.github.modelcontextprotocol/server-memory@2.2.4"
       ],
       "priority": "P5",
-      "state": "update_available",
+      "state": "ready",
+      "fingerprint": "sha256:157733ebb76d44981ec3a7656fcb8023bbfb484b3b3f913e478c76efcf295818",
+      "planned_version": "2.2.4",
       "recipe": "recipes/server-memory/Canfile",
       "published_version": "2.2.3"
     },
@@ -7295,13 +7282,30 @@
         "mcp-registry:io.github.modelcontextprotocol/server-sequential-thinking@2.2.2"
       ],
       "priority": "P5",
-      "state": "update_available",
+      "state": "review_required",
+      "fingerprint": "sha256:b6d080130398beb5bab9400454588fa44cea6659808f4ecc4b812d8549268581",
+      "reason_codes": [
+        "LICENSE_UNKNOWN"
+      ],
+      "planned_version": "2.2.2",
       "recipe": "recipes/server-sequential-thinking/Canfile",
       "published_version": "2.2.0"
     },
     {
+      "candidate_id": "npm://@n24q02m/workspace",
+      "version": "0.15.2",
+      "source_refs": [
+        "mcp-registry:io.github.n24q02m/workspace@0.15.2"
+      ],
+      "priority": "P5",
+      "state": "queued",
+      "declared_env": [
+        "GOOGLE_OAUTH_CLIENT_ID",
+        "GOOGLE_OAUTH_CLIENT_SECRET"
+      ]
+    },
+    {
       "candidate_id": "npm://@perplexity-ai/mcp-server",
-      "version": "0.7.0",
       "source_refs": [
         "backlog:github:perplexityai/modelcontextprotocol",
         "mcp-registry:ai.perplexity/mcp-server@1.5.0",
@@ -7309,7 +7313,7 @@
       ],
       "priority": "P0",
       "rank": 24,
-      "state": "ready",
+      "state": "published",
       "fingerprint": "sha256:ef5b9df5bf601262796251c355f22a25d023a902d4210902e17be58acf6edbf5",
       "planned_version": "0.7.0",
       "recipe": "recipes/perplexity-mcp-server/Canfile",
@@ -7317,7 +7321,6 @@
     },
     {
       "candidate_id": "npm://@playwright/mcp",
-      "version": "0.0.86",
       "source_refs": [
         "backlog:github:microsoft/playwright-mcp",
         "mcp-registry:io.github.microsoft/playwright-mcp@0.0.86"
@@ -7328,7 +7331,6 @@
     },
     {
       "candidate_id": "npm://@postman/postman-mcp-server",
-      "version": "2.15.0",
       "source_refs": [
         "backlog:github:postmanlabs/postman-mcp-server",
         "mcp-registry:com.postman/postman-mcp-server@2.15.0"
@@ -7336,15 +7338,11 @@
       "priority": "P0",
       "rank": 27,
       "state": "published",
-      "declared_env": [
-        "POSTMAN_API_KEY"
-      ],
       "recipe": "recipes/postman-mcp-server/Canfile",
       "published_version": "2.15.0"
     },
     {
       "candidate_id": "npm://@softeria/ms-365-mcp-server",
-      "version": "0.208.4",
       "source_refs": [
         "backlog:github:softeria/ms-365-mcp-server",
         "mcp-registry:io.github.Softeria/ms-365-mcp-server@0.208.4"
@@ -7360,7 +7358,12 @@
         "mcp-registry:com.supabase/mcp@0.23.0"
       ],
       "priority": "P5",
-      "state": "update_available",
+      "state": "review_required",
+      "fingerprint": "sha256:7c334757a6adb0d761f447d159f515e5addf31c80242991ad5ee626d97c81758",
+      "reason_codes": [
+        "RIGHTS_NEED_REVIEW"
+      ],
+      "planned_version": "0.23.0",
       "declared_env": [
         "SUPABASE_ACCESS_TOKEN"
       ],
@@ -7377,13 +7380,32 @@
       "state": "queued"
     },
     {
+      "candidate_id": "npm://@typeroll/mcp-server",
+      "version": "0.45.237",
+      "source_refs": [
+        "mcp-registry:io.github.Typeroll/typeroll@0.45.237"
+      ],
+      "priority": "P5",
+      "state": "queued",
+      "declared_env": [
+        "TYPEROLL_API_KEY",
+        "TYPEROLL_API_URL",
+        "TYPEROLL_SITE_ID"
+      ]
+    },
+    {
       "candidate_id": "npm://@upstash/context7-mcp",
       "version": "4.9.20",
       "source_refs": [
         "mcp-registry:io.github.upstash/context7@4.9.20"
       ],
       "priority": "P5",
-      "state": "update_available",
+      "state": "review_required",
+      "fingerprint": "sha256:3a84de1ccac4b177269f3a254f1b2851e59573224a74c545c095341bbaa51174",
+      "reason_codes": [
+        "RIGHTS_NEED_REVIEW"
+      ],
+      "planned_version": "4.9.20",
       "declared_env": [
         "CONTEXT7_API_KEY"
       ],
@@ -7391,42 +7413,35 @@
       "published_version": "4.9.1"
     },
     {
+      "candidate_id": "npm://@y-wenbin/the-cartographer",
+      "version": "0.3.0",
+      "source_refs": [
+        "mcp-registry:io.github.y-wenbin/the-cartographer@0.3.0"
+      ],
+      "priority": "P5",
+      "state": "queued"
+    },
+    {
       "candidate_id": "npm://@zereight/mcp-gitlab",
-      "version": "3.5.3",
       "source_refs": [
         "backlog:github:zereight/gitlab-mcp",
         "mcp-registry:io.github.zereight/gitlab-mcp@3.5.3"
       ],
       "priority": "P0",
       "rank": 9,
-      "state": "queued",
-      "declared_env": [
-        "GITLAB_ALLOWED_PROJECT_IDS",
-        "GITLAB_API_URL",
-        "GITLAB_AUTH_COOKIE_PATH",
-        "GITLAB_CA_CERT_PATH",
-        "GITLAB_DENIED_TOOLS_REGEX",
-        "GITLAB_JOB_TOKEN",
-        "GITLAB_MASKING_CONFIG",
-        "GITLAB_MASKING_ENABLED",
-        "GITLAB_MASKING_POLICY_FILE",
-        "GITLAB_MASKING_WORKSPACE_DIR",
-        "GITLAB_OAUTH_CLIENT_ID",
-        "GITLAB_OAUTH_TOKEN_SCRIPT",
-        "GITLAB_PERMISSION_MODE",
-        "GITLAB_PERSONAL_ACCESS_TOKEN",
-        "GITLAB_PERSONAL_ACCESS_TOKEN_FILE",
-        "GITLAB_TOOLS",
-        "GITLAB_TOOLSETS",
-        "GITLAB_TOOL_POLICY_APPROVE",
-        "GITLAB_TOOL_POLICY_HIDDEN",
-        "GITLAB_USE_OAUTH",
-        "NODE_TLS_REJECT_UNAUTHORIZED"
-      ]
+      "state": "queued"
+    },
+    {
+      "candidate_id": "npm://cbam-default-values-mcp",
+      "version": "1.0.0",
+      "source_refs": [
+        "mcp-registry:io.github.vedacta/cbam-default-values@1.0.0"
+      ],
+      "priority": "P5",
+      "state": "queued"
     },
     {
       "candidate_id": "npm://chrome-devtools-mcp",
-      "version": "1.17.0",
       "source_refs": [
         "backlog:github:chromedevtools/chrome-devtools-mcp",
         "mcp-registry:io.github.ChromeDevTools/chrome-devtools-mcp@1.17.0"
@@ -7436,8 +7451,16 @@
       "state": "queued"
     },
     {
+      "candidate_id": "npm://crumplelab",
+      "version": "0.5.6",
+      "source_refs": [
+        "mcp-registry:io.github.priberry-data/crumplelab@0.5.6"
+      ],
+      "priority": "P5",
+      "state": "queued"
+    },
+    {
       "candidate_id": "npm://figma-developer-mcp",
-      "version": "0.13.3",
       "source_refs": [
         "backlog:github:glips/figma-context-mcp",
         "mcp-registry:io.github.GLips/Figma-Context-MCP@0.13.3"
@@ -7445,9 +7468,6 @@
       "priority": "P0",
       "rank": 16,
       "state": "published",
-      "declared_env": [
-        "FIGMA_API_KEY"
-      ],
       "recipe": "recipes/figma-developer-mcp/Canfile",
       "published_version": "0.13.3"
     },
@@ -7464,6 +7484,15 @@
       ],
       "recipe": "recipes/firecrawl-mcp/Canfile",
       "published_version": "3.47.0"
+    },
+    {
+      "candidate_id": "npm://greenlitlab",
+      "version": "0.6.10",
+      "source_refs": [
+        "mcp-registry:io.github.priberry-data/greenlitlab@0.6.10"
+      ],
+      "priority": "P5",
+      "state": "queued"
     },
     {
       "candidate_id": "npm://mcp-searxng",
@@ -7483,7 +7512,6 @@
     },
     {
       "candidate_id": "npm://mcp-sqlite-server",
-      "version": "1.0.1",
       "source_refs": [
         "backlog:github:ofershap/mcp-server-sqlite",
         "mcp-registry:io.github.ofershap/sqlite@1.0.1"
@@ -7494,72 +7522,13 @@
     },
     {
       "candidate_id": "npm://mongodb-mcp-server",
-      "version": "3.6.0",
       "source_refs": [
         "backlog:github:mongodb-js/mongodb-mcp-server",
         "mcp-registry:io.github.mongodb-js/mongodb-mcp-server@3.6.0"
       ],
       "priority": "P0",
       "rank": 3,
-      "state": "queued",
-      "declared_env": [
-        "MDB_MCP_AGGREGATION_COUNT_MAX_TIME_MS_CAP",
-        "MDB_MCP_AGGREGATION_COUNT_TIMEOUT_MS",
-        "MDB_MCP_ALLOW_REQUEST_OVERRIDES",
-        "MDB_MCP_API_CLIENT_ID",
-        "MDB_MCP_API_CLIENT_SECRET",
-        "MDB_MCP_ASSISTANT_BASE_URL",
-        "MDB_MCP_ATLAS_CLUSTER_LOG_MAX_SCAN_BYTES",
-        "MDB_MCP_ATLAS_TEMPORARY_DATABASE_USER_LIFETIME_MS",
-        "MDB_MCP_CONFIRMATION_REQUIRED_TOOLS",
-        "MDB_MCP_CONNECTION_CONNECT_TIMEOUT_MS",
-        "MDB_MCP_CONNECTION_IDLE_TIMEOUT_MS",
-        "MDB_MCP_CONNECTION_SCOPE",
-        "MDB_MCP_CONNECTION_STRING",
-        "MDB_MCP_CONNECTION_STRINGS",
-        "MDB_MCP_DANGEROUS_HOST_BINDING",
-        "MDB_MCP_DISABLED_TOOLS",
-        "MDB_MCP_DISABLE_SERVER_SIDE_JS",
-        "MDB_MCP_DISABLE_UNTRUSTED_DATA_WARNING",
-        "MDB_MCP_DRY_RUN",
-        "MDB_MCP_ELICITATION_TIMEOUT_MS",
-        "MDB_MCP_EVICTION_IDLE_GRACE_M_S",
-        "MDB_MCP_EXPORTS_PATH",
-        "MDB_MCP_EXPORT_CLEANUP_INTERVAL_MS",
-        "MDB_MCP_EXPORT_TIMEOUT_MS",
-        "MDB_MCP_EXTERNALLY_MANAGED_SESSIONS",
-        "MDB_MCP_HEALTH_CHECK_HOST",
-        "MDB_MCP_HEALTH_CHECK_PORT",
-        "MDB_MCP_HTTP_BODY_LIMIT",
-        "MDB_MCP_HTTP_HEADERS",
-        "MDB_MCP_HTTP_HOST",
-        "MDB_MCP_HTTP_PORT",
-        "MDB_MCP_HTTP_RESPONSE_TYPE",
-        "MDB_MCP_IDLE_TIMEOUT_MS",
-        "MDB_MCP_INDEX_CHECK",
-        "MDB_MCP_LOGGERS",
-        "MDB_MCP_LOG_PATH",
-        "MDB_MCP_MAX_ACTIVE_CONNECTIONS",
-        "MDB_MCP_MAX_BYTES_PER_QUERY",
-        "MDB_MCP_MAX_DOCUMENTS_PER_QUERY",
-        "MDB_MCP_MAX_SESSIONS",
-        "MDB_MCP_MAX_TIME_M_S",
-        "MDB_MCP_MCP_CLIENT_LOG_LEVEL",
-        "MDB_MCP_MONITORING_SERVER_FEATURES",
-        "MDB_MCP_MONITORING_SERVER_HOST",
-        "MDB_MCP_MONITORING_SERVER_PORT",
-        "MDB_MCP_NOTIFICATION_TIMEOUT_MS",
-        "MDB_MCP_PREVIEW_FEATURES",
-        "MDB_MCP_QUERY_COUNT_MAX_TIME_MS_CAP",
-        "MDB_MCP_QUERY_COUNT_TIMEOUT_MS",
-        "MDB_MCP_READ_ONLY",
-        "MDB_MCP_READ_PREFERENCE",
-        "MDB_MCP_TELEMETRY",
-        "MDB_MCP_TIMEOUT_MS",
-        "MDB_MCP_TRANSPORT",
-        "MDB_MCP_VOYAGE_API_KEY",
-        "MDB_MCP_WRITE_CONCERN"
-      ]
+      "state": "queued"
     },
     {
       "candidate_id": "npm://npm-search-mcp-server",
@@ -7571,26 +7540,76 @@
       "state": "queued"
     },
     {
+      "candidate_id": "npm://server-noonien",
+      "version": "2.1.3",
+      "source_refs": [
+        "mcp-registry:io.github.sequico/server-noonien@2.1.3"
+      ],
+      "priority": "P5",
+      "state": "queued",
+      "declared_env": [
+        "NOONIEN_DIR",
+        "NOONIEN_NODE_ID"
+      ]
+    },
+    {
+      "candidate_id": "npm://ssoxy",
+      "version": "0.20.0",
+      "source_refs": [
+        "mcp-registry:io.github.felipecrs/ssoxy@0.20.0"
+      ],
+      "priority": "P5",
+      "state": "queued"
+    },
+    {
+      "candidate_id": "npm://taintwall-mcp",
+      "version": "0.5.2",
+      "source_refs": [
+        "mcp-registry:io.github.avinashgaurav/taintwall-mcp@0.5.2"
+      ],
+      "priority": "P5",
+      "state": "queued"
+    },
+    {
       "candidate_id": "npm://tavily-mcp",
-      "version": "0.2.15",
       "source_refs": [
         "backlog:github:tavily-ai/tavily-mcp",
         "mcp-registry:io.github.tavily-ai/tavily-mcp@0.2.15"
       ],
       "priority": "P0",
       "rank": 23,
-      "state": "review_required",
+      "state": "published",
       "fingerprint": "sha256:10a075be7c48b4372591dc9eb905a67527162b1cebfbd55d2fc63ad9a4a68e54",
       "reason_codes": [
         "RIGHTS_NEED_REVIEW"
       ],
       "planned_version": "0.2.15",
-      "declared_env": [
-        "DEFAULT_PARAMETERS",
-        "TAVILY_API_KEY"
-      ],
       "recipe": "recipes/tavily-mcp/Canfile",
       "published_version": "0.2.22"
+    },
+    {
+      "candidate_id": "pypi://accessible-line-mcp",
+      "version": "2.10.0",
+      "source_refs": [
+        "mcp-registry:io.github.tingtmu/accessible-line-mcp@2.10.0"
+      ],
+      "priority": "P5",
+      "state": "queued"
+    },
+    {
+      "candidate_id": "pypi://adversary-gate-mcp",
+      "version": "4.2.1",
+      "source_refs": [
+        "mcp-registry:io.github.Sanflow10/adversary-gate@4.2.1"
+      ],
+      "priority": "P5",
+      "state": "queued",
+      "declared_env": [
+        "ADVERSARY_GATE_BASE_REF",
+        "ADVERSARY_GATE_POLICY",
+        "ADVERSARY_GATE_PYTHON",
+        "ADVERSARY_GATE_REQUIRE_PINNED_BASE"
+      ]
     },
     {
       "candidate_id": "pypi://amq-mcp-server-rabbitmq",
@@ -7603,17 +7622,13 @@
     },
     {
       "candidate_id": "pypi://arxiv-mcp-server",
-      "version": "0.8.3",
       "source_refs": [
         "backlog:github:blazickjp/arxiv-mcp-server",
         "mcp-registry:io.github.blazickjp/arxiv-mcp-server@0.8.3"
       ],
       "priority": "P1",
       "rank": 51,
-      "state": "queued",
-      "declared_env": [
-        "ARXIV_STORAGE_PATH"
-      ]
+      "state": "queued"
     },
     {
       "candidate_id": "pypi://dbt-mcp",
@@ -7635,14 +7650,13 @@
     },
     {
       "candidate_id": "pypi://excel-mcp-server",
-      "version": "2.6.2",
       "source_refs": [
         "backlog:github:haris-musa/excel-mcp-server",
         "mcp-registry:io.github.haris-musa/excel-mcp-server@2.6.2"
       ],
       "priority": "P0",
       "rank": 19,
-      "state": "ready",
+      "state": "published",
       "fingerprint": "sha256:562e4c93a5e73bc5d8ac6c5859e01d3d1a490b18b9436c889c9cdd1c22b91a6f",
       "planned_version": "2.6.2",
       "recipe": "recipes/excel-mcp-server/Canfile",
@@ -7681,7 +7695,6 @@
     },
     {
       "candidate_id": "pypi://mcp-clickhouse",
-      "version": "0.10.0",
       "source_refs": [
         "backlog:github:clickhouse/mcp-clickhouse",
         "mcp-registry:io.github.ClickHouse/mcp-clickhouse@0.10.0"
@@ -7689,25 +7702,6 @@
       "priority": "P0",
       "rank": 30,
       "state": "published",
-      "declared_env": [
-        "CLICKHOUSE_ALLOW_DROP",
-        "CLICKHOUSE_ALLOW_WRITE_ACCESS",
-        "CLICKHOUSE_CA_CERT",
-        "CLICKHOUSE_CLIENT_CERT",
-        "CLICKHOUSE_CLIENT_CERT_KEY",
-        "CLICKHOUSE_DATABASE",
-        "CLICKHOUSE_HOST",
-        "CLICKHOUSE_MCP_MAX_RESULT_BYTES",
-        "CLICKHOUSE_MCP_MAX_WORKERS",
-        "CLICKHOUSE_MCP_QUERY_TIMEOUT",
-        "CLICKHOUSE_PASSWORD",
-        "CLICKHOUSE_PORT",
-        "CLICKHOUSE_ROLE",
-        "CLICKHOUSE_SECURE",
-        "CLICKHOUSE_TLS_MODE",
-        "CLICKHOUSE_USER",
-        "CLICKHOUSE_VERIFY"
-      ],
       "recipe": "recipes/mcp-clickhouse/Canfile",
       "published_version": "0.10.0"
     },
@@ -7736,20 +7730,21 @@
         "mcp-registry:io.github.modelcontextprotocol/server-fetch@2026.12.25"
       ],
       "priority": "P5",
-      "state": "update_available",
+      "state": "ready",
+      "fingerprint": "sha256:9c7b1db394159a5f4773ac1e6ad6b0e6300605955ea1f7f161f912ec3397199e",
+      "planned_version": "2026.12.25",
       "recipe": "recipes/mcp-server-fetch/Canfile",
       "published_version": "2026.11.27"
     },
     {
       "candidate_id": "pypi://mcp-server-git",
-      "version": "2026.12.25",
       "source_refs": [
         "backlog:github:modelcontextprotocol/servers#src/git",
         "mcp-registry:io.github.modelcontextprotocol/server-git@2026.12.25"
       ],
       "priority": "P0",
       "rank": 5,
-      "state": "ready",
+      "state": "published",
       "fingerprint": "sha256:4d03102ab7e06f48713d0b30623746c7129f2d3986439eb9551a25941d52a03d",
       "planned_version": "2026.12.25",
       "recipe": "recipes/mcp-server-git/Canfile",
@@ -7789,6 +7784,39 @@
       "published_version": "0.5.1"
     },
     {
+      "candidate_id": "pypi://n24q02m-crg",
+      "version": "3.43.1",
+      "source_refs": [
+        "mcp-registry:io.github.n24q02m/crg@3.43.1"
+      ],
+      "priority": "P5",
+      "state": "queued",
+      "declared_env": [
+        "EMBEDDING_BACKEND",
+        "EMBEDDING_MODELS",
+        "HULL_CHAT_API_KEY",
+        "HULL_EMBED_API_KEY",
+        "LOCAL_EMBEDDING_DIM",
+        "LOCAL_EMBEDDING_MODEL",
+        "LOCAL_EMBEDDING_MODEL_FILE",
+        "LOCAL_EMBEDDING_NORMALIZE",
+        "LOCAL_EMBEDDING_POOLING",
+        "LOCAL_RERANK_MODEL"
+      ]
+    },
+    {
+      "candidate_id": "pypi://obsidian-wiki",
+      "version": "2026.12.6",
+      "source_refs": [
+        "mcp-registry:io.github.Ar9av/obsidian-wiki@2026.12.6"
+      ],
+      "priority": "P5",
+      "state": "queued",
+      "declared_env": [
+        "OBSIDIAN_VAULT_PATH"
+      ]
+    },
+    {
       "candidate_id": "pypi://postgres-mcp",
       "source_refs": [
         "backlog:github:crystaldba/postgres-mcp"
@@ -7798,6 +7826,15 @@
       "state": "published",
       "recipe": "recipes/postgres-mcp/Canfile",
       "published_version": "0.4.0"
+    },
+    {
+      "candidate_id": "pypi://qzx",
+      "version": "0.2.2.0.20",
+      "source_refs": [
+        "mcp-registry:io.github.alesanGreat/qzx@0.2.2.0.20"
+      ],
+      "priority": "P5",
+      "state": "queued"
     },
     {
       "candidate_id": "pypi://redis-mcp-server",
@@ -7811,8 +7848,16 @@
       "published_version": "0.5.1"
     },
     {
+      "candidate_id": "pypi://vectr",
+      "version": "1.12.1",
+      "source_refs": [
+        "mcp-registry:io.github.swapnanil/vectr@1.12.1"
+      ],
+      "priority": "P5",
+      "state": "queued"
+    },
+    {
       "candidate_id": "pypi://workspace-mcp",
-      "version": "2.11.2",
       "source_refs": [
         "backlog:github:taylorwilsdon/google_workspace_mcp",
         "mcp-registry:io.github.taylorwilsdon/workspace-mcp@2.11.2"
