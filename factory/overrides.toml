@@ -1,0 +1,33 @@
+# Reviewed overrides for the Can Factory (cantainer/cantainer docs/reference/import.md,
+# "Overrides"): what a package can't say about itself, decided by a person in a pull request.
+# `cant factory run` and `cant import` apply the one matching a package and version; nothing
+# from a package or a catalog ever writes one. Each says why, and where it was reviewed.
+
+[[override]]
+package = "npm://@modelcontextprotocol/server-memory"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+spdx = "MIT"
+capabilities = { network = false, fs = { ensure_dirs = ["~/.local/share/mcp-memory"] } }
+env = { set = { MEMORY_FILE_PATH = "~/.local/share/mcp-memory/memory.jsonl" } }
+rationale = "its knowledge graph is one file in its own data directory; LICENSE is MIT"
+reviewed_in = "https://github.com/cantainer/cans/pull/34"
+
+[[override]]
+package = "pypi://mcp-server-fetch"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = true }
+rationale = "fetches the web pages it is asked for; no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/38"
+
+[[override]]
+package = "github://github/github-mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+program_args = ["stdio"]
+mcp = true
+capabilities = { network = { allow = ["api.github.com", "uploads.github.com", "raw.githubusercontent.com", "*.ghe.com"], allow_env = ["GITHUB_HOST"] } }
+env = { pass = ["GITHUB_PERSONAL_ACCESS_TOKEN", "GITHUB_HOST", "GITHUB_TOOLSETS", "GITHUB_MCP_*"] }
+rationale = "GitHub's API (or the GitHub Enterprise host GITHUB_HOST names) and its token; no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/38"

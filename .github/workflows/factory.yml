@@ -1,0 +1,137 @@
+name: factory
+
+# The Can Factory's first half (cantainer/cantainer design/CAN-FACTORY-OPS.md, Phase 15.7):
+# discover candidates in the MCP Registry and the backlog, reconcile them with the recipes into
+# factory/queue.json, plan the next five as a dry run (`cant import`'s planner), and propose the
+# updated queue in one pull request. Nothing is built, signed or published here (15.8 does
+# recipe pull requests through build.yml's gates); a script never widens rights.
+#
+# - The registry is read in full on Sundays (the next 500 held candidates come in; what it no
+#   longer lists goes stale), otherwise only what changed since the queue's checkpoint.
+# - Each run starts from the open queue pull request's queue when there is one, so attempts and
+#   outcomes carry over; it force-pushes that one branch (factory/queue).
+# - Catalog data reaches commands only through files, and every value through env:
+#   (factory/check.py, run first, fails on any ${{ }} in a run: script).
+# - The pull request is opened as the cantainer-bot App, as bump-base.yml's.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1-6" # incremental, Monday to Saturday
+    - cron: "17 5 * * 0" # in full, Sundays
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Read the MCP Registry in full
+        type: boolean
+        default: false
+      limit:
+        description: Candidates to plan (1 to 5)
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory
+  cancel-in-progress: false
+
+env:
+  # cant factory is in cantainer after 0.0.59; until 0.0.60 is released, built from this commit.
+  CANTAINER_REF: 713bb4f0406ba5dd22049b2a672d1247190eacd4
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HAVE_APP: ${{ secrets.CANS_BOT_APP_ID != '' }}
+      FULL: ${{ github.event.schedule == '17 5 * * 0' || inputs.full }}
+      LIMIT: ${{ inputs.limit || '5' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: No expressions in run scripts (factory/check.py)
+        run: |
+          python3 -I factory/check.py --self-test
+          python3 -I factory/check.py .github/workflows/factory.yml .github/workflows/factory-check.yml
+      - name: Get cant (built from CANTAINER_REF)
+        run: sh ci/get-cant.sh
+      - name: Start from the open queue pull request's queue
+        run: |
+          if git ls-remote --exit-code --heads origin factory/queue >/dev/null; then
+            git fetch --quiet origin factory/queue
+            git show FETCH_HEAD:factory/queue.json > factory/queue.json
+            echo "Started from the open factory/queue branch's queue." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Discover
+        run: |
+          started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          since=""
+          if [ "$FULL" != true ]; then
+            since=$(python3 -I -c 'import json; q = json.load(open("factory/queue.json")); print(q.get("checkpoints", {}).get("mcp-registry", {}).get("updated_since", ""))')
+          fi
+          cant factory discover --source mcp-registry ${since:+--since "$since"} --started "$started" \
+            -o "$RUNNER_TEMP/registry.json"
+          cant factory discover --source backlog --backlog factory/backlog.json \
+            -o "$RUNNER_TEMP/backlog.json"
+      - name: Reconcile with the recipes
+        run: |
+          cant factory reconcile --queue factory/queue.json --recipes recipes \
+            --discovery "$RUNNER_TEMP/registry.json" --discovery "$RUNNER_TEMP/backlog.json" \
+            --overrides factory/overrides.toml
+      - name: Plan the next batch (a dry run)
+        run: |
+          cant factory run --queue factory/queue.json --today "$(date -u +%F)" --limit "$LIMIT" \
+            --overrides factory/overrides.toml
+      - name: Report
+        run: |
+          cant factory report --queue factory/queue.json --today "$(date -u +%F)" > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nMade by the factory workflow (cant factory). Review the outcomes, then merge to record them.\n' \
+            >> "$RUNNER_TEMP/body.md"
+      - id: changed
+        name: Did the queue change?
+        run: |
+          if git diff --quiet origin/main -- factory/queue.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The queue
+        if: steps.changed.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-queue
+          path: factory/queue.json
+      - id: token
+        name: Token of the cantainer-bot App
+        if: steps.changed.outputs.changed == 'true' && env.HAVE_APP == 'true'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.CANS_BOT_APP_ID }}
+          private-key: ${{ secrets.CANS_BOT_PRIVATE_KEY }}
+      - name: Propose the queue
+        if: steps.token.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cp factory/queue.json "$RUNNER_TEMP/queue.json"
+          git checkout --quiet -B factory/queue origin/main
+          cp "$RUNNER_TEMP/queue.json" factory/queue.json
+          git config user.name "cantainer-bot[bot]"
+          git config user.email "cantainer-bot[bot]@users.noreply.github.com"
+          git commit -qam "Factory queue, $(date -u +%F)"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" factory/queue
+          if gh pr view factory/queue --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit factory/queue --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head factory/queue --title "Factory queue" \
+              --body-file "$RUNNER_TEMP/body.md"
+          fi
+      - name: No App to open the pull request
+        if: steps.changed.outputs.changed == 'true' && steps.token.outputs.token == ''
+        run: |
+          echo "::warning title=factory::the cantainer-bot App isn't set up: no pull request opened; the queue is in the factory-queue artifact"

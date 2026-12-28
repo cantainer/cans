@@ -122,3 +122,13 @@ changing `version` and the lock.
 
 Work here is tracked in the [Cantainer project](https://github.com/orgs/cantainer/projects/1).
 A pull request that adds a requested can names the issue it closes.
+
+## The Can Factory
+
+`factory.yml` proposes a pull request of `factory/queue.json` every day (the branch
+`factory/queue`): what it found in the MCP Registry and the backlog, and the outcome of planning
+the next five with `cant import`. Review it like any pull request: the report in its body lists
+each state and each reason code with its packages. Merging records the outcomes; it builds and
+publishes nothing. To grant a package what it can't say about itself (rights, a license, how an
+MCP server starts), add an `[[override]]` to `factory/overrides.toml` in its own pull request,
+with `reviewed_in` naming it. See [factory/README.md](factory/README.md).
