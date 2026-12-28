@@ -2,7 +2,7 @@
   "schema_version": 1,
   "checkpoints": {
     "mcp-registry": {
-      "updated_since": "2026-12-28T12:42:02Z"
+      "updated_since": "2026-12-28T18:02:09Z"
     }
   },
   "sources": {
@@ -12,8 +12,8 @@
     "mcp-registry": {
       "candidates": 30578,
       "held": {
-        "over_cap": 24643,
-        "unverified_namespace": 4899
+        "over_cap": 24854,
+        "unverified_namespace": 4999
       },
       "skipped": {
         "no_package": 857,
@@ -1310,9 +1310,9 @@
     },
     {
       "candidate_id": "npm://3dp-agent-mcp",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "source_refs": [
-        "mcp-registry:io.github.BougieZoe/3dp-agent@0.1.1"
+        "mcp-registry:io.github.BougieZoe/3dp-agent@0.2.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -1353,9 +1353,9 @@
     },
     {
       "candidate_id": "npm://402scrape-mcp",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "source_refs": [
-        "mcp-registry:io.github.redsoukas/402scrape@0.4.1"
+        "mcp-registry:io.github.redsoukas/402scrape@0.4.2"
       ],
       "priority": "P5",
       "state": "queued",
@@ -1602,9 +1602,9 @@
     },
     {
       "candidate_id": "npm://@2sheep/mcp",
-      "version": "2.2.0",
+      "version": "2.2.1",
       "source_refs": [
-        "mcp-registry:io.github.twosheep-io/mcp@2.2.0"
+        "mcp-registry:io.github.twosheep-io/mcp@2.2.1"
       ],
       "priority": "P5",
       "state": "queued"
@@ -3143,9 +3143,9 @@
     },
     {
       "candidate_id": "npm://@agentvalet/mcp-server",
-      "version": "1.22.1",
+      "version": "1.22.2",
       "source_refs": [
-        "mcp-registry:io.github.AgentValet/mcp-server@1.22.1"
+        "mcp-registry:io.github.AgentValet/mcp-server@1.22.2"
       ],
       "priority": "P5",
       "state": "queued",
@@ -3595,9 +3595,9 @@
     },
     {
       "candidate_id": "npm://@aimarket/warden",
-      "version": "0.45.0",
+      "version": "0.45.1",
       "source_refs": [
-        "mcp-registry:io.github.alexar76/warden@0.45.0"
+        "mcp-registry:io.github.alexar76/warden@0.45.1"
       ],
       "priority": "P5",
       "state": "queued"
@@ -7351,7 +7351,7 @@
       ],
       "priority": "P0",
       "rank": 24,
-      "state": "ready",
+      "state": "queued",
       "fingerprint": "sha256:ef5b9df5bf601262796251c355f22a25d023a902d4210902e17be58acf6edbf5",
       "planned_version": "0.7.0",
       "recipe": "recipes/perplexity-mcp-server/Canfile",
@@ -7366,7 +7366,9 @@
       ],
       "priority": "P0",
       "rank": 1,
-      "state": "queued"
+      "state": "ready",
+      "fingerprint": "sha256:0ed4ec00f9979a9f3882bbc4ed1e782c0af54b037e5de8507d542d03ecec158c",
+      "planned_version": "0.0.86"
     },
     {
       "candidate_id": "npm://@postman/postman-mcp-server",
@@ -7386,9 +7388,9 @@
     },
     {
       "candidate_id": "npm://@sandbaseai/cli",
-      "version": "0.3.28",
+      "version": "0.3.29",
       "source_refs": [
-        "mcp-registry:io.github.sandbaseai/cli@0.3.28"
+        "mcp-registry:io.github.sandbaseai/cli@0.3.29"
       ],
       "priority": "P5",
       "state": "queued"
@@ -7476,10 +7478,10 @@
     },
     {
       "candidate_id": "npm://@zereight/mcp-gitlab",
-      "version": "3.5.3",
+      "version": "3.5.4",
       "source_refs": [
         "backlog:github:zereight/gitlab-mcp",
-        "mcp-registry:io.github.zereight/gitlab-mcp@3.5.3"
+        "mcp-registry:io.github.zereight/gitlab-mcp@3.5.4"
       ],
       "priority": "P0",
       "rank": 9,
@@ -7535,7 +7537,9 @@
       ],
       "priority": "P0",
       "rank": 2,
-      "state": "queued"
+      "state": "ready",
+      "fingerprint": "sha256:05f23784b364bb4139356efba2f63f2252c533d874a4d87c94a17a8eb664c28a",
+      "planned_version": "1.17.0"
     },
     {
       "candidate_id": "npm://claude-linkedin-connector",
@@ -7596,9 +7600,9 @@
     },
     {
       "candidate_id": "npm://greenlitlab",
-      "version": "0.6.10",
+      "version": "0.6.11",
       "source_refs": [
-        "mcp-registry:io.github.priberry-data/greenlitlab@0.6.10"
+        "mcp-registry:io.github.priberry-data/greenlitlab@0.6.11"
       ],
       "priority": "P5",
       "state": "queued"
@@ -7652,7 +7656,12 @@
       ],
       "priority": "P0",
       "rank": 3,
-      "state": "queued",
+      "state": "review_required",
+      "fingerprint": "sha256:115889555bae586c7b4c05d7e7028c9ed4baaea6e71410a33414f23549ec5721",
+      "reason_codes": [
+        "RIGHTS_NEED_REVIEW"
+      ],
+      "planned_version": "3.6.0",
       "declared_env": [
         "MDB_MCP_AGGREGATION_COUNT_MAX_TIME_MS_CAP",
         "MDB_MCP_AGGREGATION_COUNT_TIMEOUT_MS",
@@ -7714,9 +7723,9 @@
     },
     {
       "candidate_id": "npm://nowaikit",
-      "version": "5.7.0",
+      "version": "5.8.0",
       "source_refs": [
-        "mcp-registry:io.github.aartiq/nowaikit@5.7.0"
+        "mcp-registry:io.github.aartiq/nowaikit@5.8.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -7753,9 +7762,9 @@
     },
     {
       "candidate_id": "npm://roslyn-codelens-mcp",
-      "version": "2.28.0",
+      "version": "2.28.1",
       "source_refs": [
-        "mcp-registry:io.github.MarcelRoozekrans/roslyn-codelens@2.28.0"
+        "mcp-registry:io.github.MarcelRoozekrans/roslyn-codelens@2.28.1"
       ],
       "priority": "P5",
       "state": "queued"
@@ -7800,7 +7809,7 @@
       ],
       "priority": "P0",
       "rank": 23,
-      "state": "review_required",
+      "state": "queued",
       "fingerprint": "sha256:10a075be7c48b4372591dc9eb905a67527162b1cebfbd55d2fc63ad9a4a68e54",
       "reason_codes": [
         "RIGHTS_NEED_REVIEW"
@@ -7894,9 +7903,9 @@
     },
     {
       "candidate_id": "pypi://easy-searxng-mcp-server",
-      "version": "2026.12.28.19",
+      "version": "2026.12.28.23",
       "source_refs": [
-        "mcp-registry:io.github.sheldonrobinson/easy-searxng-mcp-server@2026.12.28.19"
+        "mcp-registry:io.github.sheldonrobinson/easy-searxng-mcp-server@2026.12.28.23"
       ],
       "priority": "P5",
       "state": "queued",
@@ -7907,14 +7916,14 @@
     },
     {
       "candidate_id": "pypi://excel-mcp-server",
-      "version": "2.6.2",
+      "version": "2.6.3",
       "source_refs": [
         "backlog:github:haris-musa/excel-mcp-server",
-        "mcp-registry:io.github.haris-musa/excel-mcp-server@2.6.2"
+        "mcp-registry:io.github.haris-musa/excel-mcp-server@2.6.3"
       ],
       "priority": "P0",
       "rank": 19,
-      "state": "ready",
+      "state": "queued",
       "fingerprint": "sha256:562e4c93a5e73bc5d8ac6c5859e01d3d1a490b18b9436c889c9cdd1c22b91a6f",
       "planned_version": "2.6.2",
       "recipe": "recipes/excel-mcp-server/Canfile",
@@ -8024,7 +8033,7 @@
       "priority": "P0",
       "rank": 5,
       "state": "ready",
-      "fingerprint": "sha256:4d03102ab7e06f48713d0b30623746c7129f2d3986439eb9551a25941d52a03d",
+      "fingerprint": "sha256:0da39d28c4304c9d8b9bfc5c9cdf86948da510eef15c693740c1f61166d58903",
       "planned_version": "2026.12.25",
       "recipe": "recipes/mcp-server-git/Canfile",
       "published_version": "2026.12.18"
@@ -8047,15 +8056,17 @@
         "mcp-registry:io.github.modelcontextprotocol/server-time@2026.12.25"
       ],
       "priority": "P5",
-      "state": "update_available",
+      "state": "ready",
+      "fingerprint": "sha256:4fc2281d94aa4917c7a7a9477a9879153099e2df70679305d61d27a42433dae7",
+      "planned_version": "2026.12.25",
       "recipe": "recipes/mcp-server-time/Canfile",
       "published_version": "2026.11.27"
     },
     {
       "candidate_id": "pypi://mimry",
-      "version": "0.11.0",
+      "version": "0.11.1",
       "source_refs": [
-        "mcp-registry:io.github.jbacalso24/mimry@0.11.0"
+        "mcp-registry:io.github.jbacalso24/mimry@0.11.1"
       ],
       "priority": "P5",
       "state": "queued"
