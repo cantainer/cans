@@ -37,7 +37,7 @@ concurrency:
 
 env:
   # cant factory is in cantainer after 0.0.59; until 0.0.60 is released, built from this commit.
-  CANTAINER_REF: 713bb4f0406ba5dd22049b2a672d1247190eacd4
+  CANTAINER_REF: 5ba2b93b55c277c1798a88ff155758368e8e5f21
 
 jobs:
   run:
