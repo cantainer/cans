@@ -1,10 +1,17 @@
 name: factory
 
-# The Can Factory's first half (cantainer/cantainer design/CAN-FACTORY-OPS.md, Phase 15.7):
+# The Can Factory (cantainer/cantainer design/CAN-FACTORY-OPS.md, Phases 15.7 and 15.8):
 # discover candidates in the MCP Registry and the backlog, reconcile them with the recipes into
-# factory/queue.json, plan the next five as a dry run (`cant import`'s planner), and propose the
-# updated queue in one pull request. Nothing is built, signed or published here (15.8 does
-# recipe pull requests through build.yml's gates); a script never widens rights.
+# factory/queue.json, read the factory's recipe pull requests' checks back, plan the next five
+# (`cant import`'s planner), draft the next new ready packages as recipes, open a pull request
+# for each, and propose the updated queue in one more. Nothing is signed or published here:
+# a recipe pull request goes through build.yml's gates like any other, and a person merges it.
+# A script never widens rights.
+#
+# Two jobs: `queue` handles catalog and package data (drafts are locked with `cant import`'s
+# lock, npm and pip in cants, no install scripts) and holds no secret, only a read-only token;
+# `propose` holds the cantainer-bot App's token and runs no package code: it checks the drafts
+# (`cant factory check-draft`) and commits files.
 #
 # - The registry is read in full on Sundays (the next 500 held candidates come in; what it no
 #   longer lists goes stale), otherwise only what changed since the queue's checkpoint.
@@ -12,6 +19,7 @@ name: factory
 #   outcomes carry over; it force-pushes that one branch (factory/queue).
 # - Catalog data reaches commands only through files, and every value through env:
 #   (factory/check.py, run first, fails on any ${{ }} in a run: script).
+# - At most five recipe pull requests are open at once (each takes macOS runners).
 # - The pull request is opened as the cantainer-bot App, as bump-base.yml's.
 
 on:
@@ -25,7 +33,7 @@ on:
         type: boolean
         default: false
       limit:
-        description: Candidates to plan (1 to 5)
+        description: Candidates to plan, and to draft (1 to 5)
         default: "5"
 
 permissions:
@@ -36,15 +44,18 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The released cant (cant factory is in 0.0.60 and later), as build.yml's.
-  CANT_VERSION: 0.0.60
+  # The released cant (cant factory draft and sync are in 0.0.61 and later; new registry-only
+  # servers come in on full reads only since 0.0.61), as build.yml's.
+  CANT_VERSION: 0.0.61
 
 jobs:
-  run:
+  queue:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      pull-requests: read
     env:
-      HAVE_APP: ${{ secrets.CANS_BOT_APP_ID != '' }}
       FULL: ${{ github.event.schedule == '17 5 * * 0' || inputs.full }}
       LIMIT: ${{ inputs.limit || '5' }}
     steps:
@@ -80,64 +91,140 @@ jobs:
             -o "$RUNNER_TEMP/backlog.json"
       - name: Reconcile with the recipes
         run: |
-          # New registry-only servers come in on full reads only (at most 500 a week). cant
-          # after 0.0.60 does this itself; with 0.0.60, an incremental day admits none.
-          max_new=500
-          if [ "$FULL" != true ]; then max_new=0; fi
           cant factory reconcile --queue factory/queue.json --recipes recipes \
             --discovery "$RUNNER_TEMP/registry.json" --discovery "$RUNNER_TEMP/backlog.json" \
-            --overrides factory/overrides.toml --max-new "$max_new"
-      - name: Plan the next batch (a dry run)
+            --overrides factory/overrides.toml
+      - name: The recipe pull requests' checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr list --repo "$REPO" --state all --limit 200 \
+            --json number,headRefName,headRefOid,state,statusCheckRollup > "$RUNNER_TEMP/prs.json"
+          mkdir -p "$RUNNER_TEMP/heads"
+          # Each open factory pull request's Canfile at its head, for its tool calls.
+          python3 -I -c 'import json, sys
+          for p in json.load(open(sys.argv[1])):
+              b = p["headRefName"]
+              if p["state"] == "OPEN" and b.startswith("factory/recipe/"):
+                  print(b[len("factory/recipe/"):], p["headRefOid"])' "$RUNNER_TEMP/prs.json" |
+          while read -r name sha; do
+            case "$name" in *[!a-z0-9-]*|"") continue ;; esac
+            gh api -H "Accept: application/vnd.github.raw" \
+              "repos/$REPO/contents/recipes/$name/Canfile?ref=$sha" \
+              > "$RUNNER_TEMP/heads/$name.Canfile" || rm -f "$RUNNER_TEMP/heads/$name.Canfile"
+          done
+          cant factory sync --queue factory/queue.json --prs "$RUNNER_TEMP/prs.json" \
+            --canfiles "$RUNNER_TEMP/heads"
+      - name: Plan the next batch
         run: |
           cant factory run --queue factory/queue.json --today "$(date -u +%F)" --limit "$LIMIT" \
             --overrides factory/overrides.toml
+      - name: Draft the next new packages (locked, no install scripts)
+        run: |
+          mkdir -p "$RUNNER_TEMP/out/drafts"
+          cant factory draft --queue factory/queue.json --out "$RUNNER_TEMP/out/drafts" \
+            --recipes recipes --limit "$LIMIT" --overrides factory/overrides.toml
       - name: Report
         run: |
-          cant factory report --queue factory/queue.json --today "$(date -u +%F)" > "$RUNNER_TEMP/body.md"
-          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+          cant factory report --queue factory/queue.json --today "$(date -u +%F)" > "$RUNNER_TEMP/out/body.md"
+          cat "$RUNNER_TEMP/out/body.md" >> "$GITHUB_STEP_SUMMARY"
           printf '\nMade by the factory workflow (cant factory). Review the outcomes, then merge to record them.\n' \
-            >> "$RUNNER_TEMP/body.md"
-      - id: changed
-        name: Did the queue change?
-        run: |
-          if git diff --quiet origin/main -- factory/queue.json; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: The queue
-        if: steps.changed.outputs.changed == 'true'
+            >> "$RUNNER_TEMP/out/body.md"
+          cp factory/queue.json "$RUNNER_TEMP/out/queue.json"
+      - name: The queue and the drafts
         uses: actions/upload-artifact@v4
         with:
-          name: factory-queue
-          path: factory/queue.json
+          name: factory
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  propose:
+    needs: queue
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HAVE_APP: ${{ secrets.CANS_BOT_APP_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
+        uses: cantainer/setup-cant@v0
+        with:
+          version: ${{ env.CANT_VERSION }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: factory
+          path: ${{ runner.temp }}/factory
+      - name: Check the drafts (names, files, sizes, locked Canfiles)
+        run: |
+          cant factory check-draft "$RUNNER_TEMP/factory/drafts" > "$RUNNER_TEMP/drafts.txt"
+          echo "Drafts: $(tr '\n' ' ' < "$RUNNER_TEMP/drafts.txt")" >> "$GITHUB_STEP_SUMMARY"
+      - id: changed
+        name: Anything to propose?
+        run: |
+          if git diff --quiet --no-index factory/queue.json "$RUNNER_TEMP/factory/queue.json"; then
+            q=false
+          else
+            q=true
+          fi
+          echo "queue=$q" >> "$GITHUB_OUTPUT"
+          if [ -s "$RUNNER_TEMP/drafts.txt" ]; then
+            echo "drafts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "drafts=false" >> "$GITHUB_OUTPUT"
+          fi
       - id: token
         name: Token of the cantainer-bot App
-        if: steps.changed.outputs.changed == 'true' && env.HAVE_APP == 'true'
+        if: (steps.changed.outputs.queue == 'true' || steps.changed.outputs.drafts == 'true') && env.HAVE_APP == 'true'
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ secrets.CANS_BOT_APP_ID }}
           private-key: ${{ secrets.CANS_BOT_PRIVATE_KEY }}
-      - name: Propose the queue
-        if: steps.token.outputs.token != ''
+      - name: A pull request per draft
+        if: steps.token.outputs.token != '' && steps.changed.outputs.drafts == 'true'
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
           REPO: ${{ github.repository }}
         run: |
-          cp factory/queue.json "$RUNNER_TEMP/queue.json"
+          git config user.name "cantainer-bot[bot]"
+          git config user.email "cantainer-bot[bot]@users.noreply.github.com"
+          while read -r name; do
+            d="$RUNNER_TEMP/factory/drafts/$name"
+            git checkout --quiet -B "factory/recipe/$name" origin/main
+            mkdir -p "recipes/$name"
+            cp "$d/Canfile" "recipes/$name/Canfile"
+            python3 -I ci/hub.py readme --recipes recipes README.md
+            git add "recipes/$name/Canfile" README.md
+            git commit -qm "$(cat "$d/title.txt")"
+            git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" "factory/recipe/$name"
+            gh pr create --repo "$REPO" --base main --head "factory/recipe/$name" \
+              --title "$(cat "$d/title.txt")" --body-file "$d/pr.md"
+          done < "$RUNNER_TEMP/drafts.txt"
+      - name: Propose the queue
+        if: steps.token.outputs.token != '' && steps.changed.outputs.queue == 'true'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
           git checkout --quiet -B factory/queue origin/main
-          cp "$RUNNER_TEMP/queue.json" factory/queue.json
+          cp "$RUNNER_TEMP/factory/queue.json" factory/queue.json
           git config user.name "cantainer-bot[bot]"
           git config user.email "cantainer-bot[bot]@users.noreply.github.com"
           git commit -qam "Factory queue, $(date -u +%F)"
           git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" factory/queue
-          if gh pr view factory/queue --json state --jq .state 2>/dev/null | grep -q OPEN; then
-            gh pr edit factory/queue --body-file "$RUNNER_TEMP/body.md"
+          state=$(gh pr view factory/queue --repo "$REPO" --json state --jq .state 2>/dev/null || true)
+          if [ "$state" = OPEN ]; then
+            gh pr edit factory/queue --repo "$REPO" --body-file "$RUNNER_TEMP/factory/body.md"
           else
-            gh pr create --base main --head factory/queue --title "Factory queue" \
-              --body-file "$RUNNER_TEMP/body.md"
+            gh pr create --repo "$REPO" --base main --head factory/queue --title "Factory queue" \
+              --body-file "$RUNNER_TEMP/factory/body.md"
           fi
-      - name: No App to open the pull request
-        if: steps.changed.outputs.changed == 'true' && steps.token.outputs.token == ''
+      - name: No App to open pull requests
+        if: (steps.changed.outputs.queue == 'true' || steps.changed.outputs.drafts == 'true') && steps.token.outputs.token == ''
         run: |
-          echo "::warning title=factory::the cantainer-bot App isn't set up: no pull request opened; the queue is in the factory-queue artifact"
+          echo "::warning title=factory::the cantainer-bot App isn't set up: no pull requests opened; the queue and the drafts are in the factory artifact"

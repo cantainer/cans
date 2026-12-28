@@ -13,9 +13,13 @@ cantainer/cantainer's design/CAN-FACTORY-OPS.md.
 
 **What comes into the queue:** what the backlog lists or a recipe here packages, and from the
 MCP Registry only servers whose namespace is their publisher's own (`io.github.OWNER/…` with
-the repository under github.com/OWNER), at most 500 new a run. The rest are counted in the
-report as held.
+the repository under github.com/OWNER), at most 500 new on each full read (Sundays). The rest
+are counted in the report as held.
 
-**What the factory does not do (yet):** build, test, sign or publish. Those are recipe pull
-requests through `build.yml`'s gates (cantainer/cantainer Phase 15.8). A script never widens a
-can's rights; a person does, in an override or a Canfile, in review.
+**Recipe pull requests:** each run drafts the next new packages that plan ready as recipes
+(`cant factory draft`: written, locked, no install scripts run) and opens a pull request for
+each (branch `factory/recipe/NAME`), at most five open at once. Their checks are `build.yml`'s,
+read back into the queue as a level (`built`, `startup_tested`, `qualified`). The factory never
+signs or publishes: a person reviews and merges (CONTRIBUTING.md, "Reviewing a factory PR"). A
+script never widens a can's rights; a person does, in an override or a Canfile, in review.
+Updates of existing recipes come later (cantainer/cantainer Phase 15.9).
