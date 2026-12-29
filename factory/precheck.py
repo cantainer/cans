@@ -9,7 +9,12 @@ For each draft DIR/NAME (a locked Canfile from `cant factory draft`), in a stagi
 its own (with recipes/NAME/license-exceptions.toml when the draft updates an existing recipe):
 
 1. `cant build`: a package without a license file, or one that won't build, stops here;
-2. `ci/licenses.py`: every license the lock pins is reviewed or excepted;
+2. `ci/licenses.py`: every license the lock pins is reviewed or excepted. For an update, the
+   recipe's own exceptions that the new lock made stale (the package now names a license that
+   ci/licenses.py's KNOWN has: SQLite's `blessing` since cant 0.0.62, or an MIT that a newer
+   `cant` reads from a wheel's classifiers) are removed first, and the rest written to
+   DIR/NAME/license-exceptions.toml for the pull request. Only removals: `--subset` (run by
+   `propose`) refuses a file that adds or changes an entry;
 3. the start-up: `ci/can-test.py`'s MCP handshake (`initialize`, `tools/list`), without the
    recipe's `[[test.call]]`s, in an empty store. A Canfile without an MCP `[test]` skips it.
 
@@ -28,6 +33,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -55,6 +61,44 @@ def has_mcp_test(text):
     head = text.split(LOCK_MARKER, 1)[0]
     m = re.search(r"(?ms)^\[test\]\n(.*?)(?=^\[|\Z)", head)
     return bool(m and re.search(r"(?m)^mcp\s*=\s*true\s*$", m.group(1)))
+
+
+def licenses_module():
+    """ci/licenses.py, for its own rules (KNOWN, the lock's packages)."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("licenses", ROOT / "ci" / "licenses.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def blocks(text):
+    """(head, [(table text, parsed table)]) of an exceptions file: its text before the first
+    `[[exception]]`, then each `[[exception]]` table with its own text."""
+    parts = re.split(r"(?m)^(?=\[\[exception\]\]\s*$)", text)
+    head, tables = parts[0], parts[1:]
+    return head, [(t, tomllib.loads(t)["exception"][0]) for t in tables]
+
+
+def pruned(exceptions_text, lock_licenses, known):
+    """The exceptions file without the entries the lock made stale (the package now names a
+    license whose ids are all `known`, other than the one excepted), and their packages."""
+    head, tables = blocks(exceptions_text)
+    kept, gone = [], []
+    for text, e in tables:
+        lic = lock_licenses.get(e.get("package"))
+        if lic and known(lic) and e.get("license", "") != lic:
+            gone.append(e["package"])
+        else:
+            kept.append(text)
+    return head + "".join(kept), gone
+
+
+def subset(new_text, old_text):
+    """Whether every exception in `new_text` is one of `old_text`'s, unchanged."""
+    old = [e for _, e in blocks(old_text)[1]]
+    return all(e in old for _, e in blocks(new_text)[1])
 
 
 def tail(text, n=3, limit=250):
@@ -86,6 +130,14 @@ def check(name, draft, recipes, work):
     ok, out = run(["cant", "build", "-o", str(can), str(stage / "Canfile")])
     if not ok:
         return "build", tail(out)
+    if own.is_file():
+        lic = licenses_module()
+        current = {p: l for p, l in lic.packages(stage / "Canfile") if l}
+        text_pruned, gone = pruned(own.read_text(), current, lambda l: not lic.unknown_ids(l))
+        if gone:
+            print(f"precheck: {name}: stale exceptions removed: {', '.join(sorted(gone))}")
+            (stage / "license-exceptions.toml").write_text(text_pruned)
+            (draft / "license-exceptions.toml").write_text(text_pruned)
     ok, out = run([sys.executable, "-I", str(ROOT / "ci" / "licenses.py"), str(stage / "Canfile")])
     if not ok:
         return "licenses", tail(out)
@@ -103,6 +155,11 @@ def check(name, draft, recipes, work):
 
 
 def main(argv):
+    if argv[:1] == ["--subset"] and len(argv) == 3:
+        new, old = (pathlib.Path(p).read_text() for p in argv[1:])
+        if not subset(new, old):
+            sys.exit("precheck: the draft's license exceptions add or change an entry")
+        return
     a = argparse.ArgumentParser()
     a.add_argument("--queue", required=True)
     a.add_argument("--drafts", required=True)
@@ -146,6 +203,18 @@ def self_test():
     assert tail("") == "(no output)"
     assert len(tail("x" * 999)) == 250
     assert NAME.match("arxiv-mcp-server") and not NAME.match("../x") and not NAME.match("X")
+    exc = ('# head\n\n[[exception]]\npackage = "bundled sqlite"\nlicense = ""\nreason = "pd"\n\n'
+           '[[exception]]\npackage = "pypi a"\nlicense = ""\nreason = "MIT, read"\n\n'
+           '[[exception]]\npackage = "pypi b"\nlicense = "Custom"\nreason = "ok"\n')
+    known = {"blessing", "MIT"}.__contains__
+    text, gone = pruned(exc, {"bundled sqlite": "blessing", "pypi a": "Other",
+                              "pypi b": "Custom"}, known)
+    assert gone == ["bundled sqlite"], gone
+    assert text.startswith("# head\n\n[[exception]]\npackage = \"pypi a\""), text
+    assert subset(text, exc) and not subset(exc, text)
+    assert not subset(exc.replace('reason = "ok"', 'reason = "changed"'), exc)
+    text, gone = pruned(exc, {"pypi a": "MIT", "pypi b": "MIT"}, known)
+    assert sorted(gone) == ["pypi a", "pypi b"] and "[[exception]]" in text, (gone, text)
     print("precheck: self-test passed")
 
 

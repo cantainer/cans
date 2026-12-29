@@ -80,7 +80,7 @@ jobs:
         run: python3 -I ci/hub.py readme --recipes recipes --check README.md
       - name: Licenses
         # Every package a lock pins names a reviewed license, or has a recorded exception
-        # (ci/license-exceptions.toml). Copyleft ones also need their sources: `cant push`
+        # (recipes/NAME/license-exceptions.toml). Copyleft ones also need their sources: `cant push`
         # refuses a can without them (the canx step of the test job pushes every can).
         run: python3 -I ci/licenses.py --self-test recipes/*/Canfile
       - name: Scripts' self-tests

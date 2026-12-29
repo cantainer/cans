@@ -1,0 +1,10 @@
+# Packages whose license ci/licenses.py can't read, accepted after a review of each package's own
+# files at the version the lock pins (ci/licenses.py; the format is ci/license-exceptions.toml's,
+# without `recipe`). Moved here from ci/license-exceptions.toml on 2026-12-29, unchanged, so an
+# update's pull request can drop the ones its new lock makes stale.
+
+[[exception]]
+package = "npm @modelcontextprotocol/server-filesystem"
+license = "SEE LICENSE IN LICENSE"
+reason = "The modelcontextprotocol/servers LICENSE: Apache-2.0, with contributions not yet relicensed still under MIT (and documentation under CC-BY-4.0). Both are permissive."
+reviewed = "2026-12-13"

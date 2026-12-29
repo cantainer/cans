@@ -224,8 +224,18 @@ jobs:
             git checkout --quiet -B "$branch" origin/main
             mkdir -p "recipes/$name"
             cp "$d/Canfile" "recipes/$name/Canfile"
+            # An update's license exceptions with the stale ones removed: only removals.
+            if [ -f "$d/license-exceptions.toml" ]; then
+              python3 -I factory/precheck.py --subset "$d/license-exceptions.toml" \
+                "recipes/$name/license-exceptions.toml"
+              if grep -q '^\[\[exception\]\]' "$d/license-exceptions.toml"; then
+                cp "$d/license-exceptions.toml" "recipes/$name/license-exceptions.toml"
+              else
+                git rm -q "recipes/$name/license-exceptions.toml"
+              fi
+            fi
             python3 -I ci/hub.py readme --recipes recipes README.md
-            git add "recipes/$name/Canfile" README.md
+            git add -A "recipes/$name" README.md
             git commit -qm "$(cat "$d/title.txt")"
             git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" "$branch"
             gh pr create --repo "$REPO" --base main --head "$branch" \
