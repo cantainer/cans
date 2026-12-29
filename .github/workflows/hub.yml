@@ -25,10 +25,10 @@ on:
   pull_request:
     # README.md: its table of cans is generated (ci/hub.py readme), checked in the fixtures job
     # (and in build.yml for recipe changes).
-    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml, README.md]
+    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml, README.md, factory/quarantine.toml]
   push:
     branches: [main]
-    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml]
+    paths: [hub/**, ci/hub*.py, ci/fixtures/hub/**, .github/workflows/hub.yml, factory/quarantine.toml]
   schedule:
     - cron: "41 5 * * 1"
   workflow_dispatch:
@@ -180,7 +180,8 @@ jobs:
         run: |
           python3 -I ci/hub.py generate --facts facts --recipes recipes --src hub/src \
             --out hub/pages --commit "${GITHUB_SHA::12}" --skip-unpublished --lastmod hub/lastmod.json \
-            --featured hub/featured.toml --topics hub/topics --community hub/community.toml
+            --featured hub/featured.toml --topics hub/topics --community hub/community.toml \
+            --quarantine factory/quarantine.toml
       - name: Build
         working-directory: hub
         run: NO_COLOR=1 "$RUNNER_TEMP/zensical/bin/zensical" build --clean --strict

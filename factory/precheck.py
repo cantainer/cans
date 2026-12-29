@@ -18,6 +18,9 @@ its own (with recipes/NAME/license-exceptions.toml when the draft updates an exi
 3. the start-up: `ci/can-test.py`'s MCP handshake (`initialize`, `tools/list`), without the
    recipe's `[[test.call]]`s, in an empty store. A Canfile without an MCP `[test]` skips it.
 
+An update that passes gets an "Advisories" section in its pull request: the known advisories
+(OSV, `ci/osv.py --fixed`) its new lock fixes against the recipe's (15.9 part 2).
+
 A draft that fails one is held (`cant factory hold`): `review_required` with the check named,
 its draft removed, so no pull request opens for it. The package's code runs only inside cants,
 in the factory's `queue` job, which holds no secret and no token that can write.
@@ -117,6 +120,26 @@ def run(cmd, env=None, timeout=1800):
     return p.returncode == 0, p.stdout
 
 
+def fixes(name, recipe, stage, work, osv=None):
+    """An update's "Advisories" section for its pull request: what `ci/osv.py --fixed` says the
+    new lock fixes against the recipe's (OSV, the lookups the weekly reports make). None when
+    OSV didn't answer."""
+    osv = osv or [sys.executable, "-I", str(ROOT / "ci" / "osv.py")]
+    out = work / "osv" / name
+    out.mkdir(parents=True)
+    for side, canfile in (("before", recipe), ("after", stage / "Canfile")):
+        # osv.py names a can by its Canfile's directory: the same name on both sides.
+        where = out / side / name
+        where.mkdir(parents=True)
+        shutil.copy(canfile, where / "Canfile")
+        ok, _ = run([*osv, "--json", str(out / f"{side}.json"), "--locks", str(where / "Canfile")],
+                    timeout=600)
+        if not ok:
+            return None
+    ok, said = run([*osv, "--fixed", str(out / "before.json"), str(out / "after.json")], timeout=60)
+    return f"\n## Advisories\n\n{said.strip()}\n" if ok else None
+
+
 def check(name, draft, recipes, work):
     """None when the draft passes, else (check, detail)."""
     stage = work / "stage" / name
@@ -151,6 +174,14 @@ def check(name, draft, recipes, work):
                        str(can)], env=env, timeout=600)
         if not ok:
             return "start-up", tail(out)
+    recipe = recipes / name / "Canfile"
+    if recipe.is_file() and (draft / "pr.md").is_file():
+        section = fixes(name, recipe, stage, work)
+        if section is None:
+            print(f"precheck: {name}: OSV didn't answer; no advisories section")
+        else:
+            with open(draft / "pr.md", "a") as f:
+                f.write(section)
     return None
 
 
@@ -215,6 +246,26 @@ def self_test():
     assert not subset(exc.replace('reason = "ok"', 'reason = "changed"'), exc)
     text, gone = pruned(exc, {"pypi a": "MIT", "pypi b": "MIT"}, known)
     assert sorted(gone) == ["pypi a", "pypi b"] and "[[exception]]" in text, (gone, text)
+    # An update's advisories section, through a stand-in for osv.py.
+    fake = ("import json, sys\n"
+            "a = sys.argv[1:]\n"
+            "if a[0] == '--fixed':\n"
+            "    print('Fixes ' + str(len(json.load(open(a[1]))) - len(json.load(open(a[2])))) + ' known advisories (OSV)')\n"
+            "    sys.exit(0)\n"
+            "assert a[2] == '--locks' and a[3].endswith('/x/Canfile'), a\n"
+            "if 'FAIL' in open(a[3]).read(): sys.exit(1)\n"
+            "json.dump([{'id': 'CVE-1'}] if 'before' in a[1] else [], open(a[1], 'w'))\n")
+    with tempfile.TemporaryDirectory() as tmp:
+        t = pathlib.Path(tmp)
+        (t / "recipe").mkdir()
+        (t / "stage").mkdir()
+        (t / "recipe" / "Canfile").write_text('name = "x"\n')
+        (t / "stage" / "Canfile").write_text('name = "x"\n')
+        stand_in = [sys.executable, "-I", "-c", fake]
+        got = fixes("x", t / "recipe" / "Canfile", t / "stage", t / "w1", stand_in)
+        assert got == "\n## Advisories\n\nFixes 1 known advisories (OSV)\n", got
+        (t / "stage" / "Canfile").write_text("FAIL")
+        assert fixes("x", t / "recipe" / "Canfile", t / "stage", t / "w2", stand_in) is None
     print("precheck: self-test passed")
 
 

@@ -10,6 +10,9 @@ cantainer/cantainer's design/CAN-FACTORY-OPS.md.
 | `backlog.json` | The 150-server backlog, a copy of cantainer/cantainer's `design/research/Can-Hub-MCP-Backlog-150.json` (2026-12-24). A list of candidates: nothing in it is tested or license-cleared. |
 | `overrides.toml` | Reviewed overrides: what a package can't say about itself (rights, a license read by a person, how an MCP server starts). Changed only in reviewed pull requests, each naming the one that reviewed it. |
 | `check.py` | The workflow-injection test: no `${{ }}` in a `run:` script of the factory's workflows. |
+| `precheck.py` | The checks before a draft becomes a pull request: it builds, its licenses are reviewed, it starts; an update's advisories section. |
+| `quarantine.toml` | Quarantined versions, a maintainer's decision by pull request ([CONTRIBUTING.md](../CONTRIBUTING.md#quarantining-a-can)). |
+| `metrics.json` | A row a day: counts by state, level and ecosystem, blockers, review waits, update lead times, advisories, quarantine. Written by `cant factory metrics`, with the queue. |
 
 **What comes into the queue:** what the backlog lists or a recipe here packages, and from the
 MCP Registry only servers whose namespace is their publisher's own (`io.github.OWNER/…` with

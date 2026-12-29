@@ -1,0 +1,17 @@
+# Quarantined cans (cantainer design/CAN-FACTORY-OPS.md, "Advisories, re-checks, quarantine and
+# metrics"). A maintainer's decision, by pull request; the factory only lists candidates in its
+# queue report. A version listed here:
+#   - leaves Can Hub's signed catalog and lists (`cant search` no longer shows it); its page
+#     stays with the reason (ci/hub.py);
+#   - isn't built, tested or published again (ci/recipes.py); a newer version publishes
+#     normally, and the factory drafts that update first;
+#   - is `quarantined` in factory/queue.json.
+# Copies already pulled keep running: this is no revocation, and cant doesn't check it.
+#
+# [[can]]
+# name = "RECIPE"
+# versions = ["1.2.3"]
+# reason = "CVE-2026-1234 (critical) in its HTTP parser; no fixed version upstream"
+# since = "2026-12-30"
+# advisories = ["CVE-2026-1234"]  # optional
+# instead = "OTHER-RECIPE"        # optional

@@ -16,6 +16,11 @@ README.md doesn't count (its table is generated from the recipes, and the lint j
 so a new recipe with its README row builds only itself. Any other change (ci/, scanners/, the
 workflows...) can affect every can, so every recipe builds. A change that only removes recipes builds every recipe too: there would be
 nothing else to build, and an empty matrix is an error in GitHub Actions.
+
+A recipe whose version factory/quarantine.toml lists is never built, tested or published
+(cantainer design/CAN-FACTORY-OPS.md, quarantine): a quarantined version isn't published again,
+and main stays green while it's quarantined. A newer version builds normally. ci/hub.py checks
+the file's entries; here a file that doesn't parse stops the build.
 """
 
 import json
@@ -42,6 +47,29 @@ def select(changed, recipes):
         touched.add(parts[1])
     chosen = [r for r in recipes if r in touched]
     return chosen or list(recipes)
+
+
+def quarantined(root=ROOT):
+    """The recipes whose Canfile version factory/quarantine.toml lists."""
+    path = os.path.join(root, "factory", "quarantine.toml")
+    if not os.path.isfile(path):
+        return set()
+    with open(path, "rb") as f:
+        entries = tomllib.load(f).get("can", [])
+
+    def bare(v):
+        return v[1:] if v.startswith("v") else v
+    out = set()
+    for e in entries:
+        name = e.get("name", "")
+        canfile = os.path.join(root, "recipes", name, "Canfile")
+        if not os.path.isfile(canfile):
+            continue
+        with open(canfile, "rb") as f:
+            version = str(tomllib.load(f).get("version", ""))
+        if bare(version) in {bare(str(v)) for v in e.get("versions", [])}:
+            out.add(name)
+    return out
 
 
 def with_darwin(names, root=ROOT):
@@ -106,6 +134,22 @@ def self_test():
     # Only new names are judged; old neighbours stay.
     assert name_problems(["mcp-a", "mcp-b"], ["mcp-a", "mcp-b", "other"]) == []
     assert name_problems(all_recipes(), all_recipes()) == []
+    import tempfile
+    with tempfile.TemporaryDirectory() as root:
+        assert quarantined(root) == set()
+        for name, version in (("a", "1.0.0"), ("b", "v2.0.0")):
+            os.makedirs(os.path.join(root, "recipes", name))
+            with open(os.path.join(root, "recipes", name, "Canfile"), "w") as f:
+                f.write(f'name = "{name}"\nversion = "{version}"\n')
+        os.makedirs(os.path.join(root, "factory"))
+        with open(os.path.join(root, "factory", "quarantine.toml"), "w") as f:
+            f.write('[[can]]\nname = "a"\nversions = ["0.9", "1.0.0"]\n'
+                    '[[can]]\nname = "b"\nversions = ["2.0.0"]\n'
+                    '[[can]]\nname = "gone"\nversions = ["1"]\n')
+        assert quarantined(root) == {"a", "b"}
+        with open(os.path.join(root, "recipes", "a", "Canfile"), "w") as f:
+            f.write('name = "a"\nversion = "1.1.0"\n')
+        assert quarantined(root) == {"b"}, "a newer version builds"
     print("recipes.py: self-test passed")
 
 
@@ -122,7 +166,10 @@ def main():
     if len(args) == 2 and args[0] == "--darwin":
         print(json.dumps(with_darwin(json.loads(args[1])), separators=(",", ":")))
         return
-    recipes = all_recipes()
+    held = quarantined()
+    for name in sorted(held):
+        print(f"recipes.py: {name} is quarantined at its version (factory/quarantine.toml): not built", file=sys.stderr)
+    recipes = [r for r in all_recipes() if r not in held]
     print(json.dumps(recipes if args == ["--all"] else select(args, recipes), separators=(",", ":")))
 
 

@@ -14,6 +14,8 @@
     names no can without one; every number a page states as <... data-hub-count="KEY">N<...>
     is N counted again from index.json (KEY: cans, mcp, offline, macos); feed.xml parses and
     links only to can pages that exist (KEY may also be filter:A+B, a topic page's filters);
+  - with --recipes: no can whose page says it's quarantined is in index.json (ci/hub.py
+    --quarantine);
   - with --topics: every topic page exists and is in the sitemap, llms.txt and the navigation.
 
     hub_check.py SITE_DIR [--recipes DIR] [--topics DIR]
@@ -158,6 +160,7 @@ def check(site, recipes=None, topics=None):
     stated = []  # (page, key, text) of every data-hub-count
     seen_titles, seen_descriptions = {}, {}
     types = {}  # page -> the JSON-LD @types on it
+    quarantined = set()  # pages with the quarantine banner
     for root, _, files in os.walk(site):
         for f in files:
             if not f.endswith(".html"):
@@ -174,6 +177,8 @@ def check(site, recipes=None, topics=None):
             stated += [(rel, k, t) for k, t in p.counts]
             with open(path, encoding="utf-8") as fh:
                 raw = fh.read()
+            if 'class="admonition-title">Quarantined</p>' in raw:
+                quarantined.add(rel)
             # A reference escaped twice shows as text: Brave Search&#x27;s.
             for twice in ("&amp;#", "&#35;x", "&amp;amp;", "&amp;quot;", "&amp;lt;"):
                 if twice in raw:
@@ -277,6 +282,8 @@ def check(site, recipes=None, topics=None):
         for c in cat["cans"]:
             if not os.path.isfile(os.path.join(site, c["name"], "index.html")):
                 problems.append(f"index.json lists {c['name']}, which has no page")
+            if f"{c['name']}/index.html" in quarantined:
+                problems.append(f"index.json lists {c['name']}, whose page says it's quarantined")
             if not os.path.isfile(os.path.join(recipes, c["name"], "Canfile")):
                 problems.append(f"index.json lists {c['name']}, which has no recipe")
             for f in ("badge.svg", "badge-network.svg", "shields.json"):
@@ -379,6 +386,9 @@ def self_test():
         with open(path, "w") as f:
             f.write(page_text.replace('"@type": "SoftwareApplication"', '"@type": "WebSite"'))
         assert "a/index.html: no JSON-LD SoftwareApplication" in "\n".join(check(site, recipes)[0])
+        with open(path, "w") as f:
+            f.write(page_text + '<div class="admonition danger"><p class="admonition-title">Quarantined</p></div>')
+        assert "index.json lists a, whose page says it's quarantined" in "\n".join(check(site, recipes)[0])
     print("hub_check.py: self-test passed")
 
 

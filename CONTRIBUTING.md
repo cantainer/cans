@@ -171,5 +171,32 @@ moved and its lock made again; your tests, tool calls, rights and `[about]` stay
 the recipe's own; a new right shows in the rights diff and fails until `accepted-rights.toml`
 names it. Read upstream's release notes, the rights diff and new dependencies before merging.
 
+An update's body has an **Advisories** section: the known advisories (OSV) its new lock fixes
+against the recipe's. Updates of cans with an advisory an update may fix, or quarantined
+ones, are drafted first.
+
 Close a pull request that shouldn't be a can: the queue records it as `review_required` and
 the factory doesn't draft that package again until its plan changes.
+
+### Quarantining a can
+
+The queue pull request's report lists **quarantine candidates**: a published can with a
+critical or high advisory that has no fixed version, a latest version deprecated or yanked
+upstream, or a recipe no source lists any more. The factory never quarantines anything. To
+quarantine a version, add it to `factory/quarantine.toml` in a pull request of its own:
+
+```toml
+[[can]]
+name = "RECIPE"
+versions = ["1.2.3"]
+reason = "CVE-2026-1234 (critical) in its HTTP parser; no fixed version upstream"
+since = "2026-12-30"
+advisories = ["CVE-2026-1234"] # optional
+instead = "OTHER-RECIPE"       # optional: a can that does the same
+```
+
+Merged, that version leaves Can Hub's catalog and lists (`cant search` no longer shows it),
+its page says why and offers no way to run it, and CI doesn't build or publish it again. A
+newer version publishes as usual, and the factory drafts that update first. Copies people
+already pulled keep running: quarantine isn't a revocation, and `cant` doesn't check it. To
+lift it, remove the entry (or merge a version it doesn't list).
