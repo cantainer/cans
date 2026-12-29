@@ -38,6 +38,6 @@ versions = "*"
 targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
 program_args = ["--storage-path", "~/.local/share/arxiv-mcp-server"]
 capabilities = { network = { allow = ["export.arxiv.org", "arxiv.org", "api.semanticscholar.org"] }, fs = { ensure_dirs = ["~/.local/share/arxiv-mcp-server"] } }
-env = { pass = ["SEMANTIC_SCHOLAR_API_KEY", "ARXIV_REQUEST_TIMEOUT"] }
-rationale = "arXiv's API (export.arxiv.org: search, metadata) and arxiv.org (abstracts, PDF, HTML and LaTeX downloads), Semantic Scholar's API for citation_graph (its key optional); downloaded papers in its own data directory, which --storage-path names (the server expands ~ itself; its default ~/.arxiv-mcp-server isn't a data directory cant creates); read in its 0.8.3 source"
+env = { pass = ["SEMANTIC_SCHOLAR_API_KEY", "ARXIV_REQUEST_TIMEOUT"], set = { ARXIV_STORAGE_PATH = "~/.local/share/arxiv-mcp-server" } }
+rationale = "arXiv's API (export.arxiv.org: search, metadata) and arxiv.org (abstracts, PDF, HTML and LaTeX downloads), Semantic Scholar's API for citation_graph (its key optional); downloaded papers in its own data directory, which --storage-path names (the server expands ~ itself; its default ~/.arxiv-mcp-server isn't a data directory cant creates); ARXIV_STORAGE_PATH, which the MCP Registry entry declares only to fill --storage-path (the server doesn't read it), set to the same directory; read in its 0.8.3 source"
 reviewed_in = "https://github.com/cantainer/cans/pull/147"
