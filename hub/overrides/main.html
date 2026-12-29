@@ -16,7 +16,7 @@
     <meta name="author" content="{{ config.site_author | e }}">
   {% endif %}
   {% if page.canonical_url %}
-    <link rel="canonical" href="{{ page.canonical_url }}">
+    <link rel="canonical" href="{{ page.canonical_url | replace(config.site_url, config.extra.canonical_root) }}">
   {% endif %}
   <link rel="icon" href="{{ config.theme.favicon | url }}">
   <link rel="describedby" href="{{ 'llms.txt' | url }}">
@@ -50,7 +50,7 @@
   <meta property="og:site_name" content="{{ config.extra.alt_name | e }}">
   <meta property="og:title" content="{{ title | e }}">
   <meta property="og:description" content="{{ description | e }}">
-  {% if page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url }}">{% endif %}
+  {% if page.canonical_url %}<meta property="og:url" content="{{ page.canonical_url | replace(config.site_url, config.extra.canonical_root) }}">{% endif %}
   <meta property="og:image" content="{{ config.site_url }}assets/preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">

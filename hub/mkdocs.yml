@@ -57,6 +57,10 @@ extra_javascript:
   - assets/hub.js
 
 extra:
+  # The address search engines should index: canonical links, og:url and (ci/hub.py CANONICAL)
+  # structured data. The Cloudflare site since 2026-12-29 (mirror/mirror.toml, `canonical`);
+  # this site's own address, site_url, stays where it's published.
+  canonical_root: https://cantainer.pages.dev/cans/
   docs: https://cantainer.github.io/cantainer/latest/
   # The name in titles, link previews and structured data ("Can Hub" alone is also a CAN-bus
   # hardware term); the header and the pages say Can Hub.

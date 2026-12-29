@@ -242,9 +242,10 @@ macOS runner is free nothing is deployed and the site stays as it was. A valid s
 ## The Cloudflare mirror
 
 <https://cantainer.pages.dev> is a copy of Cantainer's documentation (`/docs/`) and Can Hub
-(`/cans/`) as one site on Cloudflare Pages' free plan, with a landing page. GitHub Pages stays
-the primary copy of both: the mirror's pages name the GitHub Pages addresses as canonical, and
-nothing in the mirror can stop a deployment there. The design is Cantainer's
+(`/cans/`) as one site on Cloudflare Pages' free plan, with a landing page. It's the copy
+search engines should index: the pages of both copies name its addresses as canonical. Both sites
+are still built for and published on GitHub Pages first, and nothing in the mirror can stop a
+deployment there. The design is Cantainer's
 [CLOUDFLARE-MIRROR.md](https://github.com/cantainer/cantainer/blob/main/design/CLOUDFLARE-MIRROR.md).
 
 [mirror.yml](.github/workflows/mirror.yml) builds nothing. It takes the documentation's
@@ -295,7 +296,7 @@ them again from time to time, so they stay there.
 After each deployment that passed its checks, [IndexNow](https://www.indexnow.org/) (Bing and
 others) hears of the landing page, `/docs/latest/` and `/cans/` pages that are new or changed.
 A refusal is a warning in the run; `python3 -I mirror/deploy.py indexnow` submits every live
-page again. The pages still name GitHub Pages as canonical, which is for the engine to follow.
+page again.
 
 Every page of the mirror carries [Cloudflare Web
 Analytics](https://developers.cloudflare.com/web-analytics/)' script (no cookies), added by

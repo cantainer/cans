@@ -43,6 +43,8 @@ import urllib.parse
 
 NAMESPACE = "ghcr.io/cantainer"
 SITE = "https://cantainer.github.io/cans/"
+# The address search engines should index (hub/mkdocs.yml, extra.canonical_root).
+CANONICAL = "https://cantainer.pages.dev/cans/"
 DOCS = "https://cantainer.github.io/cantainer/latest/"
 REPO = "https://github.com/cantainer/cans"
 SIGNER = "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main"
@@ -1110,7 +1112,7 @@ def site_jsonld(cat):
         "@type": "WebSite",
         "name": "Can Hub",
         "alternateName": [ALT_NAME, "Cantainer Can Hub"],
-        "url": SITE,
+        "url": CANONICAL,
         "description": "Signed, sandboxed cans (MCP servers, tools and AI models) that run with only "
         "the files, network and programs their label grants, enforced by Cantainer.",
         "publisher": {"@type": "Organization", "name": "Cantainer", "url": DOCS.rsplit("latest/", 1)[0]},
@@ -1167,7 +1169,7 @@ def can_jsonld(e):
         "softwareVersion": e["latest"],
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": ", ".join(systems),
-        "url": f"{SITE}{name}/",
+        "url": f"{CANONICAL}{name}/",
         "downloadUrl": f"{REPO}/pkgs/container/{name}",
         "isAccessibleForFree": True,
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
@@ -1177,10 +1179,10 @@ def can_jsonld(e):
         app["isBasedOn"] = e["homepage"]
     if released_of(e):
         app["datePublished"] = released_of(e)[:10]
-    crumbs = [("Can Hub", SITE)]
+    crumbs = [("Can Hub", CANONICAL)]
     if e.get("category"):
-        crumbs.append((category_title(e["category"]), f"{SITE}category/{e['category']}/"))
-    crumbs.append((name, f"{SITE}{name}/"))
+        crumbs.append((category_title(e["category"]), f"{CANONICAL}category/{e['category']}/"))
+    crumbs.append((name, f"{CANONICAL}{name}/"))
     trail = {
         "@type": "BreadcrumbList",
         "itemListElement": [
@@ -2336,17 +2338,17 @@ def access_table(chosen, pages, up):
 
 
 def topic_jsonld(t, chosen):
-    url = f"{SITE}{t['slug']}/"
+    url = f"{CANONICAL}{t['slug']}/"
     return {
         "@context": "https://schema.org",
         "@graph": [
             {"@type": "CollectionPage", "name": t["title"], "description": t["description"], "url": url,
-             "isPartOf": {"@type": "WebSite", "name": "Can Hub", "url": SITE},
+             "isPartOf": {"@type": "WebSite", "name": "Can Hub", "url": CANONICAL},
              "mainEntity": {"@type": "ItemList", "numberOfItems": len(chosen), "itemListElement": [
-                 {"@type": "ListItem", "position": i + 1, "url": f"{SITE}{e['name']}/", "name": e["name"]}
+                 {"@type": "ListItem", "position": i + 1, "url": f"{CANONICAL}{e['name']}/", "name": e["name"]}
                  for i, e in enumerate(chosen)]}},
             {"@type": "BreadcrumbList", "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Can Hub", "item": SITE},
+                {"@type": "ListItem", "position": 1, "name": "Can Hub", "item": CANONICAL},
                 {"@type": "ListItem", "position": 2, "name": t["title"], "item": url}]},
         ],
     }
