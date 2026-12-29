@@ -1,0 +1,22 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe
+# (the factory's override, cantainer/cans#152, read in its 0.8.0 source).
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "env"
+value = "DDG_SAFE_SEARCH"
+reason = "Safe search level for its searches (STRICT, MODERATE, OFF)."
+
+[[accepted]]
+right = "env"
+value = "DDG_REGION"
+reason = "The default region of its searches (e.g. us-en)."
+
+[[accepted]]
+right = "network"
+value = "any"
+reason = "Search goes to html.duckduckgo.com, and fetch_content fetches any URL it is asked for, so no allow list fits (maintainer, 2026-12-29). The server refuses private addresses itself unless DDG_ALLOW_PRIVATE_URLS is set, which the can doesn't pass."
