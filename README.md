@@ -239,6 +239,58 @@ by hand; pull requests build it from [fixtures](ci/fixtures/hub/) and never depl
 macOS runner is free nothing is deployed and the site stays as it was. A valid signature on
 `index.json` says who generated it, not that it's true: `cant pull` checks each can itself.
 
+## The Cloudflare mirror
+
+<https://cantainer.pages.dev> is a copy of Cantainer's documentation (`/docs/`) and Can Hub
+(`/cans/`) as one site on Cloudflare Pages' free plan, with a landing page. GitHub Pages stays
+the primary copy of both: the mirror's pages name the GitHub Pages addresses as canonical, and
+nothing in the mirror can stop a deployment there. The design is Cantainer's
+[CLOUDFLARE-MIRROR.md](https://github.com/cantainer/cantainer/blob/main/design/CLOUDFLARE-MIRROR.md).
+
+[mirror.yml](.github/workflows/mirror.yml) builds nothing. It takes the documentation's
+`gh-pages` branch and the artifact Can Hub's last successful deployment published,
+[mirror/mirror.py](mirror/mirror.py) puts them in one tree (links between them stay on the
+mirror; the signed catalog, reports, feeds and indexes are copied byte for byte) and checks it,
+and [mirror/deploy.py](mirror/deploy.py) uploads it with Wrangler, compares what is served with
+what was deployed, verifies the catalog's signature on the bytes served, and puts the previous
+deployment back if anything differs. It runs after each hub or build run on main, when Cantainer
+publishes its documentation, hourly for whatever those missed, and by hand:
+
+```sh
+gh workflow run mirror.yml                                  # deploy, if anything changed
+gh workflow run mirror.yml -f force=true                    # deploy again anyway
+gh workflow run mirror.yml -f allow_shrink=true             # many cans were removed on purpose
+gh workflow run mirror.yml -f action=rollback               # back to the deployment before
+```
+
+After a rollback by hand, the next run would deploy the same site again, except the hourly one,
+which never repeats a site that was taken back. To keep an old deployment for longer, disable
+the workflow (`gh workflow disable mirror.yml`) until the cause is fixed.
+
+**Setup, once (maintainer).** Until it's done, the deploy job ends with a warning.
+
+1. In Cloudflare, Manage account → Account API tokens → Create token → Custom token: the one
+   permission **Account / Cloudflare Pages / Edit**, for this account only. Cloudflare can't
+   limit a token to one Pages project.
+2. Make the environment, which only `main` may use, and put the credentials in it (each
+   `gh secret set` asks for the value, so it stays out of the shell's history):
+
+   ```sh
+   gh api -X PUT repos/cantainer/cans/environments/cloudflare-pages --input - <<'JSON'
+   {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+   JSON
+   gh api -X POST repos/cantainer/cans/environments/cloudflare-pages/deployment-branch-policies -f name=main
+   gh secret set CLOUDFLARE_API_TOKEN -R cantainer/cans --env cloudflare-pages
+   gh secret set CLOUDFLARE_ACCOUNT_ID -R cantainer/cans --env cloudflare-pages
+   ```
+
+3. `gh workflow run mirror.yml -R cantainer/cans`.
+
+To replace the token, make a new one, run the third command again, and delete the old one.
+
+To try a change here, see the `test` job in mirror.yml: it assembles the real site and serves it
+with Wrangler's local emulator, without credentials.
+
 ## Contributing and tracking
 
 Work on these recipes and their CI is managed with Cantainer's, in the GitHub project
