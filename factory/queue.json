@@ -2,7 +2,7 @@
   "schema_version": 1,
   "checkpoints": {
     "mcp-registry": {
-      "updated_since": "2026-12-29T13:05:26Z"
+      "updated_since": "2026-12-29T13:31:45Z"
     }
   },
   "sources": {
@@ -12,7 +12,7 @@
     "mcp-registry": {
       "candidates": 30578,
       "held": {
-        "next_full_read": 181,
+        "next_full_read": 19,
         "over_cap": 24854,
         "unverified_namespace": 4999
       },
@@ -7386,8 +7386,8 @@
       ],
       "priority": "P0",
       "rank": 24,
-      "state": "queued",
-      "fingerprint": "sha256:c5e4717892b77026458aefae46660846a63b6ce07f9c0aedb5df7b3a8007d5fc",
+      "state": "ready",
+      "fingerprint": "sha256:f83d022b881ed37a0ab9514e2e38b6500317a89f405f2d4129dbf918f938e517",
       "planned_version": "0.7.0",
       "recipe": "recipes/perplexity-mcp-server/Canfile",
       "published_version": "1.5.0"
@@ -7752,8 +7752,8 @@
       ],
       "priority": "P0",
       "rank": 3,
-      "state": "queued",
-      "fingerprint": "sha256:f43584250cf0874a4099ad85bf52cb08280f66e8835fa68426191eda17b121e2",
+      "state": "review_required",
+      "fingerprint": "sha256:b45277c879f9bf941b85cb58d5b3ee57c5f8f51ff7de2fe80e259f7c079fd416",
       "reason_codes": [
         "RIGHTS_NEED_REVIEW"
       ],
@@ -7905,8 +7905,8 @@
       ],
       "priority": "P0",
       "rank": 23,
-      "state": "queued",
-      "fingerprint": "sha256:7dae8431f71afb0fb5ec87b064b8e01b00d62c1b060d0467115dc8df3de08e68",
+      "state": "review_required",
+      "fingerprint": "sha256:a6ead11f0f3905b8d1f29c8c94bcb9d26d17928212f1d2c73143eee5115ebfbd",
       "reason_codes": [
         "RIGHTS_NEED_REVIEW"
       ],
@@ -7934,9 +7934,9 @@
     },
     {
       "candidate_id": "pypi://accessible-line-mcp",
-      "version": "2.10.0",
+      "version": "2.11.0",
       "source_refs": [
-        "mcp-registry:io.github.tingtmu/accessible-line-mcp@2.10.0"
+        "mcp-registry:io.github.tingtmu/accessible-line-mcp@2.11.0"
       ],
       "priority": "P5",
       "state": "queued"
@@ -8021,13 +8021,15 @@
       ],
       "priority": "P1",
       "rank": 53,
-      "state": "qualified",
+      "state": "published",
       "fingerprint": "sha256:21fa800c368efd3dbbb90367b7ca969c45a5f6a0c9c542aa0461364f266ce865",
       "planned_version": "0.8.0",
+      "recipe": "recipes/duckduckgo-mcp-server/Canfile",
+      "published_version": "0.8.0",
       "draft": "duckduckgo-mcp-server",
       "pr": {
         "number": 151,
-        "state": "open"
+        "state": "merged"
       },
       "level": "qualified"
     },
@@ -8053,9 +8055,9 @@
       ],
       "priority": "P0",
       "rank": 19,
-      "state": "queued",
-      "fingerprint": "sha256:643575aeabd88abf634d2241655eb761f5828f6f54ddc17b02be8e7e0d589271",
-      "planned_version": "2.6.3",
+      "state": "ready",
+      "fingerprint": "sha256:4383ee09bd6994a225e60591d2f04d31cc69ee13a3421dc8df3d5779b76d1405",
+      "planned_version": "2.6.4",
       "recipe": "recipes/excel-mcp-server/Canfile",
       "published_version": "2.5.8"
     },
@@ -8184,8 +8186,8 @@
       ],
       "priority": "P0",
       "rank": 5,
-      "state": "queued",
-      "fingerprint": "sha256:49ee0fd97c4351a31ab57a8a93d830acb64a8c3420ba49fbeb1c8fedefd86613",
+      "state": "ready",
+      "fingerprint": "sha256:cea86c9baa3d15695e3a2b411ce527b481eb0e3951df41a1335925ad63450203",
       "planned_version": "2026.12.25",
       "recipe": "recipes/mcp-server-git/Canfile",
       "published_version": "2026.12.18"
