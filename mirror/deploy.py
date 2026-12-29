@@ -97,6 +97,11 @@ def fingerprint(state):
     return hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()[:16]
 
 
+# The documentation keeps the newest release and the ten before it (cantainer
+# scripts/docs/publish.py). With fewer left, versions weren't retired: something is wrong.
+MIN_RELEASES = 10
+
+
 def shrunk(live, new, share):
     """Why `new` looks like a broken build beside `live` (both mirror.json), or None."""
     if not live:
@@ -106,7 +111,10 @@ def shrunk(live, new, share):
         return set(m["docs"]["versions"]) | set(m["docs"]["on_github_pages_only"])
 
     gone = sorted(versions(live) - versions(new), key=mirror.version_key)
-    if gone:
+    left = [v for v in versions(new) if mirror.STABLE.match(v)]
+    retired = len(left) >= MIN_RELEASES and all(
+        v != "dev" and mirror.version_key(v) < min(map(mirror.version_key, left)) for v in gone)
+    if gone and not retired:
         return f"documentation versions that are live are missing: {', '.join(gone)}"
     was, now = live["cans"]["count"], new["cans"]["count"]
     if now < share * was:
@@ -132,7 +140,8 @@ def expectations(site):
         # Pages serves x.html at x, and redirects the longer name there.
         pages[path[: -len(".html")] if path.endswith(".html") else path] = n
     missing = {"no-such-page/": "404.html", "docs/latest/no-such-page/": "docs/latest/404.html",
-               "cans/no-such-can/": "cans/404.html"}
+               "cans/no-such-can/": "cans/404.html",
+               "docs/0.0.0/faq/": "docs/404.html"}
     missing = {k: v for k, v in missing.items() if (site / v).is_file()}
     redirect = {f"docs/{v}/": v for v in m["docs"]["on_github_pages_only"]}
     return pages, missing, redirect
@@ -393,6 +402,11 @@ def self_test():
     assert shrunk(None, old, 0.8) is None and shrunk(old, m(["dev", "0.0.2", "0.0.1"], 8), 0.8) is None
     assert shrunk(old, m(["dev", "0.0.2"], 10, ["0.0.1"]), 0.8) is None, "a version redirected isn't gone"
     assert "0.0.1" in shrunk(old, m(["dev", "0.0.2"], 10), 0.8)
+    many = ["dev"] + [f"0.0.{i}" for i in range(1, 16)]
+    assert shrunk(m(many, 10), m(["dev"] + many[5:], 10), 0.8) is None, "retired versions may go"
+    assert "0.0.9" in shrunk(m(many, 10), m([v for v in many if v != "0.0.9"], 10), 0.8), "not from the middle"
+    assert "0.0.5" in shrunk(m(many, 10), m(["dev"] + many[7:], 10), 0.8), "too few left"
+    assert "dev" in shrunk(m(many, 10), m(many[5:], 10), 0.8)
     assert "10 cans to 7" in shrunk(old, m(["dev", "0.0.2", "0.0.1"], 7), 0.8)
 
     class Fake:
