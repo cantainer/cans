@@ -292,6 +292,11 @@ Google Search Console's ownership tag for `https://cantainer.pages.dev/` is in
 [mirror/root/index.html](mirror/root/index.html); Google checks it again from time to time, so it
 stays there.
 
+After each deployment that passed its checks, [IndexNow](https://www.indexnow.org/) (Bing and
+others) hears of the landing page, `/docs/latest/` and `/cans/` pages that are new or changed.
+A refusal is a warning in the run; `python3 -I mirror/deploy.py indexnow` submits every live
+page again. The pages still name GitHub Pages as canonical, which is for the engine to follow.
+
 To try a change here, see the `test` job in mirror.yml: it assembles the real site and serves it
 with Wrangler's local emulator, without credentials.
 
