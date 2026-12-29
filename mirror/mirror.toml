@@ -9,10 +9,10 @@ url = "https://cantainer.pages.dev/"
 
 # Which copy search engines should index. Every page names one canonical URL:
 #   "github"      the page on GitHub Pages. The pages keep the canonical links they were built
-#                 with, and this site's sitemap lists only the landing page, which exists
-#                 nowhere else.
-#   "cloudflare"  the page here. Canonical links, og: URLs, structured data and the sitemaps
-#                 are rewritten to this site's URLs.
+#                 with.
+#   "cloudflare"  the page here. Canonical links, og: URLs and structured data are rewritten to
+#                 this site's URLs.
+# The sitemaps list this site's URLs either way: a search console takes no other site's.
 # Changing it is half of a move: the pages on GitHub Pages must name the same canonical URLs
 # (mkdocs.yml's extra.site_root, and Can Hub's site_url), or the two copies contradict each
 # other. The order of steps is in the design note, "Changing the primary site".
