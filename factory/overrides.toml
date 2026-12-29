@@ -41,3 +41,12 @@ capabilities = { network = { allow = ["export.arxiv.org", "arxiv.org", "api.sema
 env = { pass = ["SEMANTIC_SCHOLAR_API_KEY", "ARXIV_REQUEST_TIMEOUT"], set = { ARXIV_STORAGE_PATH = "~/.local/share/arxiv-mcp-server" } }
 rationale = "arXiv's API (export.arxiv.org: search, metadata) and arxiv.org (abstracts, PDF, HTML and LaTeX downloads), Semantic Scholar's API for citation_graph (its key optional); downloaded papers in its own data directory, which --storage-path names (the server expands ~ itself; its default ~/.arxiv-mcp-server isn't a data directory cant creates); ARXIV_STORAGE_PATH, which the MCP Registry entry declares only to fill --storage-path (the server doesn't read it), set to the same directory; read in its 0.8.3 source"
 reviewed_in = "https://github.com/cantainer/cans/pull/147"
+
+[[override]]
+package = "pypi://duckduckgo-mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = true }
+env = { pass = ["DDG_SAFE_SEARCH", "DDG_REGION"] }
+rationale = "search goes to html.duckduckgo.com, and fetch_content fetches any page it is asked for, so the network is unrestricted (maintainer, 2026-12-29); DDG_SAFE_SEARCH and DDG_REGION shape the search; DDG_ALLOW_PRIVATE_URLS (which turns off its own private-address check) and DDG_CA_CERTS (a file) aren't passed; no files; read in its 0.8.0 source"
+reviewed_in = "https://github.com/cantainer/cans/pull/151"
