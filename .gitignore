@@ -2,3 +2,7 @@ hub/pages/
 hub/site/
 __pycache__/
 hub/lastmod.json
+mirror/node_modules/
+mirror/site/
+mirror/work/
+.wrangler/
