@@ -3,13 +3,16 @@ name: factory
 # The Can Factory (cantainer/cantainer design/CAN-FACTORY-OPS.md, Phases 15.7 and 15.8):
 # discover candidates in the MCP Registry and the backlog, reconcile them with the recipes into
 # factory/queue.json, read the factory's recipe pull requests' checks back, plan the next five
-# (`cant import`'s planner), draft the next new ready packages as recipes, open a pull request
-# for each, and propose the updated queue in one more. Nothing is signed or published here:
+# (`cant import`'s planner), draft the next updates of existing recipes and new ready packages,
+# check each draft before its pull request (factory/precheck.py: it builds, its licenses are
+# reviewed, it starts; a draft that fails is held), open a pull request for each
+# (factory/update/NAME or factory/recipe/NAME), and propose the updated queue in one more. Nothing is signed or published here:
 # a recipe pull request goes through build.yml's gates like any other, and a person merges it.
 # A script never widens rights.
 #
 # Two jobs: `queue` handles catalog and package data (drafts are locked with `cant import`'s
-# lock, npm and pip in cants, no install scripts) and holds no secret, only a read-only token;
+# lock, npm and pip in cants, no install scripts; prechecks build and start them in cants) and
+# holds no secret, only a read-only token;
 # `propose` holds the cantainer-bot App's token and runs no package code: it checks the drafts
 # (`cant factory check-draft`) and commits files.
 #
@@ -19,7 +22,8 @@ name: factory
 #   outcomes carry over; it force-pushes that one branch (factory/queue).
 # - Catalog data reaches commands only through files, and every value through env:
 #   (factory/check.py, run first, fails on any ${{ }} in a run: script).
-# - At most five recipe pull requests are open at once (each takes macOS runners).
+# - At most five factory pull requests (updates and recipes) are open at once (each takes macOS
+#   runners).
 # - The pull request is opened as the cantainer-bot App, as bump-base.yml's.
 
 on:
@@ -44,9 +48,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # The released cant (cant factory draft and sync are in 0.0.61 and later; new registry-only
-  # servers come in on full reads only since 0.0.61), as build.yml's.
-  CANT_VERSION: 0.0.61
+  # The released cant (cant factory draft and sync are in 0.0.61 and later; updates, `hold` and
+  # the label in pull requests since 0.0.62).
+  CANT_VERSION: 0.0.62
 
 jobs:
   queue:
@@ -99,15 +103,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          gh pr list --repo "$REPO" --state all --limit 200 \
-            --json number,headRefName,headRefOid,state,statusCheckRollup > "$RUNNER_TEMP/prs.json"
+          # Three tries: a list of PRs with their check rollups is a heavy GraphQL query, and one
+          # 504 once failed a run.
+          for try in 1 2 3; do
+            if gh pr list --repo "$REPO" --state all --limit 200 \
+                --json number,headRefName,headRefOid,state,statusCheckRollup > "$RUNNER_TEMP/prs.json"; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            sleep $((try * 30))
+          done
           mkdir -p "$RUNNER_TEMP/heads"
           # Each open factory pull request's Canfile at its head, for its tool calls.
           python3 -I -c 'import json, sys
           for p in json.load(open(sys.argv[1])):
               b = p["headRefName"]
-              if p["state"] == "OPEN" and b.startswith("factory/recipe/"):
-                  print(b[len("factory/recipe/"):], p["headRefOid"])' "$RUNNER_TEMP/prs.json" |
+              for prefix in ("factory/recipe/", "factory/update/"):
+                  if p["state"] == "OPEN" and b.startswith(prefix):
+                      print(b[len(prefix):], p["headRefOid"])' "$RUNNER_TEMP/prs.json" |
           while read -r name sha; do
             case "$name" in *[!a-z0-9-]*|"") continue ;; esac
             gh api -H "Accept: application/vnd.github.raw" \
@@ -120,11 +133,16 @@ jobs:
         run: |
           cant factory run --queue factory/queue.json --today "$(date -u +%F)" --limit "$LIMIT" \
             --overrides factory/overrides.toml
-      - name: Draft the next new packages (locked, no install scripts)
+      - name: Draft the next updates and new packages (locked, no install scripts)
         run: |
           mkdir -p "$RUNNER_TEMP/out/drafts"
           cant factory draft --queue factory/queue.json --out "$RUNNER_TEMP/out/drafts" \
             --recipes recipes --limit "$LIMIT" --overrides factory/overrides.toml
+      - name: Check the drafts before their pull requests (build, licenses, start-up)
+        run: |
+          python3 -I factory/precheck.py --self-test
+          python3 -I factory/precheck.py --queue factory/queue.json \
+            --drafts "$RUNNER_TEMP/out/drafts" --recipes recipes | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Report
         run: |
           cant factory report --queue factory/queue.json --today "$(date -u +%F)" > "$RUNNER_TEMP/out/body.md"
@@ -197,14 +215,20 @@ jobs:
           git config user.email "cantainer-bot[bot]@users.noreply.github.com"
           while read -r name; do
             d="$RUNNER_TEMP/factory/drafts/$name"
-            git checkout --quiet -B "factory/recipe/$name" origin/main
+            # A recipe on main: the draft updates it; otherwise it's a new one.
+            if git cat-file -e "origin/main:recipes/$name/Canfile" 2>/dev/null; then
+              branch="factory/update/$name"
+            else
+              branch="factory/recipe/$name"
+            fi
+            git checkout --quiet -B "$branch" origin/main
             mkdir -p "recipes/$name"
             cp "$d/Canfile" "recipes/$name/Canfile"
             python3 -I ci/hub.py readme --recipes recipes README.md
             git add "recipes/$name/Canfile" README.md
             git commit -qm "$(cat "$d/title.txt")"
-            git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" "factory/recipe/$name"
-            gh pr create --repo "$REPO" --base main --head "factory/recipe/$name" \
+            git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" "$branch"
+            gh pr create --repo "$REPO" --base main --head "$branch" \
               --title "$(cat "$d/title.txt")" --body-file "$d/pr.md"
           done < "$RUNNER_TEMP/drafts.txt"
       - name: Propose the queue

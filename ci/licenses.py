@@ -33,6 +33,9 @@ KNOWN = {
     "CC0-1.0", "CNRI-Python", "ISC", "MIT", "MIT-0", "PSF-2.0", "Python-2.0", "Unicode-3.0",
     "Unicode-DFS-2016", "Unlicense", "X11", "Zlib", "OpenSSL", "SSLeay-standalone", "curl",
     "bzip2-1.0.6", "TCL", "CC-BY-4.0", "W3C", "HPND",
+    # public domain: SQLite's dedication (sqlite.org/copyright.html), as cant >= 0.0.62 records
+    # python-build-standalone's bundled SQLite
+    "blessing",
     # copyleft (sources pinned, `cant push` checks)
     "MPL-2.0", "LGPL-2.1-only", "LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later",
     "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "Sleepycat",
