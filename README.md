@@ -288,6 +288,10 @@ the workflow (`gh workflow disable mirror.yml`) until the cause is fixed.
 
 To replace the token, make a new one, run the third command again, and delete the old one.
 
+Google Search Console's ownership tag for `https://cantainer.pages.dev/` is in
+[mirror/root/index.html](mirror/root/index.html); Google checks it again from time to time, so it
+stays there.
+
 To try a change here, see the `test` job in mirror.yml: it assembles the real site and serves it
 with Wrangler's local emulator, without credentials.
 
