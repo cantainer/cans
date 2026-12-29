@@ -1,0 +1,37 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe
+# (the factory's override, cantainer/cans#147 and #148, read in its 0.8.3 source).
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied; the server expands --storage-path's ~ with it."
+
+[[accepted]]
+right = "env"
+value = "SEMANTIC_SCHOLAR_API_KEY"
+reason = "citation_graph's optional Semantic Scholar API key (without one it's rate-limited)."
+
+[[accepted]]
+right = "env"
+value = "ARXIV_REQUEST_TIMEOUT"
+reason = "How long it waits for arXiv, in seconds."
+
+[[accepted]]
+right = "network.hosts"
+value = "export.arxiv.org:443"
+reason = "arXiv's API: search_papers and paper metadata (search.py ARXIV_API_URL, download.py)."
+
+[[accepted]]
+right = "network.hosts"
+value = "arxiv.org:443"
+reason = "Abstracts, PDF, HTML and LaTeX source (/abs, /pdf, /html, /e-print)."
+
+[[accepted]]
+right = "network.hosts"
+value = "api.semanticscholar.org:443"
+reason = "citation_graph: Semantic Scholar's graph API."
+
+[[accepted]]
+right = "write"
+value = "~/.local/share/arxiv-mcp-server"
+reason = "Its downloaded papers, their index and watch list, in its own data directory (named with --storage-path)."
