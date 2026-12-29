@@ -14,9 +14,9 @@ url = "https://cantainer.pages.dev/"
 #                 this site's URLs.
 # The sitemaps list this site's URLs either way: a search console takes no other site's.
 # Changing it is half of a move: the pages on GitHub Pages must name the same canonical URLs
-# (mkdocs.yml's extra.site_root, and Can Hub's site_url), or the two copies contradict each
-# other. The order of steps is in the design note, "Changing the primary site".
-canonical = "github"
+# (extra.canonical_root in cantainer's mkdocs.yml and in hub/mkdocs.yml, CANONICAL in ci/hub.py),
+# or the two copies contradict each other. The order of steps is in the design note, "Changing the primary site".
+canonical = "cloudflare"
 
 # IndexNow (Bing, Yandex, Seznam, Naver...; not Google): mirror/deploy.py submits the pages a
 # deployment added or changed. Not a secret: the site serves it as /<key>.txt, at the root, so

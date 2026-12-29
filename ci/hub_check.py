@@ -3,7 +3,7 @@
 
   - every internal link and asset reference resolves to a file in the site;
   - every page has one <meta name="description"> of at most 160 characters, a title and a
-    description no other page has, a canonical URL that is its own address, and a filled-in
+    description no other page has, a canonical URL that is its own address under CANONICAL, and a filled-in
     Content-Security-Policy (ci/hub_csp.py ran);
   - JSON-LD parses, and with --recipes has the type its kind of page needs: WebSite on the home
     page, SoftwareApplication on a can's page, CollectionPage on a topic page;
@@ -31,6 +31,8 @@ import tempfile
 import urllib.parse
 
 SITE_URL = "https://cantainer.github.io/cans/"
+# The address search engines should index (hub/mkdocs.yml, extra.canonical_root).
+CANONICAL = "https://cantainer.pages.dev/cans/"
 
 
 class Page(html.parser.HTMLParser):
@@ -203,7 +205,7 @@ def check(site, recipes=None, topics=None):
                     continue
                 types.setdefault(rel, set()).update(
                     x.get("@type") for x in ([ld] if "@type" in ld else ld.get("@graph", [])) if isinstance(x, dict))
-            own = SITE_URL + (rel[: -len("index.html")] if rel.endswith("index.html") else rel)
+            own = CANONICAL + (rel[: -len("index.html")] if rel.endswith("index.html") else rel)
             if rel != "404.html" and p.canonical != [own]:
                 where(f"canonical URL {p.canonical!r}, not its own address {own}")
             if len(p.csp) != 1 or "HUB_CSP" in p.csp[0] or "default-src 'self'" not in p.csp[0]:
@@ -296,7 +298,7 @@ def self_test():
             '<meta name="description" content="A can.">'
             '<title>A can | Cantainer Hub</title>'
             '<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite"}</script>'
-            f'<link rel="canonical" href="{SITE_URL}x/">'
+            f'<link rel="canonical" href="{CANONICAL}x/">'
             '<a href="../">up</a><a href="#top">top</a><a href="https://example.com/">ext</a>'
             '<img src="data:image/png;base64,AA=="><link href="../assets/a.css" rel="stylesheet">'
         )
@@ -345,7 +347,7 @@ def self_test():
                 f.write('<svg xmlns="http://www.w3.org/2000/svg"/>')
         open(os.path.join(site, "a", "shields.json"), "w").close()
         with open(os.path.join(site, "a", "index.html"), "w") as f:
-            f.write(good_page.replace(f"{SITE_URL}x/", f"{SITE_URL}a/").replace('href="../"', 'href="./"').replace("../assets/a.css", "badge.svg")
+            f.write(good_page.replace(f"{CANONICAL}x/", f"{CANONICAL}a/").replace('href="../"', 'href="./"').replace("../assets/a.css", "badge.svg")
                     .replace('"@type": "WebSite"', '"@type": "SoftwareApplication"'))
         with open(os.path.join(site, "feed.xml"), "w") as f:
             f.write(f'<feed xmlns="http://www.w3.org/2005/Atom"><entry><link href="{SITE_URL}a/"/></entry></feed>')
@@ -365,7 +367,7 @@ def self_test():
         # A can's page without SoftwareApplication JSON-LD, a page with another's title and a
         # canonical URL that isn't its own, and a marker left in.
         with open(os.path.join(site, "a", "copy.html"), "w") as f:
-            f.write(good.replace(f"{SITE_URL}x/", f"{SITE_URL}a/").replace('href="../"', 'href="./"')
+            f.write(good.replace(f"{CANONICAL}x/", f"{CANONICAL}a/").replace('href="../"', 'href="./"')
                     .replace("../assets/a.css", "badge.svg").replace("A can.", "Home.") + "<!-- hub:cans -->")
         text = "\n".join(check(site, recipes)[0])
         for want in ("a/copy.html: the same title as", "a/copy.html: the same description as", "not its own address",

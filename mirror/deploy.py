@@ -215,14 +215,14 @@ def verify(config, site, url, wait=300):
         for n in ("index.json", "index.json.sigstore.json"):
             (tmp / n).write_bytes(get(f"{url}cans/{n}")[2])
         cosign(config, tmp / "index.json", tmp / "index.json.sigstore.json")
-    # Every page names a canonical URL there; its outage is GitHub's, not a reason to roll back.
+    # Where the pages come from; its outage is GitHub's, not a reason to roll back.
     for source in (config["docs"]["source"] + "latest/", config["cans"]["source"]):
         try:
             status = get(source)[0]
         except Refused as e:
             status = str(e)
         if status != 200:
-            print(f"::warning::mirror: {source}, the original, answers {status}")
+            print(f"::warning::mirror: {source}, the source, answers {status}")
     print(f"deploy.py: {url} serves this site: {len(jobs)} URLs checked, the catalog's signature verified")
 
 
