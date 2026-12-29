@@ -1,0 +1,8 @@
+{
+  "name": "cantainer-mirror",
+  "private": true,
+  "description": "Pins wrangler, which uploads the Cloudflare Pages mirror (.github/workflows/mirror.yml)",
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

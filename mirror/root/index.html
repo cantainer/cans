@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cantainer: run each program with only what it declares</title>
+<meta name="description" content="Run command-line tools, MCP servers and AI agents' commands with only the files, network and programs they declare. No daemon, no root.">
+<link rel="canonical" href="{url}">
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="describedby" href="/llms.txt">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cantainer">
+<meta property="og:description" content="By default, you can't. Every program runs with only what it declares.">
+<meta property="og:url" content="{url}">
+</head>
+<body>
+<main>
+<img class="logo" src="/logo.svg" alt="" width="56" height="56">
+<h1>Cantainer</h1>
+<p class="tagline">By default, you can't.</p>
+<p>Cantainer runs each program with only the files, network and programs it declares, and the
+kernel enforces it. Programs run unmodified, with no daemon and no root, on Linux and
+(experimentally) on macOS.</p>
+<pre><code>cant run cat ~/.ssh/id_rsa   # denied: not granted
+cant run cat notes.txt       # works: you named the file</code></pre>
+<div class="sites">
+<section>
+<h2><a href="/docs/latest/">Documentation</a></h2>
+<p>Version {latest}, and every earlier release.</p>
+<ul>
+<li><a href="/docs/latest/getting-started/install/">Install</a></li>
+<li><a href="/docs/latest/getting-started/first-cant/">Your first cant</a></li>
+<li><a href="/docs/latest/security/">What is protected, and what isn't</a></li>
+</ul>
+</section>
+<section>
+<h2><a href="/cans/">Can Hub</a></h2>
+<p>{cans} signed cans: MCP servers, local AI models and command-line tools, ready to run.</p>
+<ul>
+<li><a href="/cans/">Browse the cans</a></li>
+<li><a href="/cans/index.json">The signed catalog (JSON)</a></li>
+<li><a href="/docs/latest/guides/using-cans/">Using cans</a></li>
+</ul>
+</section>
+</div>
+</main>
+<footer>
+<p>Status: experimental. <a href="https://github.com/cantainer/cantainer">Source on GitHub</a>,
+MIT or Apache-2.0. This site is a copy of the
+<a href="{docs_source}">documentation</a> and <a href="{cans_source}">Can Hub</a> on GitHub Pages.</p>
+</footer>
+</body>
+</html>

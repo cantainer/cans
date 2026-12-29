@@ -1,0 +1,30 @@
+/* The landing page and the 404 page. Can Hub's and the documentation's colors. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #14171c; --muted: #4b5563; --line: #d5d9d2; --card: #f6f8f4; --link: #3f6212;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111418; --fg: #f2f4f1; --muted: #a8b0ba; --line: #2a2f37; --card: #181c22; --link: #a3e635; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+main, footer { max-width: 58rem; margin: 0 auto; padding: 0 1.25rem; }
+main { padding-top: 4rem; }
+.logo { width: 3.5rem; height: 3.5rem; }
+h1 { font-size: 2.5rem; line-height: 1.15; margin: 1rem 0 0; }
+h2 { font-size: 1.25rem; margin: 0 0 .25rem; }
+.tagline { font-size: 1.25rem; color: var(--muted); margin: .25rem 0 1.25rem; }
+a { color: var(--link); }
+a:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin: 2rem 0; }
+.sites section { background: var(--card); border: 1px solid var(--line); border-radius: .5rem; padding: 1.25rem; }
+.sites p { margin: .25rem 0 .75rem; }
+.sites ul { margin: 0; padding-left: 1.1rem; }
+pre {
+  background: #14171c; color: #f2f4f1; border-radius: .5rem; padding: 1rem; overflow-x: auto;
+  font: .9375rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+footer { color: var(--muted); font-size: .9375rem; border-top: 1px solid var(--line); margin-top: 3rem; padding-top: 1rem; padding-bottom: 3rem; }
