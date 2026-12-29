@@ -33,12 +33,10 @@ pass = ["DDG_SAFE_SEARCH", "DDG_REGION"]
 [test]
 mcp = true
 
-# Real calls: a search on DuckDuckGo, then a page fetched.
-[[test.call]]
-tool = "search"
-arguments = { query = "Python programming language official site", max_results = 3 }
-expect = "python.org"
-
+# A real call: a page fetched. No search call: DuckDuckGo answers searches from CI runners'
+# addresses with a bot-detection challenge (HTTP 202) at random (build.yml on main,
+# 2026-12-29), so the test would fail by where it ran; a search passed on this Mac and on the
+# pull request's runners.
 [[test.call]]
 tool = "fetch_content"
 arguments = { url = "https://example.com/" }
