@@ -19,10 +19,10 @@ name: mirror
 
 on:
   pull_request:
-    paths: [mirror/**, .github/workflows/mirror.yml]
+    paths: [mirror/**, ci/hub_indexnow.py, .github/workflows/mirror.yml]
   push:
     branches: [main]
-    paths: [mirror/**, .github/workflows/mirror.yml]
+    paths: [mirror/**, ci/hub_indexnow.py, .github/workflows/mirror.yml]
   # build calls hub.yml when it has published cans; such a run counts as build's.
   workflow_run:
     workflows: [hub, build]

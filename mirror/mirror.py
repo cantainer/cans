@@ -15,7 +15,8 @@ Nothing is built here: both sites are taken as they were already built, checked 
   files, that decides the whole site: the same state gives the same bytes. Needs git and gh.
 - `fetch` gets both into DIR/docs and DIR/cans, the artifact checked against its digest.
 - `assemble` writes SITE: the landing page, /docs/ and /cans/, robots.txt, llms.txt, the
-  sitemaps, Cloudflare's _headers and _redirects, and mirror.json (the state, the versions and
+  sitemaps, Cloudflare's _headers and _redirects, page-hashes.json and the key file for IndexNow,
+  and mirror.json (the state, the versions and
   the number of cans; mirror/deploy.py compares it with the live one).
 - `check` reads SITE as a visitor would: every internal link, canonical URLs, the catalog,
   Cloudflare's limits.
@@ -47,8 +48,10 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 MIRROR = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(MIRROR.parent / "ci"))
+import hub_indexnow  # noqa: E402
 # What decides the assembled site besides the two sources. A change to any of them redeploys.
-OWN_FILES = [MIRROR / "mirror.py", MIRROR / "mirror.toml", *sorted((MIRROR / "root").iterdir())]
+OWN_FILES = [MIRROR / "mirror.py", MIRROR.parent / "ci/hub_indexnow.py", MIRROR / "mirror.toml", *sorted((MIRROR / "root").iterdir())]
 # _redirects takes 100 dynamic rules (with a *); a few are left free.
 MAX_SPLATS = 90
 MAX_REDIRECTS = 2000
@@ -66,6 +69,8 @@ def load_config(path=MIRROR / "mirror.toml"):
         c = tomllib.load(f)
     if c["mirror"]["canonical"] not in ("github", "cloudflare"):
         raise Refused(f"mirror.toml: canonical is {c['mirror']['canonical']!r}, not github or cloudflare")
+    if not hub_indexnow.KEY.match(c["mirror"]["indexnow_key"]):
+        raise Refused("mirror.toml: indexnow_key must be 8 to 128 lowercase hexadecimal characters")
     for url in (c["mirror"]["url"], c["docs"]["source"], c["cans"]["source"]):
         if not (url.startswith("https://") and url.endswith("/")):
             raise Refused(f"mirror.toml: {url!r} must start with https:// and end with /")
@@ -333,6 +338,21 @@ def sitemap_index(urls):
             + "".join(f"  <sitemap><loc>{html.escape(u)}</loc></sitemap>\n" for u in urls) + "</sitemapindex>\n")
 
 
+def page_hashes(out, base):
+    """{URL: hash of what the page says} of the pages IndexNow hears about: the landing page,
+    `latest` and Can Hub. dev and old versions tell search engines to look at `latest`."""
+    hashes = {}
+    for n in files_in(out):
+        name = n.rsplit("/", 1)[-1]
+        if name != "index.html" or not (n == name or n.startswith(("docs/latest/", "cans/"))):
+            continue
+        text = (out / n).read_text(encoding="utf-8")
+        # The landing page is all content; a hub or documentation page has a menu around it.
+        hashes[base + n[: -len(name)]] = (
+            hashlib.sha256(text.encode()).hexdigest() if n == name else hub_indexnow.page_hash(text))
+    return hashes
+
+
 def llms_txt(config, latest, cans):
     base = config["mirror"]["url"]
     primary = config["mirror"]["canonical"]
@@ -405,7 +425,8 @@ def assemble(config, state, work, out):
     top = [n for n in os.listdir(docs) if (docs / n).is_file() and not n.startswith(".")]
     hub = files_in(cans)
     root = {p.name: p for p in sorted((MIRROR / "root").iterdir())}
-    generated = ["robots.txt", "llms.txt", "sitemap.xml", "sitemap-root.xml", "mirror.json", "_headers", "_redirects"]
+    generated = ["robots.txt", "llms.txt", "sitemap.xml", "sitemap-root.xml", "mirror.json", "_headers", "_redirects",
+                 "page-hashes.json", "KEY.txt"]
     rest = len(top) + len(hub) + len(root) + len(generated)
     kept, left_out = split_versions({v: len(f) for v, f in by_version.items()}, latest,
                                     config["limits"]["max_files"] - rest)
@@ -451,6 +472,9 @@ def assemble(config, state, work, out):
                      "index_sha256": hashlib.sha256((cans / "index.json").read_bytes()).hexdigest()},
         }, indent=2) + "\n",
     }
+    key = config["mirror"]["indexnow_key"]
+    texts[f"{key}.txt"] = key + "\n"
+    texts["page-hashes.json"] = json.dumps(page_hashes(out, base), indent=0, sort_keys=True) + "\n"
     for name, text in texts.items():
         (out / name).write_text(text, encoding="utf-8")
 
@@ -684,6 +708,10 @@ def self_test():
             for n in ("index.json", "index.json.sigstore.json", "feed.xml"):
                 assert (site / "cans" / n).read_bytes() == (tmp / "work/cans" / n).read_bytes(), n
             assert (site / "docs/latest/index.html").read_text() == (site / "docs/0.0.2/index.html").read_text()
+            hashes = json.loads((site / "page-hashes.json").read_text())
+            assert {base, base + "docs/latest/", base + "cans/one/"} <= set(hashes), hashes
+            assert not any("/0.0." in u or "/dev/" in u or "404" in u for u in hashes), hashes
+            assert (site / (cfg["mirror"]["indexnow_key"] + ".txt")).is_file()
             maps = (site / "sitemap.xml").read_text()
             assert ("cans/sitemap.xml" in maps) == (cfg is moved)
             assert ("github.io" in (site / "cans/sitemap.xml").read_text()) == (cfg is c)

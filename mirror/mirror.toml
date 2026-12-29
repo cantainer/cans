@@ -18,6 +18,11 @@ url = "https://cantainer.pages.dev/"
 # other. The order of steps is in the design note, "Changing the primary site".
 canonical = "github"
 
+# IndexNow (Bing, Yandex, Seznam, Naver...; not Google): mirror/deploy.py submits the pages a
+# deployment added or changed. Not a secret: the site serves it as /<key>.txt, at the root, so
+# it covers every URL here. Can Hub's and the documentation's own keys cover GitHub Pages.
+indexnow_key = "1d6d31b4c164a63d892812bb6d5e90c3"
+
 [docs]
 source = "https://cantainer.github.io/cantainer/"
 prefix = "docs/"

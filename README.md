@@ -288,6 +288,15 @@ the workflow (`gh workflow disable mirror.yml`) until the cause is fixed.
 
 To replace the token, make a new one, run the third command again, and delete the old one.
 
+The ownership tags of Google Search Console and Bing Webmaster Tools for
+`https://cantainer.pages.dev/` are in [mirror/root/index.html](mirror/root/index.html); both check
+them again from time to time, so they stay there.
+
+After each deployment that passed its checks, [IndexNow](https://www.indexnow.org/) (Bing and
+others) hears of the landing page, `/docs/latest/` and `/cans/` pages that are new or changed.
+A refusal is a warning in the run; `python3 -I mirror/deploy.py indexnow` submits every live
+page again. The pages still name GitHub Pages as canonical, which is for the engine to follow.
+
 To try a change here, see the `test` job in mirror.yml: it assembles the real site and serves it
 with Wrangler's local emulator, without credentials.
 

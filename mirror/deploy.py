@@ -6,6 +6,7 @@
     deploy.py verify SITE [--url URL]
     deploy.py deploy SITE [--allow-shrink] [--scheduled]
     deploy.py rollback [--to DEPLOYMENT_ID]
+    deploy.py indexnow [--dry-run]
     deploy.py --self-test
 
 - `needed` says (and writes to GITHUB_OUTPUT as `needed`) whether the live site was made from
@@ -17,7 +18,10 @@
 - `deploy` refuses a site that lost documentation versions or many cans, uploads it with
   Wrangler (three tries), verifies it, and on any failure puts the deployment that was live
   before back and checks that it is. With --scheduled, a site that was already deployed and
-  taken back isn't tried again: a new publication or a run by hand does that.
+  taken back isn't tried again: a new publication or a run by hand does that. Once the site is
+  verified, IndexNow hears of the pages that are new or say something else than before.
+- `indexnow` submits every page of the live site: for after a refusal, which is only a warning.
+  No credentials.
 - `rollback` puts an earlier deployment back: the one before the live one, or ID.
 
 `deploy` and `rollback` need CLOUDFLARE_API_TOKEN (Account / Cloudflare Pages / Edit) and
@@ -39,11 +43,12 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I leaves it out
 import mirror  # noqa: E402
-from mirror import Refused  # noqa: E402
+from mirror import Refused, hub_indexnow  # noqa: E402
 
 API = "https://api.cloudflare.com/client/v4"
 AGENT = "cantainer-mirror"
@@ -212,6 +217,34 @@ def verify(config, site, url, wait=300):
     print(f"deploy.py: {url} serves this site: {len(jobs)} URLs checked, the catalog's signature verified")
 
 
+# --- IndexNow --------------------------------------------------------------------------------
+
+
+def live_hashes(url):
+    """The live site's page-hashes.json; {} when it has none yet."""
+    status, _, body = get(url + "page-hashes.json")
+    return json.loads(body) if status == 200 else {}
+
+
+def indexnow(config, old, new, *, submit=hub_indexnow.submit, dry_run=False):
+    """Tell IndexNow of the pages in `new` that `old` doesn't have or that changed. Never
+    fails: the pages are live either way."""
+    base, key = config["mirror"]["url"], config["mirror"]["indexnow_key"]
+    urls = [u for u, h in sorted(new.items()) if old.get(u) != h]
+    if not urls:
+        print("deploy.py: IndexNow: no page is new or changed; nothing submitted")
+        return
+    # At most 10,000 URLs in a request.
+    for i in range(0, len(urls), 10000):
+        body = {"host": urllib.parse.urlsplit(base).netloc, "key": key, "keyLocation": f"{base}{key}.txt",
+                "urlList": urls[i : i + 10000]}
+        if dry_run:
+            print(json.dumps(body, indent=2))
+            continue
+        ok, message = submit(body)
+        print(f"deploy.py: {message}" if ok else f"::warning::mirror: {message}")
+
+
 # --- Cloudflare ------------------------------------------------------------------------------
 
 
@@ -289,7 +322,7 @@ def restore(cf, deployment, state, url, wait=300):
         time.sleep(5)
 
 
-def deploy(config, site, cf, *, allow_shrink=False, scheduled=False, check=verify, pause=20):
+def deploy(config, site, cf, *, allow_shrink=False, scheduled=False, check=verify, pause=20, tell=indexnow):
     url = config["mirror"]["url"]
     new = json.loads((site / "mirror.json").read_text())
     live = live_mirror(url)
@@ -303,6 +336,11 @@ def deploy(config, site, cf, *, allow_shrink=False, scheduled=False, check=verif
               "schedule. A new publication, or running mirror.yml by hand, tries again.")
         return False
     before = live_id(project)
+    try:
+        said = live_hashes(url)
+    except (Refused, ValueError) as e:
+        said = None
+        print(f"::warning::mirror: the live page-hashes.json can't be read ({e}); IndexNow won't be told")
     message = f"{mark}: docs {new['state']['docs'][:12]}, cans run {new['state']['cans']['run']}"
     for i in range(3):
         if cf.upload(site, project["production_branch"], message):
@@ -322,6 +360,8 @@ def deploy(config, site, cf, *, allow_shrink=False, scheduled=False, check=verif
             raise Refused("the first deployment failed its checks, and there is none before it to go back to")
         restore(cf, before, live and live["state"], url)
         raise Refused(f"the new site failed its checks; the one before it ({before}) is live again")
+    if said is not None:
+        tell(config, said, json.loads((site / "page-hashes.json").read_text()))
     return True
 
 
@@ -382,7 +422,9 @@ def self_test():
                 self.messages.insert(0, ("new", message))
             return ok
 
-    global live_mirror
+    global live_mirror, live_hashes
+    real_hashes, live_hashes = live_hashes, lambda url: {"a": "1"}
+    told = []
     real, before = live_mirror, m(["dev"], 5, state="before")
     with tempfile.TemporaryDirectory() as tmp:
         site = pathlib.Path(tmp)
@@ -391,10 +433,12 @@ def self_test():
             global live_mirror
             live_mirror = lambda url: cf.sites.get(cf.live)
             (site / "mirror.json").write_text(json.dumps(new))
+            (site / "page-hashes.json").write_text('{"a": "1", "b": "2"}')
+            told.clear()
             try:
                 # Its messages would read as this run's errors in the Actions log.
                 with contextlib.redirect_stdout(io.StringIO()):
-                    return deploy(config, site, cf, check=check, pause=0, **kw)
+                    return deploy(config, site, cf, check=check, pause=0, tell=lambda c, *h: told.append(h), **kw)
             except Refused as e:
                 return str(e)
 
@@ -408,6 +452,7 @@ def self_test():
         try:
             cf = Fake(sites, "old")
             assert case(cf, good) is True and cf.live == "new"
+            assert told == [({"a": "1"}, {"a": "1", "b": "2"})]
             cf = Fake(sites, "old", [False, False, True])
             assert case(cf, good) is True and cf.calls == 3
             cf = Fake(sites, "old", [False] * 3)
@@ -417,6 +462,7 @@ def self_test():
             for check in (fails, crashes):
                 cf = Fake(sites, "old")
                 assert "is live again" in case(cf, good, check) and cf.live == "old"
+                assert not told, "IndexNow heard of a site that was taken back"
             # Taken back once: a schedule leaves it, a run by hand tries again.
             assert case(cf, good, scheduled=True) is False and cf.live == "old"
             cf.uploads = [True]
@@ -427,7 +473,16 @@ def self_test():
             assert "allow_shrink" in case(cf, m(["dev"], 1)) and cf.calls == 0
             assert case(cf, m(["dev"], 1), allow_shrink=True) is True
         finally:
-            live_mirror = real
+            live_mirror, live_hashes = real, real_hashes
+
+        base, sent = config["mirror"]["url"], []
+        with contextlib.redirect_stdout(io.StringIO()):
+            for answer in ((True, "ok"), (False, "refused")):
+                indexnow(config, {base: "1", base + "a/": "1"}, {base: "1", base + "a/": "2", base + "b/": "1"},
+                         submit=lambda body: sent.append(body) or answer)
+            indexnow(config, {base: "1"}, {base: "1"}, submit=sent.append)
+        assert len(sent) == 2 and sent[0]["urlList"] == [base + "a/", base + "b/"], sent
+        assert sent[0]["host"] == "cantainer.pages.dev" and sent[0]["keyLocation"].startswith(base)
 
         for n in ("index.html", "404.html", "_headers", "docs/latest/a/index.html", "docs/latest/404.html",
                   "docs/0.0.1/index.html", "docs/0.0.1/a/index.html", "cans/index.json", "docs/dev/x.js"):
@@ -435,7 +490,8 @@ def self_test():
             (site / n).write_text("x")
         (site / "mirror.json").write_text(json.dumps(m([], 1, ["0.0.0"])))
         pages, missing, redirect = expectations(site)
-        assert set(pages) == {"", "docs/latest/a/", "docs/0.0.1/", "cans/index.json", "docs/dev/x.js", "mirror.json"}, pages
+        assert set(pages) == {"", "docs/latest/a/", "docs/0.0.1/", "cans/index.json", "docs/dev/x.js", "mirror.json",
+                              "page-hashes.json"}, pages
         assert missing == {"no-such-page/": "404.html", "docs/latest/no-such-page/": "docs/latest/404.html"}
         assert redirect == {"docs/0.0.0/": "0.0.0"}
     print("deploy.py: self-test passed")
@@ -458,6 +514,8 @@ def main():
     p.add_argument("site", type=pathlib.Path)
     p.add_argument("--allow-shrink", action="store_true")
     p.add_argument("--scheduled", action="store_true")
+    p = sub.add_parser("indexnow")
+    p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("rollback")
     p.add_argument("--to", default="")
     a = ap.parse_args()
@@ -476,6 +534,8 @@ def main():
         catalog(config, a.site)
     elif a.cmd == "verify":
         verify(config, a.site, a.url or url)
+    elif a.cmd == "indexnow":
+        indexnow(config, {}, live_hashes(url), dry_run=a.dry_run)
     elif a.cmd == "deploy":
         deploy(config, a.site, Cloudflare(config["mirror"]["project"]),
                allow_shrink=a.allow_shrink, scheduled=a.scheduled)
