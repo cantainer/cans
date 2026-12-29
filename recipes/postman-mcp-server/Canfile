@@ -30,13 +30,14 @@ base = "debian:trixie@20261215T000000Z"
 
 # Dependencies the release pins at versions with high-severity advisories, raised to the fixed
 # versions osv names (cantainer/cans ci/gate.py): handlebars GHSA-2w6w-674q-4c4q and others
-# (4.7.10), node-forge GHSA-2328-f5f3-gj25 and others (1.4.1), lodash GHSA-r5fr-rjxr-66jc
-# (4.18.0), flatted GHSA-rf6f-7fwh-wjgh (3.4.2), underscore GHSA-qpx9-hpmf-5gmw (1.13.8), zod
-# GHSA-mrhx-c7xc-m3w5 (4.6.6). @faker-js/faker 5.5.3 stays: 10.x renames the API that
-# postman-collection's dynamic variables call, and its advisory isn't reachable (accepted.toml).
+# (4.7.10), node-forge GHSA-2328-f5f3-gj25, GHSA-q5xr-2c22-5qfr and others (1.5.0), lodash
+# GHSA-r5fr-rjxr-66jc (4.18.0), flatted GHSA-rf6f-7fwh-wjgh (3.4.2), underscore
+# GHSA-qpx9-hpmf-5gmw (1.13.8), zod GHSA-mrhx-c7xc-m3w5 (4.6.6). @faker-js/faker 5.5.3 stays:
+# 10.x renames the API that postman-collection's dynamic variables call, and its advisory isn't
+# reachable (accepted.toml).
 [build.overrides]
 handlebars = "4.7.10"
-node-forge = "1.4.1"
+node-forge = "1.5.0"
 lodash = "4.18.0"
 flatted = "3.4.2"
 underscore = "1.13.8"
@@ -65,7 +66,7 @@ base = "debian:trixie@20261215T000000Z"
 flatted = "3.4.2"
 handlebars = "4.7.10"
 lodash = "4.18.0"
-node-forge = "1.4.1"
+node-forge = "1.5.0"
 underscore = "1.13.8"
 zod = "4.6.6"
 
@@ -169,6 +170,7 @@ version = "2.15.0"
 resolved = "https://registry.npmjs.org/@postman/postman-mcp-server/-/postman-mcp-server-2.15.0.tgz"
 integrity = "sha512-IHJ53QxDjP6zfgw641V8gfTOmvK7h6eDDWnycdxxw4f8KeNl46ehFf81PK533UrA10+HO9hSf8bXWyQsn9agkg=="
 license = "Apache-2.0"
+hasInstallScript = true
 
 [lock.npm."node_modules/@postman/postman-mcp-server".dependencies]
 "@modelcontextprotocol/sdk" = "^1.32.0"
@@ -225,13 +227,13 @@ integrity = "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrP
 license = "MIT"
 
 [lock.npm."node_modules/ajv"]
-version = "8.20.0"
-resolved = "https://registry.npmjs.org/ajv/-/ajv-8.20.0.tgz"
-integrity = "sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA=="
+version = "8.21.0"
+resolved = "https://registry.npmjs.org/ajv/-/ajv-8.21.0.tgz"
+integrity = "sha512-Eyl0v5TPG03C86vR1zCZ0FWzVkgnLBKhjRcw9UgatB4nKgQtjdyJkfz2ZZtELcr8Mi/8hYgaHs8dDN5vRkwgTA=="
 license = "MIT"
 
 [lock.npm."node_modules/ajv".dependencies]
-fast-deep-equal = "^3.1.3"
+fast-deep-equal = "^3.1.5"
 fast-uri = "^3.0.1"
 json-schema-traverse = "^1.0.0"
 require-from-string = "^2.0.2"
@@ -282,6 +284,18 @@ license = "MIT"
 version = "3.2.5"
 resolved = "https://registry.npmjs.org/async/-/async-3.2.5.tgz"
 integrity = "sha512-baNZyqaaLhyLVKm/DlvdW051MSgO6b8eVfIezl9E5PqWxFgzLm/wQntEW4zOytVburDEr0JlALEpdOFwvErLsg=="
+license = "MIT"
+
+[lock.npm."node_modules/async-function"]
+version = "1.0.0"
+resolved = "https://registry.npmjs.org/async-function/-/async-function-1.0.0.tgz"
+integrity = "sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA=="
+license = "MIT"
+
+[lock.npm."node_modules/async-generator-function"]
+version = "1.0.0"
+resolved = "https://registry.npmjs.org/async-generator-function/-/async-generator-function-1.0.0.tgz"
+integrity = "sha512-+NAXNqgCrB95ya4Sr66i1CL2hqLVckAk7xwRYWdcm39/ELQ6YNn1aw5r0bdQtqNZgQpEWzc5yc/igXc7aL5SLA=="
 license = "MIT"
 
 [lock.npm."node_modules/asynckit"]
@@ -629,9 +643,9 @@ license = "MIT"
 eventsource-parser = "^3.0.1"
 
 [lock.npm."node_modules/eventsource-parser"]
-version = "3.1.1"
-resolved = "https://registry.npmjs.org/eventsource-parser/-/eventsource-parser-3.1.1.tgz"
-integrity = "sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ=="
+version = "3.1.2"
+resolved = "https://registry.npmjs.org/eventsource-parser/-/eventsource-parser-3.1.2.tgz"
+integrity = "sha512-/5t4SYyW9BKNYLq0xUpyZlEILwcKHo60oz4fQWIUuLiWuP1rCOfEj+yKX2Yby2dgwFW+Uz3mGPN+VUKIXq+FYA=="
 license = "MIT"
 
 [lock.npm."node_modules/express"]
@@ -702,9 +716,9 @@ integrity = "sha512-11Ndz7Nv+mvAC1j0ktTa7fAb0vLyGGX+rMHNBYQviQDGU0Hw7lhctJANqbPh
 license = "MIT"
 
 [lock.npm."node_modules/fast-deep-equal"]
-version = "3.1.3"
-resolved = "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.3.tgz"
-integrity = "sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q=="
+version = "3.1.5"
+resolved = "https://registry.npmjs.org/fast-deep-equal/-/fast-deep-equal-3.1.5.tgz"
+integrity = "sha512-FtbypQDYF6ec2oKHa0VSv9i/6OLyorn5YhL0q72e4VVu8Inec6UaCbRBhvEVluXXr6JO3Y/612ajh9VnS1N2wQ=="
 license = "MIT"
 
 [lock.npm."node_modules/fast-json-stable-stringify"]
@@ -775,22 +789,31 @@ resolved = "https://registry.npmjs.org/function-bind/-/function-bind-1.1.2.tgz"
 integrity = "sha512-7XHNxH7qX9xG5mIwxkhumTox/MIRNcOgDrxWsMt2pAr23WHp6MrRlN7FBSFpCpr+oVO0F744iUgR82nJMfG2SA=="
 license = "MIT"
 
+[lock.npm."node_modules/generator-function"]
+version = "2.0.1"
+resolved = "https://registry.npmjs.org/generator-function/-/generator-function-2.0.1.tgz"
+integrity = "sha512-SFdFmIJi+ybC0vjlHN0ZGVGHc3lgE0DxPAT0djjVg+kjOnSqclqmj0KQ7ykTOLP6YxoqOvuAODGdcHJn+43q3g=="
+license = "MIT"
+
 [lock.npm."node_modules/get-intrinsic"]
-version = "1.3.0"
-resolved = "https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.0.tgz"
-integrity = "sha512-9fSjSaos/fRIVIp+xSJlE6lfwhES7LNtKaCBIamHsjr2na1BiABJPo0mOjjz8GJDURarmCPGqaiVg5mfjb98CQ=="
+version = "1.3.2"
+resolved = "https://registry.npmjs.org/get-intrinsic/-/get-intrinsic-1.3.2.tgz"
+integrity = "sha512-o5Gl5nl0wVPUgfrwuy7ALBD75jqN3BmAYUmd0+nn5OiRaJByHKuJJBh2VTqny43STuxj3UPsjXnXPzBklwpLYQ=="
 license = "MIT"
 
 [lock.npm."node_modules/get-intrinsic".dependencies]
+async-function = "^1.0.0"
+async-generator-function = "^1.0.0"
 call-bind-apply-helpers = "^1.0.2"
 es-define-property = "^1.0.1"
 es-errors = "^1.3.0"
-es-object-atoms = "^1.1.1"
+es-object-atoms = "^1.1.2"
 function-bind = "^1.1.2"
+generator-function = "^2.0.1"
 get-proto = "^1.0.1"
 gopd = "^1.2.0"
 has-symbols = "^1.1.0"
-hasown = "^2.0.2"
+hasown = "^2.0.4"
 math-intrinsics = "^1.1.0"
 
 [lock.npm."node_modules/get-proto"]
@@ -943,9 +966,9 @@ integrity = "sha512-uhSZLPPD2VXXOSN8Cni3kIsoFHaU2pT/nySEU/fHr/ePbqHYr0jeiQRmUKLE
 license = "MIT"
 
 [lock.npm."node_modules/iconv-lite"]
-version = "0.7.3"
-resolved = "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.7.3.tgz"
-integrity = "sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ=="
+version = "0.7.4"
+resolved = "https://registry.npmjs.org/iconv-lite/-/iconv-lite-0.7.4.tgz"
+integrity = "sha512-JIWRI772uq3lLY2dGXobofJrNapseScFiTWtnDpC4PP+QnoFjP6AFx0xgTofV5NWnK8U3ZxapTj7HV6jOumurA=="
 license = "MIT"
 
 [lock.npm."node_modules/iconv-lite".dependencies]
@@ -1203,14 +1226,14 @@ xmlbuilder = "15.1.1"
 newman = "bin/newman.js"
 
 [lock.npm."node_modules/node-forge"]
-version = "1.4.1"
-resolved = "https://registry.npmjs.org/node-forge/-/node-forge-1.4.1.tgz"
-integrity = "sha512-w5/MfWaeMrpR/5ba6fZyAUTLSuE6aYz7H/3cYrqwZEmf5eQS3IaaLgJt4MBv7HglGFWmV22K8h4U18RJQmw/ow=="
+version = "1.5.0"
+resolved = "https://registry.npmjs.org/node-forge/-/node-forge-1.5.0.tgz"
+integrity = "sha512-tgu4P1sZf7VLoFb6MYApMTG1R2wEItBN7GFtY180fgwO7ePGH7yIzRK97YsRiRJJZZTwEFOHnz+naCvz8DJgMQ=="
 license = "(BSD-3-Clause OR GPL-2.0)"
 
 [lock.npm."node_modules/node-forge".source]
-url = "https://registry.npmjs.org/node-forge/-/node-forge-1.4.1.tgz"
-sha256 = "50e0056cf1143c4434fed833fffa99f29fb8379c0467c2c65ad93dc1665375ea"
+url = "https://registry.npmjs.org/node-forge/-/node-forge-1.5.0.tgz"
+sha256 = "997b9463806a88f3f494e9fabe9a304e7271c93a7db1dde63ab5795abf545105"
 
 [lock.npm."node_modules/node-oauth1"]
 version = "1.3.0"
@@ -1219,9 +1242,9 @@ integrity = "sha512-0yggixNfrA1KcBwvh/Hy2xAS1Wfs9dcg6TdFf2zN7gilcAigMdrtZ4ybrBSX
 license = "Apache-2.0"
 
 [lock.npm."node_modules/nunjucks"]
-version = "3.2.4"
-resolved = "https://registry.npmjs.org/nunjucks/-/nunjucks-3.2.4.tgz"
-integrity = "sha512-26XRV6BhkgK0VOxfbU5cQI+ICFUtMLixv1noZn1tGU38kQH5A5nmmbk/O45xdyBhD1esk47nKrY0mvQpZIhRjQ=="
+version = "3.2.5"
+resolved = "https://registry.npmjs.org/nunjucks/-/nunjucks-3.2.5.tgz"
+integrity = "sha512-VdLtjCagwDbB+oefi2YJr66sEwMsYIsamnNivhg2W7ZsIYh2K4XHe/Og7RFJDORvZ7p6fZMuJ0XEz1hD8CwwMw=="
 license = "BSD-2-Clause"
 
 [lock.npm."node_modules/nunjucks".dependencies]
