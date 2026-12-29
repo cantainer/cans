@@ -162,6 +162,8 @@ jobs:
           path: ${{ runner.temp }}/factory
       - name: Check the drafts (names, files, sizes, locked Canfiles)
         run: |
+          # upload-artifact leaves an empty drafts directory out: no drafts is an empty one.
+          mkdir -p "$RUNNER_TEMP/factory/drafts"
           cant factory check-draft "$RUNNER_TEMP/factory/drafts" > "$RUNNER_TEMP/drafts.txt"
           echo "Drafts: $(tr '\n' ' ' < "$RUNNER_TEMP/drafts.txt")" >> "$GITHUB_STEP_SUMMARY"
       - id: changed
