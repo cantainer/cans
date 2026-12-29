@@ -288,9 +288,9 @@ the workflow (`gh workflow disable mirror.yml`) until the cause is fixed.
 
 To replace the token, make a new one, run the third command again, and delete the old one.
 
-Google Search Console's ownership tag for `https://cantainer.pages.dev/` is in
-[mirror/root/index.html](mirror/root/index.html); Google checks it again from time to time, so it
-stays there.
+The ownership tags of Google Search Console and Bing Webmaster Tools for
+`https://cantainer.pages.dev/` are in [mirror/root/index.html](mirror/root/index.html); both check
+them again from time to time, so they stay there.
 
 After each deployment that passed its checks, [IndexNow](https://www.indexnow.org/) (Bing and
 others) hears of the landing page, `/docs/latest/` and `/cans/` pages that are new or changed.
