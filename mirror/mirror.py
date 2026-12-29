@@ -24,6 +24,8 @@ Nothing is built here: both sites are taken as they were already built, checked 
 Files are copied byte for byte, but for HTML pages and sitemaps. In HTML pages, links to the two sites'
 GitHub Pages addresses become links inside this site; visible text, scripts and everything else
 stay. The two sites' sitemaps list this site's URLs, and the root's sitemap.xml points to both.
+Each page
+gets Cloudflare Web Analytics' script, and Can Hub's Content-Security-Policy allows it.
 With canonical = "cloudflare" (mirror/mirror.toml), canonical links, og: URLs and structured
 data name this site too. The signed catalog, its signature, the reports, feeds
 and search indexes are never touched.
@@ -70,6 +72,8 @@ def load_config(path=MIRROR / "mirror.toml"):
         c = tomllib.load(f)
     if c["mirror"]["canonical"] not in ("github", "cloudflare"):
         raise Refused(f"mirror.toml: canonical is {c['mirror']['canonical']!r}, not github or cloudflare")
+    if not re.fullmatch(r"([0-9a-f]{32})?", c["mirror"]["analytics_token"]):
+        raise Refused("mirror.toml: analytics_token must be 32 hexadecimal characters, or empty")
     if not hub_indexnow.KEY.match(c["mirror"]["indexnow_key"]):
         raise Refused("mirror.toml: indexnow_key must be 8 to 128 lowercase hexadecimal characters")
     for url in (c["mirror"]["url"], c["docs"]["source"], c["cans"]["source"]):
@@ -191,12 +195,27 @@ def attributes(text):
     return out
 
 
+# Cloudflare Web Analytics: the script, and where it reports to.
+BEACON = "https://static.cloudflareinsights.com/beacon.min.js"
+BEACON_REPORTS = "https://cloudflareinsights.com"
+
+
+def allow_beacon(policy):
+    """A Content-Security-Policy that also lets the analytics script load and report."""
+    out = []
+    for d in policy.split(";"):
+        name = d.split()[0] if d.split() else ""
+        out.append(d + {"script-src": f" {BEACON}", "connect-src": f" {BEACON_REPORTS}"}.get(name, ""))
+    return ";".join(out)
+
+
 class Rewriter:
     """Where the two sites' addresses go: links into this site, canonical URLs as configured."""
 
     def __init__(self, config):
         self.base = config["mirror"]["url"]
         self.move_canonical = config["mirror"]["canonical"] == "cloudflare"
+        self.analytics = config["mirror"]["analytics_token"]
         self.sites = []  # (address on GitHub Pages, its path there, its prefix here)
         for site in (config["docs"], config["cans"]):
             source = site["source"]
@@ -232,6 +251,8 @@ class Rewriter:
                 return self.canonical(value) if self.move_canonical else None
             if attr in ("href", "src", "action", "poster"):
                 return self.local(value)
+            if self.analytics and attr == "content" and values.get("http-equiv", "").lower() == "content-security-policy":
+                return allow_beacon(value)
             return None
 
         def replace(m):
@@ -260,7 +281,17 @@ class Rewriter:
                 return f"<{m['name']}{self._tag(m['name'].lower(), m['attrs'])}>"
             return m[0]
 
-        return TOKEN.sub(replace, text)
+        return self.measured(TOKEN.sub(replace, text))
+
+    def measured(self, text):
+        """The page with the analytics script at its end."""
+        if not self.analytics:
+            return text
+        head, end, tail = text.rpartition("</body>")
+        if not end:
+            raise Refused("a page has no </body> to put the analytics script before")
+        token = json.dumps({"token": self.analytics})
+        return f"{head}<script type=\"module\" src=\"{BEACON}\" data-cf-beacon='{token}'></script>\n{end}{tail}"
 
     def _config(self, body):
         def replace(m):
@@ -330,8 +361,14 @@ HEADERS = """/*
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), geolocation=(), microphone=()
 /
-  Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'none'; connect-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 """
+
+
+def headers(config):
+    if not config["mirror"]["analytics_token"]:
+        return HEADERS
+    return HEADERS.replace("script-src 'none'", f"script-src {BEACON}").replace("connect-src 'none'", f"connect-src {BEACON_REPORTS}")
 
 
 def sitemap_index(urls):
@@ -451,7 +488,7 @@ def assemble(config, state, work, out):
             text = data.decode("utf-8")
             for key, value in values.items():
                 text = text.replace("{" + key + "}", html.escape(value, quote=True))
-            data = text.encode("utf-8")
+            data = rewriter.measured(text).encode("utf-8")
         (out / name).write_bytes(data)
     maps = [f"{base}sitemap-root.xml"] + [f"{base}{config[s]['prefix']}sitemap.xml" for s in ("docs", "cans")]
     texts = {
@@ -460,7 +497,7 @@ def assemble(config, state, work, out):
         "sitemap.xml": sitemap_index(maps),
         "sitemap-root.xml": '<?xml version="1.0" encoding="UTF-8"?>\n'
                             f'<urlset xmlns="{NS}">\n  <url><loc>{base}</loc></url>\n</urlset>\n',
-        "_headers": HEADERS,
+        "_headers": headers(config),
         "_redirects": redirects(left_out, config),
         "mirror.json": json.dumps({
             "mirror_version": 1,
@@ -530,7 +567,7 @@ def check(config, site):
         elif size > 0.8 * limits["max_file_bytes"]:
             warnings.append(f"{n} is {size} bytes, close to Cloudflare's {limits['max_file_bytes']}")
     for n in ["index.html", "404.html", "robots.txt", "llms.txt", "docs/index.html", "docs/versions.json",
-              "docs/latest/index.html", "docs/latest/llms.txt", "cans/index.html", "cans/index.json",
+              "docs/latest/index.html", "docs/latest/llms.txt", "favicon.ico", "cans/index.html", "cans/index.json",
               "cans/index.json.sigstore.json", "cans/llms.txt", "cans/feed.xml", "cans/sitemap.xml"]:
         if n not in files:
             errors.append(f"{n} is missing")
@@ -547,7 +584,13 @@ def check(config, site):
     for n in names:
         if not n.endswith(".html"):
             continue
-        links, canonical = page_facts((site / n).read_text(encoding="utf-8"))
+        text = (site / n).read_text(encoding="utf-8")
+        links, canonical = page_facts(text)
+        if text.count(BEACON + '"') != (1 if rewriter.analytics else 0):
+            errors.append(f"{n}: the analytics script is there {text.count(BEACON + chr(34))} times")
+        csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', text)
+        if csp and rewriter.analytics and not (BEACON in csp[1] and BEACON_REPORTS in csp[1]):
+            errors.append(f"{n}: its Content-Security-Policy blocks the analytics script")
         problems = []
         for url in links:
             missing = resolve(files, dirs, n, url, base)
@@ -601,7 +644,7 @@ def check(config, site):
 
 def self_test():
     c = load_config()
-    c["mirror"]["canonical"] = "github"
+    c["mirror"].update(canonical="github", analytics_token="")
     moved = json.loads(json.dumps(c))
     moved["mirror"]["canonical"] = "cloudflare"
     gh_docs, gh_cans, base = c["docs"]["source"], c["cans"]["source"], c["mirror"]["url"]
@@ -635,6 +678,23 @@ def self_test():
     got = m.page(page)
     assert f'<link rel="canonical" href="{base}docs/latest/">' in got and f'content="{base}docs/latest/"' in got
     assert f'{{"url":"{base}docs/latest/"}}' in got and f'<script>var a="<a href=\\"{gh_docs}\\">"</script>' in got
+
+    # Analytics: one script at the end, allowed by the page's own policy; nothing else in it moves.
+    c["mirror"]["analytics_token"] = moved["mirror"]["analytics_token"] = "ab" * 16
+    policy = "default-src 'self'; script-src 'self' 'sha256-x'; connect-src 'self'; object-src 'none'"
+    got = Rewriter(c).page(f'<head><meta http-equiv="Content-Security-Policy" content="{policy}"></head><body><p>x</p></body>')
+    assert got.count(BEACON + '"') == 1 and got.endswith("""data-cf-beacon='{"token": "%s"}'></script>\n</body>""" % ("ab" * 16)), got
+    assert allow_beacon(policy) == (f"default-src 'self'; script-src 'self' 'sha256-x' {BEACON}; "
+                                    f"connect-src 'self' {BEACON_REPORTS}; object-src 'none'")
+    assert html.escape(allow_beacon(policy)) in got
+    assert f"script-src {BEACON}; connect-src {BEACON_REPORTS};" in headers(c)
+    off = {"mirror": {"analytics_token": ""}}
+    assert "script-src 'none'; connect-src 'none';" in headers(off) and Rewriter({**c, **{"mirror": {**c["mirror"], **off["mirror"]}}}).page("<p>x</p>") == "<p>x</p>"
+    try:
+        Rewriter(c).page("<p>no body</p>")
+        raise AssertionError("a page without </body> passed")
+    except Refused:
+        pass
 
     # Versions: the oldest go first; dev and latest stay.
     counts = {"dev": 10, "0.0.9": 10, "0.0.10": 10, "0.0.11": 10, "0.0.12-rc.1": 10}
@@ -692,7 +752,7 @@ def self_test():
             (k / "one").mkdir(parents=True)
             (k / "index.html").write_text(html_page(gh_cans, '<a href="one/">1</a>'))
             (k / "one/index.html").write_text(html_page(gh_cans + "one/", f'<a href="{gh_docs}latest/security/">s</a>'))
-            (k / "404.html").write_text('<a href="/cans/">h</a>')
+            (k / "404.html").write_text('<body><a href="/cans/">h</a></body>')
             (k / "index.json").write_text('{"generated": "t", "cans": [{"name": "one"}]}')
             for n in ("index.json.sigstore.json", "llms.txt", "llms-full.txt", "feed.xml"):
                 (k / n).write_text(gh_cans)
@@ -727,6 +787,7 @@ def self_test():
             assert any(want in e for e in errors), (want, errors)
 
         broken(lambda: (site / "cans/one/index.html").unlink(), "isn't on the site")
+        broken(lambda: (site / "cans/404.html").write_text("<body></body>"), "analytics script is there 0 times")
         broken(lambda: (site / "404.html").unlink(), "404.html is missing")
         broken(lambda: (site / "cans/index.json").write_text("{}"), "isn't the published catalog")
         broken(lambda: (site / "docs/latest/index.html").write_text(html_page(base)), "isn't under")

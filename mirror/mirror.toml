@@ -23,6 +23,13 @@ canonical = "github"
 # it covers every URL here. Can Hub's and the documentation's own keys cover GitHub Pages.
 indexnow_key = "1d6d31b4c164a63d892812bb6d5e90c3"
 
+# Cloudflare Web Analytics (free, no cookies): the site token of cantainer.pages.dev, which
+# every page's script tag shows, so not a secret. mirror.py adds the script to each page here;
+# GitHub Pages' copies have none. Empty: no analytics. Not the Pages project's own switch:
+# Cloudflare would then change pages after the upload, and deploy.py would see a site that
+# isn't the one it deployed and roll it back.
+analytics_token = "e53d0644247e482897ba45d2ed93c9f6"
+
 [docs]
 source = "https://cantainer.github.io/cantainer/"
 prefix = "docs/"
