@@ -162,8 +162,9 @@ def catalog(config, site):
     print("deploy.py: the catalog's signature is hub.yml's")
 
 
-def verify(config, site, url, wait=300):
-    """Raise Refused unless `url` serves `site`."""
+def verify(config, site, url, wait=300, settle=240):
+    """Raise Refused unless `url` serves `site`: within `wait` seconds its mirror.json, and
+    within `settle` more every page."""
     want = json.loads((site / "mirror.json").read_text())
     deadline = time.monotonic() + wait
     while True:
@@ -178,18 +179,21 @@ def verify(config, site, url, wait=300):
 
     pages, missing, redirect = expectations(site)
     stop = threading.Event()
+    settled = time.monotonic() + settle
 
     def problem(path, file, status_wanted):
-        # The edge may still serve the previous copy of a page for a moment: ask again.
-        for i in range(4):
-            if stop.is_set():
-                return None
+        # Cloudflare's edge may serve the previous copy of some pages for a while after the
+        # new mirror.json is there: ask again. On 2026-12-29 over 18 seconds for some, and a
+        # good deployment was rolled back.
+        while not stop.is_set():
             status, _, body = get(url + urllib.request.quote(path))
             if status == status_wanted and body == (site / file).read_bytes():
                 return None
-            time.sleep(3 * (i + 1))
-        said = f"answers {status}" if status != status_wanted else "serves other content"
-        return f"{url}{path} {said}"
+            if time.monotonic() >= settled:
+                said = f"answers {status}" if status != status_wanted else "serves other content"
+                return f"{url}{path} {said}"
+            stop.wait(min(10, max(0, settled - time.monotonic())))
+        return None
 
     problems = []
     jobs = [(p, f, 200) for p, f in pages.items()] + [(p, f, 404) for p, f in missing.items()]
