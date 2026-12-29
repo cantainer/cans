@@ -297,6 +297,12 @@ others) hears of the landing page, `/docs/latest/` and `/cans/` pages that are n
 A refusal is a warning in the run; `python3 -I mirror/deploy.py indexnow` submits every live
 page again. The pages still name GitHub Pages as canonical, which is for the engine to follow.
 
+Every page of the mirror carries [Cloudflare Web
+Analytics](https://developers.cloudflare.com/web-analytics/)' script (no cookies), added by
+`mirror.py`; the GitHub Pages copies don't. `analytics_token = ""` in
+[mirror/mirror.toml](mirror/mirror.toml) removes it. Don't turn on Web Analytics in the Pages
+project's own settings: it changes pages after the upload, and the live check would roll back.
+
 To try a change here, see the `test` job in mirror.yml: it assembles the real site and serves it
 with Wrangler's local emulator, without credentials.
 
