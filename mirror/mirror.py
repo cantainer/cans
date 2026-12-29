@@ -21,10 +21,11 @@ Nothing is built here: both sites are taken as they were already built, checked 
 - `check` reads SITE as a visitor would: every internal link, canonical URLs, the catalog,
   Cloudflare's limits.
 
-Files are copied byte for byte, but for two kinds. In HTML pages, links to the two sites'
+Files are copied byte for byte, but for HTML pages and sitemaps. In HTML pages, links to the two sites'
 GitHub Pages addresses become links inside this site; visible text, scripts and everything else
-stay. With canonical = "cloudflare" (mirror/mirror.toml), canonical links, og: URLs, structured
-data and the sitemaps name this site too. The signed catalog, its signature, the reports, feeds
+stay. The two sites' sitemaps list this site's URLs, and the root's sitemap.xml points to both.
+With canonical = "cloudflare" (mirror/mirror.toml), canonical links, og: URLs and structured
+data name this site too. The signed catalog, its signature, the reports, feeds
 and search indexes are never touched.
 
 Python standard library only.
@@ -386,7 +387,7 @@ def copy_tree(source, names, target, rewriter, sitemap):
         data = (source / name).read_bytes()
         if name.endswith(".html"):
             data = rewriter.page(data.decode("utf-8")).encode("utf-8")
-        elif rewriter.move_canonical and name == sitemap:
+        elif name == sitemap:
             data = rewriter.canonical(data.decode("utf-8")).encode("utf-8")
         dst.write_bytes(data)
 
@@ -452,9 +453,7 @@ def assemble(config, state, work, out):
                 text = text.replace("{" + key + "}", html.escape(value, quote=True))
             data = text.encode("utf-8")
         (out / name).write_bytes(data)
-    maps = [f"{base}sitemap-root.xml"]
-    if rewriter.move_canonical:
-        maps += [f"{base}{config[s]['prefix']}sitemap.xml" for s in ("docs", "cans")]
+    maps = [f"{base}sitemap-root.xml"] + [f"{base}{config[s]['prefix']}sitemap.xml" for s in ("docs", "cans")]
     texts = {
         "robots.txt": f"User-agent: *\nAllow: /\n\nSitemap: {base}sitemap.xml\n",
         "llms.txt": llms_txt(config, latest, len(catalog["cans"])),
@@ -584,8 +583,9 @@ def check(config, site):
             for url in locs:
                 if url.startswith(base) and resolve(files, dirs, "index.html", url, base) is not None:
                     errors.append(f"{n}: {url} isn't on the site")
-                elif n.startswith(("docs/", "cans/")) and not url.startswith(allowed[n.split("/")[0] + "/"]):
-                    errors.append(f"{n}: {url} isn't a canonical URL")
+                elif not url.startswith({"docs/sitemap.xml": base + "docs/latest/",
+                                         "cans/sitemap.xml": base + "cans/"}.get(n, base)):
+                    errors.append(f"{n}: {url} doesn't belong in it")
     listed = [v["version"] for v in json.loads((site / "docs/versions.json").read_text())]
     for v in listed:
         if f"docs/{v}/index.html" not in files and v not in mirror["docs"]["on_github_pages_only"]:
@@ -713,8 +713,9 @@ def self_test():
             assert not any("/0.0." in u or "/dev/" in u or "404" in u for u in hashes), hashes
             assert (site / (cfg["mirror"]["indexnow_key"] + ".txt")).is_file()
             maps = (site / "sitemap.xml").read_text()
-            assert ("cans/sitemap.xml" in maps) == (cfg is moved)
-            assert ("github.io" in (site / "cans/sitemap.xml").read_text()) == (cfg is c)
+            assert all(f"<loc>{base}{n}</loc>" in maps for n in ("sitemap-root.xml", "docs/sitemap.xml", "cans/sitemap.xml"))
+            assert f"<loc>{base}cans/one/</loc>" in (site / "cans/sitemap.xml").read_text()
+            assert f"<loc>{base}docs/latest/</loc>" in (site / "docs/sitemap.xml").read_text()
         # A github-mode tree isn't valid as the primary site, and the reverse.
         assert check(c, site)[0], "the wrong canonical URLs passed"
 
@@ -730,6 +731,8 @@ def self_test():
         broken(lambda: (site / "cans/index.json").write_text("{}"), "isn't the published catalog")
         broken(lambda: (site / "docs/latest/index.html").write_text(html_page(base)), "isn't under")
         broken(lambda: (site / "docs/latest/index.html").write_text(html_page(gh_docs + "latest/", f'<a href="{gh_docs}">x</a>')), "leaves this site")
+        broken(lambda: (site / "cans/sitemap.xml").write_text(f'<urlset xmlns="{NS}"><url><loc>{gh_cans}one/</loc></url></urlset>'), "doesn't belong in it")
+        broken(lambda: (site / "cans/sitemap.xml").write_text(f'<urlset xmlns="{NS}"><url><loc>{base}cans/two/</loc></url></urlset>'), "isn't on the site")
         broken(lambda: shutil.rmtree(site / "docs/0.0.1"), "version 0.0.1 is missing")
 
         # Over the budget: 0.0.1 goes to GitHub Pages, its URLs redirect.
