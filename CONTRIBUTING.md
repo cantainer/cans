@@ -136,8 +136,10 @@ with `reviewed_in` naming it. See [factory/README.md](factory/README.md).
 ### Reviewing a factory PR
 
 For a new package that plans ready, the factory opens a recipe pull request (branch
-`factory/recipe/NAME`, at most five open at once): `recipes/NAME/Canfile`, drafted and locked
-by `cant factory draft`, and its README row. Its checks are the ones every recipe passes (build
+`factory/recipe/NAME`; with updates, at most five open at once): `recipes/NAME/Canfile`, drafted
+and locked by `cant factory draft`, and its README row. Before it opens one, it builds the draft,
+checks its licenses and starts it (`factory/precheck.py`); a draft that fails is held in the
+queue (`precheck_failed`) and gets no pull request. Its checks are the ones every recipe passes (build
 on each platform, the test, scanners, the rights diff, licenses); the factory reads them back
 into the queue on its next run as a level: `built`, `startup_tested` (every check green, but the
 test calls no tool) or `qualified`. Nothing is published until a person merges it. Before you do:
@@ -145,15 +147,29 @@ test calls no tool) or `qualified`. Nothing is published until a person merges i
 - **Make the test show the program working.** A draft's `[test]` starts an MCP server and lists
   its tools; add at least one `[[test.call]]` that does something real, with no real
   credentials (a disposable service in CI, as `ci/db-test.py` does, or a tool that needs none).
-  A pull request without one never becomes `qualified`.
+  A pull request without one never becomes `qualified`. A call must give the same answer from
+  a CI runner as from your machine: a service that challenges datacenter addresses (DuckDuckGo
+  answers searches from runners with a bot check, HTTP 202) makes the test fail at random, so
+  call something else.
 - **Read the license** in the package, not only its metadata.
-- **Check the rights.** A draft is deny-all unless an override in `factory/overrides.toml`
-  applies; what it needs (a data directory, a host, a variable) goes in an override (its own
-  reviewed pull request) or in this Canfile, never more than the program uses.
+- **Check the rights.** The pull request's "The label" lists every right the can would have
+  and where it comes from. The node and python presets pass `HOME`: like every right a new
+  recipe asks for, it needs an entry in `recipes/NAME/accepted-rights.toml` with its reason
+  (`ci/rights.py` fails without one; the factory writes none). Beyond that a draft has only
+  what an override in `factory/overrides.toml` grants; what it needs (a data directory, a host,
+  a variable) goes in an override (its own reviewed pull request) or in this Canfile, never more
+  than the program uses. "Network: none" on a server that talks to a service means it needs one.
 - **Check the name, the upstream and the words.** The name is the factory's (a scoped npm
   package's scope comes first); the `description` is the package's own: rewrite it for Can Hub
   when it says too little or too much.
 - **Every check green**, then merge: `build.yml` signs and publishes it, and Can Hub lists it.
+
+**Updates.** When a package that has a recipe publishes a newer version (by its index, never a
+lower one a catalog lists), the factory opens an update pull request (branch
+`factory/update/NAME`, title `NAME: OLD -> NEW`): the recipe with only its `version` and pin
+moved and its lock made again; your tests, tool calls, rights and `[about]` stay. Its checks are
+the recipe's own; a new right shows in the rights diff and fails until `accepted-rights.toml`
+names it. Read upstream's release notes, the rights diff and new dependencies before merging.
 
 Close a pull request that shouldn't be a can: the queue records it as `review_required` and
 the factory doesn't draft that package again until its plan changes.

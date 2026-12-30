@@ -24,6 +24,7 @@ jobs:
       - name: No expressions in run scripts
         run: |
           python3 -I factory/check.py --self-test
+          python3 -I factory/precheck.py --self-test
           python3 -I factory/check.py .github/workflows/factory.yml .github/workflows/factory-check.yml
       - name: The queue, the backlog and the overrides read
         run: |
