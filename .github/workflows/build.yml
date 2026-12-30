@@ -43,7 +43,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.61
+        default: 0.0.65
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -56,7 +56,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.61' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.65' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:

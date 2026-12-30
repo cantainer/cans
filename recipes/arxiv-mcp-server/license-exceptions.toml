@@ -3,12 +3,6 @@
 # without `recipe`).
 
 [[exception]]
-package = "bundled sqlite"
-license = ""
-reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
-reviewed = "2026-12-29"
-
-[[exception]]
 package = "pypi aiosignal"
 license = ""
 reason = "Apache-2.0: its LICENSE is the Apache License 2.0 text, and its metadata says `Apache 2.0` (not an SPDX id)."

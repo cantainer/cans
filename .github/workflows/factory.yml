@@ -53,7 +53,7 @@ concurrency:
 env:
   # The released cant (cant factory draft and sync are in 0.0.61 and later; updates, `hold` and
   # the label in pull requests since 0.0.62; `advise`, `metrics` and `--quarantine` since 0.0.63).
-  CANT_VERSION: 0.0.63
+  CANT_VERSION: 0.0.65
 
 jobs:
   queue:
