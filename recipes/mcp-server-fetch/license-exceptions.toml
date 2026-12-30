@@ -4,30 +4,6 @@
 # update's pull request can drop the ones its new lock makes stale.
 
 [[exception]]
-package = "bundled sqlite"
-license = ""
-reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
-reviewed = "2026-12-13"
-
-[[exception]]
-package = "pypi beautifulsoup4"
-license = ""
-reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
-reviewed = "2026-12-13"
-
-[[exception]]
-package = "pypi html5lib"
-license = ""
-reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
-reviewed = "2026-12-13"
-
-[[exception]]
-package = "pypi markdownify"
-license = ""
-reason = "MIT: its PyPI metadata has no license expression, only the classifier `License :: OSI Approved :: MIT License`."
-reviewed = "2026-12-13"
-
-[[exception]]
 package = "pypi socksio"
 license = "UNKNOWN"
 reason = "MIT: its PyPI license field says UNKNOWN; its classifier is `License :: OSI Approved :: MIT License`."
