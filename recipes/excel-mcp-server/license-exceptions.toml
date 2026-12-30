@@ -3,12 +3,6 @@
 # without `recipe`).
 
 [[exception]]
-package = "bundled sqlite"
-license = ""
-reason = "SQLite is in the public domain (sqlite.org/copyright.html, SPDX `blessing`); python-build-standalone's downloads.json gives it no license."
-reviewed = "2026-12-25"
-
-[[exception]]
 package = "pypi olefile"
 license = "BSD"
 reason = "BSD-2-Clause: its LICENSE.txt is the two-clause BSD text (Philippe Lagadec); the metadata says only `BSD`."

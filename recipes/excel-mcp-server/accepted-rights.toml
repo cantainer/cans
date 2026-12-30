@@ -64,3 +64,8 @@ reason = "A MIME table on Python's mimetypes.knownfiles list: openpyxl loads the
 right = "read"
 value = "/usr/local/lib/netscape/mime.types"
 reason = "A MIME table on Python's mimetypes.knownfiles list: openpyxl loads them at import, and a denied one that exists ends the server."
+
+[[accepted]]
+right = "write"
+value = "~/.cache/excel-mcp-server"
+reason = "2.6's lock files (excel_mcp/process_lock.py), so one save waits for another; its own cache directory, XDG_CACHE_HOME pointing into it."
