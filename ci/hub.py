@@ -4,7 +4,7 @@ design/CAN-HUB-SITE.md, spec/catalog-format.md).
 
     hub.py generate --facts DIR --src DIR --out DIR --commit SHA [--recipes DIR]
                     [--generated TIME] [--skip-unpublished] [--lastmod FILE] [--featured FILE]
-                    [--topics DIR]
+                    [--topics DIR] [--quarantine FILE]
     hub.py readme --recipes DIR [--check] README.md
     hub.py client-spec --recipes DIR NAME   (what an MCP client runs, as JSON, for hub_collect.py)
     hub.py --self-test
@@ -23,6 +23,10 @@ from the facts, the can as `cant pull` verified it; the Canfile gives only words
 keywords, homepage, the tools its test calls, the environment variables a user passes). A
 Canfile whose label differs from its published can's is refused, and so is a can not signed by
 this repository's build workflow.
+
+--quarantine FILE (factory/quarantine.toml) names published versions a person quarantined (cantainer
+design/CAN-FACTORY-OPS.md): such a can leaves index.json, the lists, topics, feed and llms.txt;
+its page stays, with the reason and no way to run it. Copies already pulled aren't revoked.
 
 Every string the generator didn't write is untrusted (recipes come from pull requests):
 control characters and ANSI sequences are dropped, lengths are capped, and text is escaped for
@@ -917,6 +921,80 @@ HOME_DESCRIPTION = ("Signed MCP servers, local AI models and CLI tools that run 
                     "network and secrets they declare, on Linux and macOS, without Docker.")
 
 
+DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def read_quarantine(path, recipes):
+    """factory/quarantine.toml: {name: entry}, each a recipe, once, with versions, a reason and
+    a date (the rules `cant factory reconcile --quarantine` checks too)."""
+    if not path:
+        return {}
+    with open(path, "rb") as f:
+        conf = tomllib.load(f)
+    unknown = set(conf) - {"can"}
+    if unknown:
+        raise Refused(f"{path}: unknown keys {sorted(unknown)}")
+    out = {}
+    for c in conf.get("can", []):
+        name = c.get("name") if isinstance(c, dict) else None
+        if not isinstance(name, str) or not NAME.fullmatch(name):
+            raise Refused(f"{path}: {clean(str(name), 80)!r} isn't a can name")
+        if not os.path.isfile(os.path.join(recipes, name, "Canfile")):
+            raise Refused(f"{path}: {name} isn't a recipe")
+        if name in out:
+            raise Refused(f"{path}: {name} is listed twice")
+        extra = set(c) - {"name", "versions", "reason", "since", "advisories", "instead"}
+        if extra:
+            raise Refused(f"{path}: {name}: unknown keys {sorted(extra)}")
+        versions, reason, since = c.get("versions"), c.get("reason"), c.get("since")
+        if not isinstance(versions, list) or not versions or not all(isinstance(v, str) and v.strip() for v in versions):
+            raise Refused(f"{path}: {name}: versions must name at least one version")
+        if not isinstance(reason, str) or not reason.strip():
+            raise Refused(f"{path}: {name}: a reason is required")
+        if not isinstance(since, str) or not DATE.fullmatch(since):
+            raise Refused(f"{path}: {name}: since must be YYYY-MM-DD")
+        advisories = c.get("advisories", [])
+        if not isinstance(advisories, list) or not all(isinstance(a, str) for a in advisories):
+            raise Refused(f"{path}: {name}: advisories must be a list of ids")
+        instead = c.get("instead")
+        if instead is not None and (not isinstance(instead, str) or not NAME.fullmatch(instead)
+                                    or instead == name
+                                    or not os.path.isfile(os.path.join(recipes, instead, "Canfile"))):
+            raise Refused(f"{path}: {name}: instead must be another recipe")
+        out[name] = {"versions": [v.strip() for v in versions], "reason": reason, "since": since,
+                     "advisories": advisories, "instead": instead}
+    return out
+
+
+def quarantined_of(cat, quarantine):
+    """Takes the cans whose published version is quarantined out of the catalog: the catalog
+    without them, and [(entry, quarantine)] for their pages."""
+    def bare(v):
+        return v[1:] if v.startswith("v") else v
+    kept, out = [], []
+    for e in cat["cans"]:
+        q = quarantine.get(e["name"])
+        if q and bare(e["latest"]) in {bare(v) for v in q["versions"]}:
+            out.append((e, q))
+        else:
+            kept.append(e)
+    return dict(cat, cans=kept), out
+
+
+def quarantine_banner(e, q):
+    """The top of a quarantined can's page: why, since when, what instead, what it means."""
+    out = ['!!! danger "Quarantined"', "",
+           f"    {md(e['latest'])} was quarantined on {md(q['since'])}: {md(q['reason'], 300)}", ""]
+    if q["advisories"]:
+        out += ["    Advisories: " + ", ".join(span(a) for a in q["advisories"][:20]) + ".", ""]
+    if q["instead"]:
+        out += [f"    Use [{md(q['instead'])}](../{h(q['instead'])}/) instead.", ""]
+    out += ["    It is no longer listed on Can Hub or in its catalog, so `cant search` doesn't show it. "
+            "Copies already pulled still run: quarantine doesn't revoke them, and `cant` doesn't check it. "
+            "This page stays for the record.", ""]
+    return out
+
+
 def home_of(cat, featured_file, facts, recipes):
     """What the home page shows beyond the list: the featured cans (hub/featured.toml) that are
     published, and the approval the collect job recorded (FACTS/first-run.json), if it is of
@@ -1330,11 +1408,17 @@ def variables_list(e):
     return out + [""]
 
 
-def can_page(e, page, generated):
+def can_page(e, page, generated, quarantine=None):
     name, version = e["name"], e["latest"]
     v0 = e["versions"][0]
-    out = [front(seo_title(e), seo_description(e), hide=("navigation", "toc"), jsonld=can_jsonld(e))]
-    out += can_head(e, "overview", "./")
+    description = seo_description(e)
+    if quarantine:
+        description = clean(f"{name} {version} is quarantined on Can Hub: {quarantine['reason']}", 160)
+    out = [front(seo_title(e), description, hide=("navigation", "toc"), jsonld=can_jsonld(e))]
+    # A quarantined can's category page may have no other can: no link to it.
+    out += can_head(dict(e, category=None) if quarantine else e, "overview", "./")
+    if quarantine:
+        out += quarantine_banner(e, quarantine)
     out += ['<div class="hub-columns" markdown>', "", '<div class="hub-main" markdown>', ""]
     known = also_known_as(e)
     if known:
@@ -1342,26 +1426,27 @@ def can_page(e, page, generated):
 
     out += permission_summary(e, page)
 
-    out += ["## Run it", "", "Approve its label once, in a terminal:", "", code("sh", f"cant approve {name}:{version}"), ""]
-    if page["mcp"]:
-        spec = client_spec(name, version, page["env"], page.get("operand"))
-        out += ["Then add it to your MCP client:", ""]
-        for client, where, lang, text in client_configs(spec):
-            out += [f'=== "{client}"', "", f"    {where}", "", *("    " + l if l else "" for l in code(lang, text).split("\n")), ""]
-        if page.get("operand") in OPERANDS:
-            out += [f"Replace `{OPERANDS[page['operand']]}` with the "
-                    + ("directory it may use: it gets that and nothing else of yours." if page["operand"] != "url" else "server's URL: it may reach that host.")]
-        if page["env"]:
-            out += ["Replace each `...` with your value, or leave out the variables you don't use. The can receives "
-                    "these and no others."]
-        out += variables_list(e)
-        out += ["", *check_note(page), "", f"More in [MCP servers]({DOCS}mcp/) in the documentation.", ""]
-    else:
-        out += ["Then run it:", "", code("sh", f"canx {name}:{version}"), ""]
-    out += ["Arguments after the name go to the program. New to cans? [Install Cantainer]"
-            f"({DOCS}getting-started/install/).", ""]
-    out += [f"`{NAMESPACE}/{name}@{v0['index']}` pins {md(version)} on every platform; "
-            "[all versions and tags](tags/).", ""]
+    if not quarantine:
+        out += ["## Run it", "", "Approve its label once, in a terminal:", "", code("sh", f"cant approve {name}:{version}"), ""]
+        if page["mcp"]:
+            spec = client_spec(name, version, page["env"], page.get("operand"))
+            out += ["Then add it to your MCP client:", ""]
+            for client, where, lang, text in client_configs(spec):
+                out += [f'=== "{client}"', "", f"    {where}", "", *("    " + l if l else "" for l in code(lang, text).split("\n")), ""]
+            if page.get("operand") in OPERANDS:
+                out += [f"Replace `{OPERANDS[page['operand']]}` with the "
+                        + ("directory it may use: it gets that and nothing else of yours." if page["operand"] != "url" else "server's URL: it may reach that host.")]
+            if page["env"]:
+                out += ["Replace each `...` with your value, or leave out the variables you don't use. The can receives "
+                        "these and no others."]
+            out += variables_list(e)
+            out += ["", *check_note(page), "", f"More in [MCP servers]({DOCS}mcp/) in the documentation.", ""]
+        else:
+            out += ["Then run it:", "", code("sh", f"canx {name}:{version}"), ""]
+        out += ["Arguments after the name go to the program. New to cans? [Install Cantainer]"
+                f"({DOCS}getting-started/install/).", ""]
+        out += [f"`{NAMESPACE}/{name}@{v0['index']}` pins {md(version)} on every platform; "
+                "[all versions and tags](tags/).", ""]
 
     out += [
         "## Trust",
@@ -1398,8 +1483,9 @@ def can_page(e, page, generated):
     if e["tests"]:
         out += ["## Tested", "", "Before publishing, the build starts it and calls: "
                 + ", ".join(span(t) for t in e["tests"]) + ".", ""]
-    out += badge_snippets(e)
-    out += ["</div>", ""] + run_box(e, page) + ["</div>", ""]
+    if not quarantine:
+        out += badge_snippets(e)
+    out += ["</div>", ""] + ([] if quarantine else run_box(e, page)) + ["</div>", ""]
     out += [
         "---",
         "",
@@ -2435,7 +2521,7 @@ def git_date(path):
     return utc(when) if log.returncode == 0 and RFC3339.fullmatch(when) else None
 
 
-def last_changes(cat, src, topics=(), community=()):
+def last_changes(cat, src, topics=(), community=(), quarantined=()):
     """{site path: when it last changed}, for the sitemap's lastmod: a can's pages change
     with a release or a newer signed report, a list with its newest can, a hand-written page
     with its last commit. Never the time of the build."""
@@ -2451,6 +2537,10 @@ def last_changes(cat, src, topics=(), community=()):
         d = newest(e)
         if d:
             out[f"{e['name']}/"] = out[f"{e['name']}/tags/"] = out[f"{e['name']}/supply-chain/"] = d
+    # A quarantined can's pages changed when it was quarantined (or released after).
+    for e, q in quarantined:
+        d = max(x for x in (newest(e), f"{q['since']}T00:00:00Z") if x)
+        out[f"{e['name']}/"] = out[f"{e['name']}/tags/"] = out[f"{e['name']}/supply-chain/"] = d
     all_dates = [d for d in out.values()]
     if all_dates:
         out[""] = max(all_dates)
@@ -2517,26 +2607,29 @@ def sitemap(site, lastmod_file):
 
 
 def generate(args):
-    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured", "--topics", "--community"], ["--skip-unpublished"])
+    opts = parse(args, ["--facts", "--src", "--out", "--commit"], ["--recipes", "--generated", "--lastmod", "--featured", "--topics", "--community", "--quarantine"], ["--skip-unpublished"])
     recipes = opts.get("--recipes", "recipes")
     generated = opts.get("--generated") or __import__("datetime").datetime.now(
         __import__("datetime").timezone.utc
     ).strftime("%Y-%m-%dT%H:%M:%SZ")
     cat, pages, missing = catalog(recipes, opts["--facts"], opts["--commit"], generated, "--skip-unpublished" in opts)
+    cat, quarantined = quarantined_of(cat, read_quarantine(opts.get("--quarantine"), recipes))
     home = home_of(cat, opts.get("--featured"), opts["--facts"], recipes)
     topics = read_topics(opts.get("--topics"), cat["cans"])
     sources = community_sources(opts.get("--community"))
     community = community_cans(sources, opts["--facts"])
-    write_site(cat, pages, opts["--src"], opts["--out"], home, topics, sources, community)
+    write_site(cat, pages, opts["--src"], opts["--out"], home, topics, sources, community, quarantined)
     if opts.get("--lastmod"):
         with open(opts["--lastmod"], "w", encoding="utf-8") as f:
-            json.dump(last_changes(cat, opts["--src"], topics, community), f, indent=1, sort_keys=True)
+            json.dump(last_changes(cat, opts["--src"], topics, community, quarantined), f, indent=1, sort_keys=True)
     for name in missing:
         print(f"hub: {name} isn't published yet; left out", file=sys.stderr)
+    for e, _ in quarantined:
+        print(f"hub: {e['name']} {e['latest']} is quarantined; off the index, its page kept", file=sys.stderr)
     print(f"hub: {len(cat['cans'])} cans and {len(community)} community cans written to {opts['--out']}")
 
 
-def write_site(cat, pages, src, out, home=None, topics=(), sources=(), community=()):
+def write_site(cat, pages, src, out, home=None, topics=(), sources=(), community=(), quarantined=()):
     if os.path.exists(out):
         shutil.rmtree(out)
     shutil.copytree(src, out)
@@ -2560,6 +2653,10 @@ def write_site(cat, pages, src, out, home=None, topics=(), sources=(), community
         write(f"{t['slug']}/index.md", topic_page(t, cat, pages, featured, topics))
     write("llms-full.txt", llms_full(cat))
     write("badge.svg", hub_badge())
+    for e, q in quarantined:
+        write(f"{e['name']}/index.md", can_page(e, pages[e["name"]], cat["generated"], q))
+        write(f"{e['name']}/tags/index.md", tags_page(e, cat["generated"]))
+        write(f"{e['name']}/supply-chain/index.md", supply_chain_page(e, pages[e["name"]], cat["generated"]))
     for e in cat["cans"]:
         write(f"{e['name']}/index.md", can_page(e, pages[e["name"]], cat["generated"]))
         write(f"{e['name']}/tags/index.md", tags_page(e, cat["generated"]))
@@ -2948,6 +3045,57 @@ def self_test():
     evil_cat = dict(cat, cans=[dict(cat["cans"][0], description="</summary><x>&")])
     assert ET.fromstring(feed(evil_cat).split("\n", 1)[1]).find(f"{atom}entry").findtext(f"{atom}summary").startswith("</summary><x>&")
     assert ET.fromstring(feed(dict(cat, cans=[])).split("\n", 1)[1]).findtext(f"{atom}updated") == cat["generated"]
+
+    # Quarantine (factory/quarantine.toml): off the index and lists, the page kept with a banner.
+    fx_recipes = os.path.join(FIXTURES, "recipes")
+    with tempfile.TemporaryDirectory() as tmp:
+        qf = os.path.join(tmp, "quarantine.toml")
+
+        def quarantine_file(text):
+            with open(qf, "w") as f:
+                f.write(text)
+            return qf
+        assert read_quarantine(None, fx_recipes) == {}
+        good = ('[[can]]\nname = "memory"\nversions = ["2.2.3"]\nreason = "<b>CVE-1</b> in its parser"\n'
+                'since = "2026-12-29"\nadvisories = ["CVE-1"]\ninstead = "websearch"\n')
+        q = read_quarantine(quarantine_file(good), fx_recipes)
+        assert q["memory"]["instead"] == "websearch"
+        for text, want in [
+            ('[[can]]\nname = "nope"\nversions = ["1"]\nreason = "r"\nsince = "2026-12-29"\n', "isn't a recipe"),
+            (good + good, "listed twice"),
+            ('[[can]]\nname = "memory"\nversions = []\nreason = "r"\nsince = "2026-12-29"\n', "versions"),
+            ('[[can]]\nname = "memory"\nversions = ["1"]\nreason = ""\nsince = "2026-12-29"\n', "reason"),
+            ('[[can]]\nname = "memory"\nversions = ["1"]\nreason = "r"\nsince = "soon"\n', "since"),
+            ('[[can]]\nname = "memory"\nversions = ["1"]\nreason = "r"\nsince = "2026-12-29"\nadvisories = "x"\n', "advisories"),
+            ('[[can]]\nname = "memory"\nversions = ["1"]\nreason = "r"\nsince = "2026-12-29"\ninstead = "memory"\n', "instead"),
+            ('[[can]]\nname = "memory"\nversions = ["1"]\nreason = "r"\nsince = "2026-12-29"\nwhy = 1\n', "unknown keys"),
+            ('[[can]]\nname = "../x"\n', "isn't a can name"),
+            ('other = 1\n', "unknown keys"),
+        ]:
+            try:
+                read_quarantine(quarantine_file(text), fx_recipes)
+                raise AssertionError(f"accepted: {text}")
+            except Refused as e:
+                assert want in str(e), (want, str(e))
+        kept, out = quarantined_of(cat, q)
+        assert [e["name"] for e, _ in out] == ["memory"] and "memory" not in [e["name"] for e in kept["cans"]]
+        assert quarantined_of(cat, {"memory": dict(q["memory"], versions=["v2.2.1"])})[1] == [], "another version"
+        site = os.path.join(tmp, "site")
+        src = os.path.join(tmp, "src")
+        os.makedirs(src)
+        write_site(kept, pages, src, site, quarantined=out)
+        page = open(os.path.join(site, "memory", "index.md")).read()
+        assert '!!! danger "Quarantined"' in page and "&#60;b&#62;CVE" in page and "<b>" not in page, page
+        assert "Use [websearch](../websearch/) instead." in page, page
+        assert "## Run it" not in page and "hub-rail" not in page and "canx memory" not in page, page
+        assert 'description: "memory 2.2.3 is quarantined on Can Hub' in page, page
+        assert "../category/" not in page, "no link to a category page that may not exist"
+        assert os.path.isfile(os.path.join(site, "memory", "tags", "index.md"))
+        dates = last_changes(kept, src, quarantined=out)
+        assert dates["memory/"] == dates["memory/tags/"] == "2026-12-29T00:00:00Z", dates
+        assert "memory" not in [e["name"] for e in read_json(os.path.join(site, "index.json"))["cans"]]
+        for rel in ("index.md", "llms.txt", "feed.xml"):
+            assert "memory/" not in open(os.path.join(site, rel)).read().replace("mcp-memory", ""), rel
 
     # The site: pages exist, the catalog round-trips, nothing hostile in the output.
     with tempfile.TemporaryDirectory() as tmp:

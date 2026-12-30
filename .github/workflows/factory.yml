@@ -1,12 +1,15 @@
 name: factory
 
-# The Can Factory (cantainer/cantainer design/CAN-FACTORY-OPS.md, Phases 15.7 and 15.8):
+# The Can Factory (cantainer/cantainer design/CAN-FACTORY-OPS.md, Phases 15.7 to 15.9):
 # discover candidates in the MCP Registry and the backlog, reconcile them with the recipes into
 # factory/queue.json, read the factory's recipe pull requests' checks back, plan the next five
 # (`cant import`'s planner), draft the next updates of existing recipes and new ready packages,
 # check each draft before its pull request (factory/precheck.py: it builds, its licenses are
 # reviewed, it starts; a draft that fails is held), open a pull request for each
-# (factory/update/NAME or factory/recipe/NAME), and propose the updated queue in one more. Nothing is signed or published here:
+# (factory/update/NAME or factory/recipe/NAME), and propose the updated queue in one more.
+# Since 15.9 part 2 it also records the published cans' known advisories (ci/osv.py) and the
+# quarantine (factory/quarantine.toml, a person's decision; the report lists candidates), and
+# adds a row a day to factory/metrics.json. Nothing is signed or published here:
 # a recipe pull request goes through build.yml's gates like any other, and a person merges it.
 # A script never widens rights.
 #
@@ -49,8 +52,8 @@ concurrency:
 
 env:
   # The released cant (cant factory draft and sync are in 0.0.61 and later; updates, `hold` and
-  # the label in pull requests since 0.0.62).
-  CANT_VERSION: 0.0.62
+  # the label in pull requests since 0.0.62; `advise`, `metrics` and `--quarantine` since 0.0.63).
+  CANT_VERSION: 0.0.63
 
 jobs:
   queue:
@@ -80,6 +83,7 @@ jobs:
           if git ls-remote --exit-code --heads origin factory/queue >/dev/null; then
             git fetch --quiet origin factory/queue
             git show FETCH_HEAD:factory/queue.json > factory/queue.json
+            git show FETCH_HEAD:factory/metrics.json > factory/metrics.json 2>/dev/null || true
             echo "Started from the open factory/queue branch's queue." >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Discover
@@ -97,7 +101,15 @@ jobs:
         run: |
           cant factory reconcile --queue factory/queue.json --recipes recipes \
             --discovery "$RUNNER_TEMP/registry.json" --discovery "$RUNNER_TEMP/backlog.json" \
-            --overrides factory/overrides.toml
+            --overrides factory/overrides.toml --quarantine factory/quarantine.toml
+      - name: The published cans' known advisories (OSV, the recipes' locks)
+        run: |
+          # When OSV doesn't answer, the queue keeps the advisories it had.
+          if python3 -I ci/osv.py --json "$RUNNER_TEMP/osv.json" --locks recipes/*/Canfile > /dev/null; then
+            cant factory advise --queue factory/queue.json --osv "$RUNNER_TEMP/osv.json"
+          else
+            echo "::warning title=factory::OSV didn't answer; the advisories are the last run's"
+          fi
       - name: The recipe pull requests' checks
         env:
           GH_TOKEN: ${{ github.token }}
@@ -143,13 +155,19 @@ jobs:
           python3 -I factory/precheck.py --self-test
           python3 -I factory/precheck.py --queue factory/queue.json \
             --drafts "$RUNNER_TEMP/out/drafts" --recipes recipes | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Metrics (a row a day, factory/metrics.json)
+        run: |
+          cant factory metrics --queue factory/queue.json --today "$(date -u +%F)" \
+            --metrics factory/metrics.json
       - name: Report
         run: |
-          cant factory report --queue factory/queue.json --today "$(date -u +%F)" > "$RUNNER_TEMP/out/body.md"
+          cant factory report --queue factory/queue.json --today "$(date -u +%F)" \
+            --metrics factory/metrics.json > "$RUNNER_TEMP/out/body.md"
           cat "$RUNNER_TEMP/out/body.md" >> "$GITHUB_STEP_SUMMARY"
           printf '\nMade by the factory workflow (cant factory). Review the outcomes, then merge to record them.\n' \
             >> "$RUNNER_TEMP/out/body.md"
           cp factory/queue.json "$RUNNER_TEMP/out/queue.json"
+          cp factory/metrics.json "$RUNNER_TEMP/out/metrics.json"
       - name: The queue and the drafts
         uses: actions/upload-artifact@v4
         with:
@@ -249,9 +267,11 @@ jobs:
         run: |
           git checkout --quiet -B factory/queue origin/main
           cp "$RUNNER_TEMP/factory/queue.json" factory/queue.json
+          cp "$RUNNER_TEMP/factory/metrics.json" factory/metrics.json
           git config user.name "cantainer-bot[bot]"
           git config user.email "cantainer-bot[bot]@users.noreply.github.com"
-          git commit -qam "Factory queue, $(date -u +%F)"
+          git add factory/queue.json factory/metrics.json
+          git commit -qm "Factory queue, $(date -u +%F)"
           git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" factory/queue
           state=$(gh pr view factory/queue --repo "$REPO" --json state --jq .state 2>/dev/null || true)
           if [ "$state" = OPEN ]; then
