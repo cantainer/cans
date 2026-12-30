@@ -34,7 +34,7 @@ concurrency:
   group: bump-base
 
 env:
-  CANT_VERSION: 0.0.61
+  CANT_VERSION: 0.0.64
 
 jobs:
   bump:
