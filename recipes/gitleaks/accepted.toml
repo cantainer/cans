@@ -16,3 +16,12 @@ reason = """Crafted s2/zstd data can make the decoder panic or overflow. gitleak
 archives inside a scanned can, so a hostile can could crash the scan: the scan then fails, which
 the gate and `cant scan` treat as a failure, never as clean, and the scanner is confined (no
 network, read-only files). Remove when a gitleaks release updates the module."""
+
+[[accepted]]
+scanner = "osv"
+match = "golang.org/x/text v0.22.0"
+reason = """GHSA-jpjm-c3r5-q96r: invalid input can make x/text loop forever (fixed in 0.39.0).
+gitleaks 8.30.1, the newest release, is built with v0.22.0. Text inside a scanned can could make
+the scan hang: a scan that doesn't finish fails, which the gate and `cant scan` treat as a
+failure, never as clean, and the scanner is confined (no network, read-only files). Accepted by
+the maintainer 2026-12-31. Remove when a gitleaks release updates the module."""
