@@ -22,7 +22,9 @@ pypi = "excel-mcp-server==2.6.5"
 run = "excel_mcp"
 args = ["stdio"]
 
-# The label: no network and no files of its own. Each `--allow-dir DIR` you name is granted, read
+# The label: no network, and of its own only ~/.cache/excel-mcp-server, where 2.6 keeps the lock
+# files that make one save wait for another (excel_mcp/process_lock.py; XDG_CACHE_HOME points
+# there, so the locks are in excel-mcp-server/locks inside it). Each `--allow-dir DIR` you name is granted, read
 # and write (`cant run excel-mcp-server.can --allow-dir ~/sheets`); workbooks are paths inside
 # them. EXCEL_FILES_PATH isn't passed: a directory has to be on the command line to be granted.
 # EXCEL_MCP_ALLOW_VBA_WRITE isn't passed either, so macros are never written. Its HTTP transport
@@ -39,10 +41,12 @@ base = "debian:trixie@20261215T000000Z"
 
 [capabilities]
 network = false
+fs.ensure_dirs = ["~/.cache/excel-mcp-server"]
 fs.ro = ["/etc/mime.types", "/etc/httpd/mime.types", "/etc/httpd/conf/mime.types", "/etc/apache/mime.types", "/etc/apache2/mime.types", "/usr/local/etc/httpd/conf/mime.types", "/usr/local/lib/netscape/mime.types", "/usr/local/etc/mime.types"]
 
 [env]
 pass = ["EXCEL_MCP_READ_ONLY", "EXCEL_MCP_TOOLS", "EXCEL_MCP_MAX_FILE_MB", "EXCEL_MCP_MAX_CELLS"]
+set = { XDG_CACHE_HOME = "~/.cache/excel-mcp-server" }
 
 [test]
 mcp = true
