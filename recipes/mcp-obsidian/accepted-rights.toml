@@ -1,0 +1,31 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "network.from_env"
+value = "OBSIDIAN_HOST:OBSIDIAN_PORT"
+reason = "Obsidian's Local REST API plugin, the one service the server talks to (port 27124 by default)."
+
+[[accepted]]
+right = "env"
+value = "OBSIDIAN_API_KEY"
+reason = "The plugin's API key, which every request carries."
+
+[[accepted]]
+right = "env"
+value = "OBSIDIAN_HOST"
+reason = "Where the plugin listens (also the allowed host)."
+
+[[accepted]]
+right = "env"
+value = "OBSIDIAN_PORT"
+reason = "The plugin's port (also the allowed port)."
+
+[[accepted]]
+right = "env"
+value = "OBSIDIAN_PROTOCOL"
+reason = "https (the plugin's default) or http."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The python preset passes HOME: os.path.expanduser reads it instead of /etc/passwd, which is denied."

@@ -1,0 +1,16 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "DSN"
+reason = "The user's database, as a URL with its login; its host is allowed and the login never shown."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The node preset passes HOME: os.homedir() reads it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "network.from_env"
+value = "DSN"
+reason = "The user's own database: the one host its queries go to."

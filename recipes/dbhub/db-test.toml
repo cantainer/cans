@@ -1,0 +1,21 @@
+# The can against PostgreSQL (ci/db-test.py): by name through its TCP endpoint, the login in DSN
+# never printed.
+image = "postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57"
+env = { POSTGRES_USER = "ci", POSTGRES_PASSWORD = "cans-ci-dbhub-pw-0123456789", POSTGRES_DB = "ci" }
+ready = ["pg_isready", "-U", "ci", "-d", "ci", "-h", "127.0.0.1"]
+secret = "cans-ci-dbhub-pw-0123456789"
+explain = "db.test:5432 (DSN)"
+
+[test]
+mcp = true
+env = { DSN = "postgres://ci:cans-ci-dbhub-pw-0123456789@db.test:5432/ci?sslmode=disable" }
+
+[[test.call]]
+tool = "execute_sql"
+arguments = { sql = "SELECT 'answered by PostgreSQL' AS reply" }
+expect = "answered by PostgreSQL"
+
+[[test.call]]
+tool = "search_objects"
+arguments = { object_type = "schema" }
+expect = "public"
