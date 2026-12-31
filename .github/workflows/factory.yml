@@ -256,8 +256,15 @@ jobs:
             git add -A "recipes/$name" README.md
             git commit -qm "$(cat "$d/title.txt")"
             git push --force "https://x-access-token:$GH_TOKEN@github.com/$REPO" "$branch"
-            gh pr create --repo "$REPO" --base main --head "$branch" \
-              --title "$(cat "$d/title.txt")" --body-file "$d/pr.md"
+            # An open pull request for the branch (an earlier run, or this one re-run) gets the
+            # new title and text; the push above already updated its commits.
+            state=$(gh pr view "$branch" --repo "$REPO" --json state --jq .state 2>/dev/null || true)
+            if [ "$state" = OPEN ]; then
+              gh pr edit "$branch" --repo "$REPO" --title "$(cat "$d/title.txt")" --body-file "$d/pr.md"
+            else
+              gh pr create --repo "$REPO" --base main --head "$branch" \
+                --title "$(cat "$d/title.txt")" --body-file "$d/pr.md"
+            fi
           done < "$RUNNER_TEMP/drafts.txt"
       - name: Propose the queue
         if: steps.token.outputs.token != '' && steps.changed.outputs.queue == 'true'
