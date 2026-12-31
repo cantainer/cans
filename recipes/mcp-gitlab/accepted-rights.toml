@@ -1,0 +1,21 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "network.hosts"
+value = "gitlab.com:443"
+reason = "GitLab's API at gitlab.com, the server's default."
+
+[[accepted]]
+right = "network.from_env"
+value = "GITLAB_API_URL"
+reason = "A self-hosted GitLab the user names; its host is the only other one allowed."
+
+[[accepted]]
+right = "env"
+value = "GITLAB_*"
+reason = "The server's settings and the user's token (GITLAB_PERSONAL_ACCESS_TOKEN): every one it reads is named GITLAB_*."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The node preset passes HOME: os.homedir() reads it instead of /etc/passwd, which is denied."

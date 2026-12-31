@@ -1,0 +1,27 @@
+# Packages whose license ci/licenses.py can't read, accepted after a review of each package's own
+# files at the version the lock pins (ci/licenses.py; the format is ci/license-exceptions.toml's,
+# without `recipe`).
+
+[[exception]]
+package = "npm ssh2"
+license = ""
+reason = "MIT: package.json names it in the old `licenses` list ([{type: MIT}]), and its LICENSE is the MIT text (Brian White)."
+reviewed = "2026-12-31"
+
+[[exception]]
+package = "npm cpu-features"
+license = ""
+reason = "MIT: package.json names it in the old `licenses` list ([{type: MIT}]), and its LICENSE is the MIT text (Brian White)."
+reviewed = "2026-12-31"
+
+[[exception]]
+package = "npm buildcheck"
+license = ""
+reason = "MIT: package.json names it in the old `licenses` list ([{type: MIT}]), and its LICENSE is the MIT text (Brian White)."
+reviewed = "2026-12-31"
+
+[[exception]]
+package = "npm oracledb"
+license = "(Apache-2.0 OR UPL-1.0)"
+reason = "Dual-licensed; the can takes it under Apache-2.0, which is reviewed. Its prebuilt add-ons aren't in the can (build.exclude): only its JavaScript (Thin mode)."
+reviewed = "2026-12-31"
