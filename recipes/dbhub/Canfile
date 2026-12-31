@@ -1,17 +1,17 @@
 canfile_version = 0
 name = "dbhub"
 version = "2.9.0"
-description = "DBHub (stdio): SQL on the PostgreSQL, MySQL, MariaDB or SQL Server database DSN names, and nothing else; no files"
+description = "DBHub (stdio): SQL on the PostgreSQL or MySQL database DSN names, and nothing else; no files; Linux"
 
 # How Can Hub files it (never part of the can's label).
 [about]
 title = "DBHub"
 category = "mcp-server"
-keywords = ["database", "sql", "postgresql", "mysql", "mariadb", "sqlserver"]
+keywords = ["database", "sql", "postgresql", "mysql", "mariadb"]
 homepage = "https://github.com/bytebase/dbhub"
 
 [about.env]
-DSN = { required = true, description = "postgres://USER:PASSWORD@HOST:PORT/DB, or mysql://, mariadb://, sqlserver:// (its host is allowed; the login is never shown)" }
+DSN = { required = true, description = "postgres://USER:PASSWORD@HOST:PORT/DB or mysql://… (a MariaDB server too); its host is allowed, the login never shown" }
 
 [build]
 runtime = "node@24.22.3"
@@ -19,6 +19,8 @@ npm = "@bytebase/dbhub@2.9.0"
 run = "dist/index.js"
 
 # The label: the database DSN names (its host and port), nothing else on the network; no files.
+# The label reads postgres:// and mysql:// DSNs (a MariaDB server through mysql://); its
+# sqlserver:// and mariadb:// DSNs name no host `cant` reads yet, so they're refused.
 # Its drivers connect to the name through the can's TCP endpoint for it (`cant` 0.0.56+). A DSN
 # given as --dsn isn't allowed: use DSN. Writes are the database user's to allow: DBHub's
 # read-only mode is set only in a dbhub.toml, whose DSN this label can't read, so give it a
