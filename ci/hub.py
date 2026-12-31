@@ -650,6 +650,12 @@ def entry(name, recipe_dir, facts_dir, commit, released=releases_of):
                             clean(k, 16): int(v)
                             for k, v in r.get("summary", {}).get("severities", {}).items()
                         },
+                        # A scan that didn't cover everything (cant 0.0.68 keeps its reasons):
+                        # never shown as clean. Only present when there are reasons.
+                        **({"incomplete": [clean(x, 200) for x in r["summary"]["incomplete"][:5]
+                                           if isinstance(x, str)]}
+                           if isinstance(r.get("summary", {}).get("incomplete"), list)
+                           and r["summary"]["incomplete"] else {}),
                     }
                     for r in j.get("reports") or []
                     if r.get("signer") == SIGNER
@@ -1474,7 +1480,7 @@ def can_page(e, page, generated, quarantine=None):
         out += ["Scanned by the build, signed by it, and pulled with the can (`cant scan --list`).", "",
                 "| Scanner | Platform | Results | Scanned |", "|---|---|---|---|"]
         for platform, r in rows:
-            res = "none" if r["results"] == 0 else ", ".join(f"{n} {md(k)}" for k, n in sorted(r["levels"].items())) or str(r["results"])
+            res = report_results(r)
             out.append(f"| {md(r['tool'], 128)} | {md(platform_name(platform))} | {res} | {md(r['started'])} |")
     else:
         out.append("No signed reports yet.")
@@ -1581,7 +1587,9 @@ def community_entry(src, pub, e, facts_dir):
                      {"label": clean(r.get("label"), 64), "tool": clean(r.get("tool"), 128),
                       "started": clean(r.get("started"), 40),
                       "results": int((r.get("summary") or {}).get("results", 0)),
-                      "levels": {clean(k, 16): int(n) for k, n in ((r.get("summary") or {}).get("levels") or {}).items()}}
+                      "levels": {clean(k, 16): int(n) for k, n in ((r.get("summary") or {}).get("levels") or {}).items()},
+                      **({"incomplete": [clean(x, 200) for x in r["summary"]["incomplete"][:5] if isinstance(x, str)]}
+                         if isinstance((r.get("summary") or {}).get("incomplete"), list) and r["summary"]["incomplete"] else {})}
                      for r in facts[p].get("reports") or [] if r.get("signer") == src["identity"]
                  ]}
                 for p in sorted(facts)
@@ -1710,7 +1718,7 @@ def community_page(c, generated):
         out += ["Signed by the publisher's signer and pulled with the can.", "",
                 "| Scanner | Platform | Results | Scanned |", "|---|---|---|---|"]
         for platform, r in rows:
-            res = "none" if r["results"] == 0 else ", ".join(f"{n} {md(k)}" for k, n in sorted(r["levels"].items())) or str(r["results"])
+            res = report_results(r)
             out.append(f"| {md(r['tool'], 128)} | {md(platform_name(platform))} | {res} | {md(r['started'])} |")
     else:
         out.append("No signed reports.")
@@ -1909,6 +1917,7 @@ def badge_snippets(e):
 REPORT_TYPE = "https://cantainer.github.io/cantainer/spec/report/v1"
 CATALOG_TYPE = "https://cantainer.github.io/cantainer/spec/catalog/v1"
 OSV_FRESH_DAYS = 7  # advisories change; an osv report older than this is outdated
+FRESH_DAYS = {"osv": OSV_FRESH_DAYS, "omg": OSV_FRESH_DAYS}  # advisory scanners, the same reason
 LOCK_ARCH = {"linux/amd64": "amd64", "linux/arm64": "arm64", "darwin/arm64": "darwin/arm64"}
 BUILD_FIELDS = ("repository", "commit", "ref", "workflow", "trigger", "run", "runner", "visibility")
 SCANNERS_TOML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scanners.toml")
@@ -2011,6 +2020,15 @@ def upstream_of_lock(canfile, platform):
     return out
 
 
+def report_results(r):
+    """A report's results in a table cell: `none`, the counts by level, and for a scan that
+    didn't cover everything, `incomplete, so not clean (REASON)` first: never just "none"."""
+    res = "none" if r["results"] == 0 else ", ".join(f"{n} {md(k)}" for k, n in sorted(r["levels"].items())) or str(r["results"])
+    if r.get("incomplete"):
+        res = f"incomplete, so not clean ({md(r['incomplete'][0], 200)}); found: {res}"
+    return res
+
+
 def scanners_config(path=SCANNERS_TOML):
     try:
         with open(path, "rb") as f:
@@ -2033,20 +2051,26 @@ def expected_scans(name, preset, platform, config):
 
 
 def scan_rows(name, preset, platform, reports, generated, config):
-    """One row per scanner for one platform: state scanned, outdated, none or unavailable.
-    `reports` are the signed ones (catalog shape). A failed scan leaves no signed report, so
-    it reads as none."""
+    """One row per scanner for one platform: state scanned, incomplete, outdated, none or
+    unavailable. `reports` are the signed ones (catalog shape). A failed scan leaves no signed
+    report, so it reads as none; an incomplete one is never "scanned"."""
     by = {r["label"]: r for r in reports}
     rows = []
     for s, here in expected_scans(name, preset, platform, config):
         r = by.pop(s, None)
         if r:
             age = days_between(r.get("started"), generated)
-            state = "outdated" if s == "osv" and age is not None and age > OSV_FRESH_DAYS else "scanned"
+            if r.get("incomplete"):
+                state = "incomplete"
+            elif s in FRESH_DAYS and age is not None and age > FRESH_DAYS[s]:
+                state = "outdated"
+            else:
+                state = "scanned"
             rows.append({"scanner": s, "state": state, "report": r})
         else:
             rows.append({"scanner": s, "state": "none" if here else "unavailable", "report": None})
-    rows += [{"scanner": s, "state": "scanned", "report": r} for s, r in by.items()]
+    rows += [{"scanner": s, "state": "incomplete" if r.get("incomplete") else "scanned", "report": r}
+             for s, r in by.items()]
     return rows
 
 
@@ -2190,6 +2214,7 @@ def supply_chain_page(e, page, generated, config=None):
     out += ["## Scans", "",
             "| Platform | Scanner | State | Results | Scanned |", "|---|---|---|---|---|"]
     words = {"scanned": "scanned", "outdated": f"outdated (over {OSV_FRESH_DAYS} days old: newer advisories aren't in it)",
+             "incomplete": "incomplete: not everything could be checked, so not clean",
              "none": "no signed report", "unavailable": "doesn't run on this platform"}
     for p in v0["platforms"]:
         for r in scan_rows(name, preset, p["platform"], p.get("reports", []), generated, config):
@@ -2198,7 +2223,10 @@ def supply_chain_page(e, page, generated, config=None):
             if rep:
                 levels = ", ".join(f"{n} {md(k)}" for k, n in sorted(rep.get("levels", {}).items()))
                 results = (f"{rep['results']} ({levels})" if levels else str(rep["results"])) if rep["results"] else "none"
-            out.append(f"| {md(platform_name(p['platform']))} | {md(rep['tool'] if rep else r['scanner'])} | {md(words[r['state']])} | "
+            state = words[r["state"]]
+            if r["state"] == "incomplete":
+                state += f" ({rep['incomplete'][0]})"
+            out.append(f"| {md(platform_name(p['platform']))} | {md(rep['tool'] if rep else r['scanner'])} | {md(state)} | "
                        f"{results} | {md(rep['started'][:10]) if rep and rep.get('started') else '—'} |")
     out += ["", "A scan lists what that scanner found when it ran; none found is not a promise there's nothing.", ""]
     out += ["---", "", f'<p class="hub-build">Generated {h(generated)} from the registry and the verified cans.</p>', ""]
@@ -2891,6 +2919,18 @@ def self_test():
     assert st == {"gitleaks": "scanned", "osv": "outdated", "guarddog": "unavailable", "lint": "scanned"}, st
     st = {r["scanner"]: r["state"] for r in scan_rows("x", "node", "linux/amd64", reps[:1], "2026-12-02T00:00:00Z", cfg)}
     assert st == {"gitleaks": "scanned", "osv": "none", "guarddog": "none"}, st
+    # OMG: incomplete before anything else (never "scanned"), outdated like OSV's.
+    cfg_omg = dict(cfg, default=["gitleaks", "osv", "omg"])
+    omg = [{"label": "omg", "tool": "OMG Security", "started": "2026-12-19T00:00:00Z", "results": 0, "levels": {},
+            "incomplete": ["node 24 can't be looked up"]},
+           {"label": "osv", "tool": "osv 2", "started": "2026-12-19T00:00:00Z", "results": 0, "levels": {}}]
+    st = {r["scanner"]: r["state"] for r in scan_rows("x", None, "linux/amd64", omg, "2026-12-20T00:00:00Z", cfg_omg)}
+    assert st == {"gitleaks": "none", "osv": "scanned", "omg": "incomplete"}, st
+    old = [dict(omg[0], incomplete=[], started="2026-12-01T00:00:00Z")]
+    st = {r["scanner"]: r["state"] for r in scan_rows("x", None, "linux/amd64", old, "2026-12-20T00:00:00Z", cfg_omg)}
+    assert st["omg"] == "outdated", st
+    st = {r["scanner"]: r["state"] for r in scan_rows("x", None, "linux/amd64", [dict(omg[0], label="extra")], "2026-12-20T00:00:00Z", cfg_omg)}
+    assert st["extra"] == "incomplete", st
     assert days_between("x", "2026-12-02T00:00:00Z") is None
     lock = {"build": {"runtime": "node@24", "npm": "@scope/pkg@1.2.3"},
             "lock": {"runtime": {"amd64": {"url": "https://nodejs.org/n.tar.xz", "sha256": "b" * 64}},

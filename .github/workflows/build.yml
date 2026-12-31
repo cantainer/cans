@@ -43,7 +43,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.65
+        default: 0.0.68
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -56,7 +56,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.65' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.68' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:
@@ -70,7 +70,7 @@ jobs:
       cant_version: ${{ env.CANT_VERSION }}
       cantainer_ref: ${{ env.CANTAINER_REF }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           fetch-depth: 0 # the diff that decides which recipes build
@@ -90,6 +90,16 @@ jobs:
           python3 -I ci/recipes.py --self-test
           python3 -I ci/rights.py --self-test
           python3 -I ci/db-test.py --self-test
+          python3 -I ci/omg.py --self-test
+          python3 -I ci/gate.py --self-test
+      - name: ci/omg.py is cantainer's dev/omg.py at ci/omg.ref, byte for byte
+        run: ci/omg-sync.sh
+      - name: No recipe names OMG_API_KEY (the scan steps' secret)
+        run: |
+          if grep -rln OMG_API_KEY recipes/; then
+            echo "::error::a recipe names OMG_API_KEY: that secret is for the scanners, never for a can"
+            exit 1
+          fi
       # Only the recipes a change touches, when it stays inside recipes/NAME/; every recipe for
       # any other change, a manual run, or a diff that can't be computed (ci/recipes.py).
       - id: list
@@ -151,19 +161,19 @@ jobs:
       ARCH: ${{ matrix.arch }}
       NAME: ${{ matrix.recipe }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
         if: env.CANTAINER_REF != ''
         run: ci/get-cant.sh
       - name: Download the merged can
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ${{ matrix.recipe }}
       # The steps are ci/test-can.sh's, which the macOS row (test-darwin) runs too.
@@ -175,7 +185,16 @@ jobs:
         # The advisories in the job summary; the gate below decides on them.
         continue-on-error: true
         run: ci/test-can.sh osv "$NAME" >> "$GITHUB_STEP_SUMMARY"
+      # OMG Security, report only (monitoring mode; ci/scanners.toml). Its key only in the
+      # steps that scan, never in the can's own tests; no recipe may name it (the recipes job).
+      - name: Known advisories (OMG Security, the table, report only)
+        continue-on-error: true
+        env:
+          OMG_API_KEY: ${{ secrets.OMG_API_KEY }}
+        run: ci/test-can.sh omg "$NAME" >> "$GITHUB_STEP_SUMMARY"
       - name: Scan, and stop on a finding nobody accepted
+        env:
+          OMG_API_KEY: ${{ secrets.OMG_API_KEY }}
         run: ci/test-can.sh scan "$NAME" "$PWD/$NAME.can"
       - name: What it may do, against the published can (stops on a right nobody accepted)
         if: github.event_name == 'pull_request'
@@ -198,17 +217,17 @@ jobs:
       contents: read
       actions: read # the merged cans, downloaded one at a time with gh
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       # A Python of known version, for the scripts and the cans-osv cant (the runner's python3
       # is Homebrew's, which moves).
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -218,6 +237,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NAMES: ${{ needs.recipes.outputs.darwin }}
+          # For the scans (ci/darwin.sh runs them in this step): a can receives only what its
+          # label passes, and no recipe may name this one (the recipes job).
+          OMG_API_KEY: ${{ secrets.OMG_API_KEY }}
         run: ci/darwin.sh test "$NAMES"
 
   # Which cans to publish, from how test-darwin ended (ci/macos-cans.sh): `full` (it passed, or
@@ -235,7 +257,7 @@ jobs:
     outputs:
       cans: ${{ steps.verdict.outputs.cans }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - id: verdict
@@ -269,7 +291,7 @@ jobs:
       packages: write
       id-token: write # keyless signing: GitHub's OIDC token names this workflow
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Version
@@ -298,7 +320,7 @@ jobs:
           echo "tags=$(echo $tags)" >> "$GITHUB_OUTPUT"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: github.event_name != 'pull_request' && env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -306,7 +328,7 @@ jobs:
         run: ci/get-cant.sh
       - name: Get the merged can (every platform, or Linux only while macOS waits)
         if: github.event_name != 'pull_request'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: ${{ needs.macos.outputs.cans == 'linux' && format('{0}-linux', matrix.recipe) || matrix.recipe }}
           path: ${{ matrix.recipe }}
@@ -354,7 +376,7 @@ jobs:
         env:
           NAME: ${{ matrix.recipe }}
         run: mkdir digest && echo "$DIGEST" > "digest/$NAME"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name != 'pull_request'
         with:
           name: digest-${{ matrix.recipe }}
@@ -386,27 +408,27 @@ jobs:
         recipe: ${{ fromJSON(needs.recipes.outputs.names) }}
         arch: [amd64, arm64]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    # Two write scopes (the SARIF goes to code scanning from reports-to-code-scanning).
     permissions:
       contents: read
       packages: write
       id-token: write # keyless attestations: GitHub's OIDC token names this workflow
-      security-events: write # the reports, uploaded to code scanning
     env:
       ARCH: ${{ matrix.arch }}
       NAME: ${{ matrix.recipe }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
         if: env.CANTAINER_REF != ''
         run: ci/get-cant.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: digest-${{ matrix.recipe }}
           path: digest
@@ -416,16 +438,23 @@ jobs:
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/build.yml@${{ github.ref }}
+          OMG_API_KEY: ${{ secrets.OMG_API_KEY }}
         run: ci/report-can.sh attest "$NAME" "ghcr.io/cantainer/$NAME@$(cat "digest/$NAME")"
-      - name: The reports to code scanning (the Security tab)
-        # Their locations are paths inside the can, not files of this repository: code
-        # scanning lists them without a source view. Never fails the job.
+      - name: The reports for code scanning (uploaded by reports-to-code-scanning)
+        # One SARIF file, its scanners' runs together under the category recipe/arch.
         if: hashFiles(format('sarif/{0}/*.sarif', matrix.recipe)) != ''
-        continue-on-error: true
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        run: |
+          mkdir -p sarif-out
+          jq -s --arg id "$NAME/$ARCH/" \
+            '{"$schema": .[0]["$schema"], version: .[0].version,
+              runs: [.[].runs[] | .automationDetails = {id: $id}]}' "sarif/$NAME"/*.sarif \
+            > "sarif-out/$NAME-$ARCH.sarif"
+      - if: hashFiles(format('sarif/{0}/*.sarif', matrix.recipe)) != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          sarif_file: sarif/${{ matrix.recipe }}
-          category: ${{ matrix.recipe }}/${{ matrix.arch }}
+          name: sarif-${{ matrix.recipe }}-${{ matrix.arch }}
+          path: sarif-out/
+          retention-days: 7
       - name: Pull it as anyone would and see the reports
         run: ci/report-can.sh check "$NAME" "ghcr.io/cantainer/$NAME@$(cat "digest/$NAME")"
 
@@ -443,23 +472,22 @@ jobs:
       contents: read
       packages: write
       id-token: write
-      security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
         if: env.CANTAINER_REF != ''
         run: ci/get-cant.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: digest-*
           merge-multiple: true
@@ -471,16 +499,42 @@ jobs:
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/build.yml@${{ github.ref }}
+          OMG_API_KEY: ${{ secrets.OMG_API_KEY }}
         run: ci/darwin.sh reports "$NAMES"
-      - name: The reports to code scanning (the Security tab)
-        # One upload per recipe (ci/upload-sarif.sh): code scanning takes at most 20 runs in
-        # an upload, fewer than every can's reports together. Each recipe's runs carry their
-        # category (recipe/darwin, ci/darwin.sh). Never fails the job.
+      - name: The reports for code scanning (uploaded by reports-to-code-scanning)
         if: always() && hashFiles('sarif-darwin/*.sarif') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sarif-darwin
+          path: sarif-darwin/
+          retention-days: 7
+
+  # Every platform's reports to code scanning (the Security tab), one upload per file
+  # (ci/upload-sarif.sh: code scanning takes at most 20 runs in one upload). Its own job, so the
+  # reports jobs keep two write scopes each. Their locations are paths inside the cans, not files
+  # of this repository: code scanning lists them without a source view. Never blocks anything.
+  reports-to-code-scanning:
+    needs: [reports, reports-darwin]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: sarif-*
+          merge-multiple: true
+          path: sarif-all
+      - name: Upload
+        if: hashFiles('sarif-all/*.sarif') != ''
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ci/upload-sarif.sh sarif-darwin
+        run: ci/upload-sarif.sh sarif-all
 
   # Can Hub (https://cantainer.github.io/cans/): after cans are published and their reports
   # attested, the catalog site is rebuilt from every published can and deployed (hub.yml). On

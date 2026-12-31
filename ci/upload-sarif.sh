@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Sends each SARIF file in a directory to code scanning, one upload per file, through the REST
-# API (POST /repos/{repo}/code-scanning/sarifs). reports-darwin uses it: code scanning refuses an
-# upload of more than 20 runs, and upload-sarif sends a directory as one upload. Each file's
-# runs carry their own category (runs[].automationDetails.id, set by ci/darwin.sh).
+# API (POST /repos/{repo}/code-scanning/sarifs). build.yml's reports-to-code-scanning uses it:
+# code scanning refuses an upload of more than 20 runs, and upload-sarif sends a directory as
+# one upload. Each file's runs carry their own category (runs[].automationDetails.id, set by the
+# reports job and ci/darwin.sh: recipe/arch/).
 #
 #   ci/upload-sarif.sh DIR
 #

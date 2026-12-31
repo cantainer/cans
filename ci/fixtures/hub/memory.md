@@ -161,6 +161,7 @@ Scanned by the build, signed by it, and pulled with the can (`cant scan --list`)
 |---|---|---|---|
 | gitleaks 8&#46;30&#46;1 | Linux x86&#45;64 | none | 2026&#45;12&#45;16T09&#58;40&#58;02Z |
 | osv&#45;scanner 2&#46;3&#46;1 | Linux x86&#45;64 | 2 warning | 2026&#45;12&#45;16T09&#58;41&#58;00Z |
+| OMG Security | Linux x86&#45;64 | incomplete, so not clean (1 can&#39;t be looked up by version&#58; node 24&#46;12&#46;0 &#40;pkg&#58;generic/node@24&#46;12&#46;0&#41;); found: none | 2026&#45;12&#45;16T09&#58;41&#58;00Z |
 
 ## Tested
 

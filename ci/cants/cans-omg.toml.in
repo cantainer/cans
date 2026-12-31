@@ -1,0 +1,26 @@
+# The cant ci/omg.py runs as for `cant scan CAN omg` (scanners/omg.toml): the runner's python3
+# (stdlib only: -I -S), the script, the CA certificates, security.getomg.dev and api.osv.dev
+# (OSV settles the advisories OMG can't resolve), and OMG_API_KEY. ci/scan-setup.sh fills in
+# @PYTHON@, @SCRIPT@, @PYLIB@, @LIBS@ (what its _ssl module loads), @CERTS@ and @ENV@ (on macOS,
+# SSL_CERT_FILE) for this runner and installs it in $XDG_CONFIG_HOME/cantainer/cants/.
+manifest_version = 1
+name = "cans-omg"
+version = "0.0.0"
+description = "Known advisories of a can's SBOM from OMG Security (the cans CI's ci/omg.py)"
+
+[entrypoint]
+path = "@PYTHON@"
+args = ["-I", "-S", "@SCRIPT@"]
+
+[args]
+operands = "none"
+
+[capabilities]
+network = { allow = ["security.getomg.dev:443", "api.osv.dev:443"] }
+fs.ro = ["@SCRIPT@", "@PYLIB@", @CERTS@@LIBS@]
+
+[env]
+set = { @ENV@ }
+# OMG Security's key: a repository secret, set in the scan steps only (the free account's rate
+# limit). Without it, the public tier.
+pass = ["OMG_API_KEY"]

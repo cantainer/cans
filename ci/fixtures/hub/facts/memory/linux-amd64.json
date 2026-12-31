@@ -93,6 +93,23 @@
     }
    },
    "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main"
+  },
+  {
+    "label": "omg",
+    "tool": "OMG Security",
+    "started": "2026-12-16T09:41:00Z",
+    "summary": {
+      "tools": [
+        "OMG Security"
+      ],
+      "results": 0,
+      "levels": {},
+      "severities": {},
+      "incomplete": [
+        "1 can't be looked up by version: node 24.12.0 (pkg:generic/node@24.12.0)"
+      ]
+    },
+    "signer": "https://github.com/cantainer/cans/.github/workflows/build.yml@refs/heads/main"
   }
  ]
 }
