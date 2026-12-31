@@ -1,0 +1,109 @@
+name: omg
+
+# OMG Security (https://security.getomg.dev; cantainer's design/OMG-SECURITY.md), in monitoring
+# mode: nothing here blocks anything.
+#
+#   workflows  this repository's workflows (ci/omg.py workflows), on each change and weekly
+#   rescan     every published can, weekly (ci/omg-rescan.sh): pulled as anyone would and
+#              scanned again, since advisories change while a can doesn't. Not signed: the
+#              signed reports are build.yml's, made when a can is published.
+#
+# Each result is clean, findings, or incomplete (never shown as clean). The SARIF goes to code
+# scanning from its own job, the only one that may write security events. OMG_API_KEY (a
+# repository secret) raises the rate limit; without it (forks) the public tier.
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/**, ci/omg.py, ci/omg-rescan.sh]
+  pull_request:
+    paths: [.github/workflows/**, ci/omg.py, ci/omg-rescan.sh]
+  schedule:
+    - cron: "41 5 * * 2" # weekly
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  CANT_VERSION: 0.0.67
+
+concurrency:
+  group: omg-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: python3 -I ci/omg.py --self-test
+      - name: The workflows (report only)
+        env:
+          OMG_API_KEY: ${{ secrets.OMG_API_KEY }}
+        run: |
+          mkdir -p sarif-omg
+          python3 -I ci/omg.py workflows --sarif sarif-omg/workflows.sarif >> "$GITHUB_STEP_SUMMARY"
+          jq '.runs |= map(.automationDetails = {id: "omg-workflows/"})' sarif-omg/workflows.sarif > sarif-omg/w.sarif
+          mv sarif-omg/w.sarif sarif-omg/workflows.sarif
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sarif-omg-workflows
+          path: sarif-omg/
+          retention-days: 14
+
+  rescan:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Get cant (the release, signature and hosts checked by setup-cant)
+        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
+        with:
+          version: ${{ env.CANT_VERSION }}
+      - name: Every published can (report only)
+        env:
+          OMG_API_KEY: ${{ secrets.OMG_API_KEY }}
+        run: ci/omg-rescan.sh >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sarif-omg-rescan
+          path: sarif-rescan/
+          retention-days: 14
+
+  # One upload per file (ci/upload-sarif.sh: at most 20 runs in one upload). Pull requests from
+  # forks get no upload (their token can't write security events).
+  to-code-scanning:
+    needs: [workflows, rescan]
+    if: >-
+      !cancelled() && (github.event_name != 'pull_request'
+        || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: sarif-omg-*
+          merge-multiple: true
+          path: sarif-all
+      - name: Upload
+        if: hashFiles('sarif-all/*.sarif') != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ci/upload-sarif.sh sarif-all
