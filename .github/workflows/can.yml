@@ -60,7 +60,7 @@ jobs:
           fi
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: steps.platform.outputs.build == 'true' && env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
+        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -93,7 +93,7 @@ jobs:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
+        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
