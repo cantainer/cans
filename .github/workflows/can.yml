@@ -37,7 +37,7 @@ jobs:
         arch: [amd64, arm64, darwin]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # Full history: `cant build` dates the can by the Canfile's last commit
           # (SOURCE_DATE_EPOCH), which a shallow clone gets wrong.
@@ -60,7 +60,7 @@ jobs:
           fi
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: steps.platform.outputs.build == 'true' && env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -77,7 +77,7 @@ jobs:
           cant build --explain "recipes/$RECIPE/Canfile"
           cant build "${platform[@]}" "recipes/$RECIPE/Canfile" -o "$RECIPE-$ARCH.can"
           tar -cf can.tar "$RECIPE-$ARCH.can"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.platform.outputs.build == 'true'
         with:
           name: ${{ inputs.recipe }}-${{ matrix.arch }}
@@ -88,18 +88,18 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
         if: env.CANTAINER_REF != ''
         run: ci/get-cant.sh
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: ${{ inputs.recipe }}-*
       - name: Merge
@@ -117,12 +117,12 @@ jobs:
           mkdir linux
           cant merge "$RECIPE-amd64.can" "$RECIPE-arm64.can" -o "linux/$RECIPE.can"
           tar -C linux -cf linux/can.tar "$RECIPE.can"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ inputs.recipe }}
           path: can.tar
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ inputs.recipe }}-linux
           path: linux/can.tar

@@ -7,8 +7,9 @@
 
 A report is `TIME-LABEL.sarif` as `cant scan` stores it; LABEL is the scanner (its definition's
 name), and only the newest report per scanner counts. What blocks depends on the scanner
-(ci/scanners.toml [gate]): "any" result, a "warning" or worse, or "high" (SARIF level error,
-or a security-severity of 7.0 or more).
+(ci/scanners.toml [gate]): "any" result, a "warning" or worse, "high" (SARIF level error,
+or a security-severity of 7.0 or more), or "report" (nothing: monitoring mode). A report whose
+scan was incomplete (a SARIF invocation with executionSuccessful false) has its reasons listed.
 
 A blocking finding passes when recipes/RECIPE/accepted.toml names it:
 
@@ -88,11 +89,27 @@ def findings(log):
 
 
 def blocks(mode, level, sev):
+    if mode == "report":
+        return False
     if mode == "any":
         return True
     if mode == "warning":
         return LEVELS.get(level, 2) >= LEVELS["warning"]
     return level == "error" or (sev is not None and sev >= 7.0)
+
+
+def incomplete(log):
+    """The reasons a report's scan was incomplete: each invocation with executionSuccessful
+    false gives its notifications' texts (or one general reason)."""
+    out = []
+    for run in log.get("runs") or []:
+        for inv in run.get("invocations") or []:
+            if inv.get("executionSuccessful") is not False:
+                continue
+            said = [str((n.get("message") or {}).get("text") or "").strip()
+                    for n in inv.get("toolExecutionNotifications") or []]
+            out += [t for t in said if t] or ["the scanner says it didn't finish"]
+    return out
 
 
 def matches(entry, scanner, f):
@@ -102,8 +119,9 @@ def matches(entry, scanner, f):
             and (entry.get("match") is None or entry["match"] in text or entry["match"] in loc))
 
 
-def gate(recipe, reports, accepted, modes):
-    """(Markdown, passed)."""
+def gate(recipe, reports, accepted, modes, gaps=None):
+    """(Markdown, passed). `gaps`: {scanner: reasons its scan was incomplete}."""
+    gaps = gaps or {}
     problems = [f"accepted.toml entry {i}: no reason" for i, e in enumerate(accepted)
                 if not str(e.get("reason", "")).strip()]
     used = set()
@@ -114,6 +132,8 @@ def gate(recipe, reports, accepted, modes):
         mode = modes.get(scanner, "high")
         mine = [f for f in found if blocks(mode, f[1], f[2])]
         lines.append(f"- {scanner}: {len(found)} results, {len(mine)} that block ({mode})")
+        for why in gaps.get(scanner, [])[:5]:
+            lines.append(f"  - incomplete, so not clean: {why[:200]}")
         for f in mine:
             hit = [i for i, e in enumerate(accepted) if matches(e, scanner, f)]
             used.update(hit)
@@ -175,6 +195,17 @@ def self_test():
     assert not ok and "entry 0: no reason" in md, md
     md, ok = gate("r", {"gitleaks": []}, [], {"gitleaks": "any"})
     assert ok and "gitleaks: 0 results, 0 that block (any)" in md, md
+    # "report" (monitoring mode) blocks nothing, and lists an incomplete scan's reasons.
+    assert not any(blocks("report", f[1], f[2]) for f in fs)
+    gap_log = {"runs": [{"invocations": [{"executionSuccessful": False, "toolExecutionNotifications": [
+        {"message": {"text": "node 24 can't be looked up"}}]}], "results": []}]}
+    assert incomplete(gap_log) == ["node 24 can't be looked up"]
+    assert incomplete({"runs": [{"invocations": [{"executionSuccessful": False}]}]}) == [
+        "the scanner says it didn't finish"]
+    assert incomplete(log) == [] and incomplete({"runs": [{"invocations": [{"executionSuccessful": True}]}]}) == []
+    md, ok = gate("r", {"omg": fs}, [], {"omg": "report"}, {"omg": incomplete(gap_log)})
+    assert ok and "omg: 4 results, 0 that block (report)" in md, md
+    assert "incomplete, so not clean: node 24 can't be looked up" in md, md
     print("gate.py: self-test passed")
 
 
@@ -186,18 +217,20 @@ def main():
     if len(args) < 1:
         sys.exit("usage: gate.py RECIPE REPORT.sarif... | --self-test")
     recipe, paths = args[0], args[1:]
-    reports = {}
+    reports, gaps = {}, {}
     for label, path in newest(paths).items():
         if label == "lint":
             continue  # report-only (cant lint): refusals are often harmless probes
         with open(path) as f:
-            reports[label] = findings(json.load(f))
+            log = json.load(f)
+        reports[label] = findings(log)
+        gaps[label] = incomplete(log)
     accepted_file = os.path.join(ROOT, "recipes", recipe, "accepted.toml")
     accepted = []
     if os.path.exists(accepted_file):
         with open(accepted_file, "rb") as f:
             accepted = tomllib.load(f).get("accepted", [])
-    md, ok = gate(recipe, reports, accepted, gate_config())
+    md, ok = gate(recipe, reports, accepted, gate_config(), gaps)
     print(md)
     sys.exit(0 if ok else 1)
 

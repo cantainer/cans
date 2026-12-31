@@ -33,6 +33,7 @@ test_one() {
   ci/test-can.sh test "$name" "$can" || return 1
   # The advisories in the summary; the gate (scan) decides on them.
   ci/test-can.sh osv "$name" >> "$GITHUB_STEP_SUMMARY" || echo "::warning::$name: the OSV table failed"
+  ci/test-can.sh omg "$name" >> "$GITHUB_STEP_SUMMARY" || echo "::warning::$name: the OMG table failed"
   ci/test-can.sh scan "$name" "$can" || return 1
   ci/test-can.sh canx "$name" "$can" || return 1
 }

@@ -1,0 +1,13 @@
+# Known advisories in a can's packages from OMG Security (https://security.getomg.dev), for the
+# cans CI: `cant scan CAN omg`. ci/omg.py (a copy of cantainer's dev/omg.py, ci/omg-sync.sh)
+# reads the can's SBOM and asks OMG about its packages: Debian ones by source package and release
+# (Debian:13), npm, PyPI and Go ones by purl. Advisories OMG can't resolve for a version are
+# settled by OSV. A scan that can't vouch for everything (a runtime or a model file in no
+# advisory database, a service that didn't answer) is marked incomplete in its SARIF and shown
+# as such, never as clean (cant 0.0.68). Monitoring mode: ci/scanners.toml [gate] omg = "report".
+#
+# It runs as the cant `cans-omg` (ci/cants/cans-omg.toml.in, set up by ci/scan-setup.sh): the
+# runner's python3 with the script, the SBOM read-only, OMG_API_KEY, and only
+# security.getomg.dev and api.osv.dev on the network.
+run = "cans-omg"
+args = ["sbom", "--sarif", "{out}", "{sbom}"]

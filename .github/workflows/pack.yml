@@ -26,7 +26,7 @@ jobs:
       matrix:
         can: [grep, git]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: cantainer/cantainer
           ref: ${{ inputs.cantainer_ref }}
@@ -37,7 +37,7 @@ jobs:
         run: |
           rustup show
           cargo build --release --locked -p cantainer
-          echo "$PWD/target/release" >> "$GITHUB_PATH"
+          sudo install -m 755 target/release/cant /usr/local/bin/cant
       - name: Pack
         id: pack
         run: |

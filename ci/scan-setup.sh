@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Sets up `cant scan` for a recipe's scanners (ci/scanners.toml) in $XDG_CONFIG_HOME: the
-# definitions (scanners/), the `cans-osv` cant, and the scanner cans pulled and approved.
+# definitions (scanners/), the `cans-osv` and `cans-omg` cants, and the scanner cans pulled and
+# approved.
 # Prints the scanners' names, one per line.
 #
 #   ci/scan-setup.sh [--skip-unbuilt] RECIPE
@@ -64,9 +65,11 @@ else
   certs='"/etc/ssl", "/usr/lib/ssl", "/usr/share/ca-certificates"'
   env_set=""
 fi
-sed -e "s|@PYTHON@|$python|g" -e "s|@SCRIPT@|$root/ci/osv.py|g" -e "s|@PYLIB@|$pylib|g" -e "s|@LIBS@|$ssl_libs|g" \
-  -e "s|@CERTS@|$certs|g" -e "s|@ENV@|$env_set|g" \
-  "$root/ci/cants/cans-osv.toml.in" > "$config/cantainer/cants/cans-osv.toml"
+for script in osv omg; do
+  sed -e "s|@PYTHON@|$python|g" -e "s|@SCRIPT@|$root/ci/$script.py|g" -e "s|@PYLIB@|$pylib|g" \
+    -e "s|@LIBS@|$ssl_libs|g" -e "s|@CERTS@|$certs|g" -e "s|@ENV@|$env_set|g" \
+    "$root/ci/cants/cans-$script.toml.in" > "$config/cantainer/cants/cans-$script.toml"
+done
 names=""
 for s in $(python3 -I "$root/ci/scanners.py" "$1"); do
   run=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["run"])' \

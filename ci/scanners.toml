@@ -3,7 +3,7 @@
 #
 # Every can gets `default`; a can whose recipe uses a runtime preset also gets that preset's
 # list; a recipe may add more under [recipes].
-default = ["gitleaks", "osv"]
+default = ["gitleaks", "osv", "omg"]
 
 [runtime]
 node = ["guarddog"]
@@ -23,13 +23,17 @@ guarddog-pypi = ["linux"]
 # What blocks, per scanner (default "high"):
 #   "any"     every result: a secret in a can is never fine;
 #   "warning" results at SARIF level warning or error;
-#   "high"    SARIF level error, or a security-severity of 7.0 or more (high, critical).
+#   "high"    SARIF level error, or a security-severity of 7.0 or more (high, critical);
+#   "report"  nothing: every result and an incomplete scan's reasons are listed, none blocks.
 # A blocking finding passes only if the recipe's accepted.toml names it, with a reason.
 #
 # GuardDog stays at "high": its threat-* rules are heuristics that fire on ordinary code
 # (CPython's turtle.py as "steganography", os.hostname() as "system info collection"), so
 # they're read in the summary and the signed report; only a rule that couldn't run (an error)
 # blocks. OSV's Debian advisories mostly carry no severity: they're listed, not blocking.
+# OMG Security runs in monitoring mode (cantainer's design/OMG-SECURITY.md, issue #180) until
+# its coverage is measured; blocking rules then need the maintainer's OK.
 [gate]
 gitleaks = "any"
 osv = "high"
+omg = "report"

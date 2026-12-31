@@ -66,7 +66,7 @@ jobs:
       FULL: ${{ github.event.schedule == '17 5 * * 0' || inputs.full }}
       LIMIT: ${{ inputs.limit || '5' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -75,7 +75,7 @@ jobs:
           python3 -I factory/check.py --self-test
           python3 -I factory/check.py .github/workflows/factory.yml .github/workflows/factory-check.yml
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Start from the open queue pull request's queue
@@ -169,7 +169,7 @@ jobs:
           cp factory/queue.json "$RUNNER_TEMP/out/queue.json"
           cp factory/metrics.json "$RUNNER_TEMP/out/metrics.json"
       - name: The queue and the drafts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: factory
           path: ${{ runner.temp }}/out
@@ -184,15 +184,15 @@ jobs:
     env:
       HAVE_APP: ${{ secrets.CANS_BOT_APP_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
         with:
           version: ${{ env.CANT_VERSION }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: factory
           path: ${{ runner.temp }}/factory
@@ -219,7 +219,7 @@ jobs:
       - id: token
         name: Token of the cantainer-bot App
         if: (steps.changed.outputs.queue == 'true' || steps.changed.outputs.drafts == 'true') && env.HAVE_APP == 'true'
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ secrets.CANS_BOT_APP_ID }}
           private-key: ${{ secrets.CANS_BOT_PRIVATE_KEY }}

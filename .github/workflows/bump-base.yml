@@ -42,11 +42,11 @@ jobs:
     env:
       HAVE_APP: ${{ secrets.CANS_BOT_APP_ID != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        uses: cantainer/setup-cant@v0
+        uses: cantainer/setup-cant@7c2acb6b9ee6ae49cdb1873499ee621686b98be6 # v0.0.66
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Self-tests
@@ -74,14 +74,14 @@ jobs:
             >> "$RUNNER_TEMP/body.md"
       - name: The changed Canfiles
         if: steps.bump.outputs.changed == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: bumped-canfiles
           path: recipes/*/Canfile
       - id: token
         name: Token of the cantainer-bot App
         if: steps.bump.outputs.changed == 'true' && env.HAVE_APP == 'true'
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ secrets.CANS_BOT_APP_ID }}
           private-key: ${{ secrets.CANS_BOT_PRIVATE_KEY }}

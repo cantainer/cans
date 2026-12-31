@@ -7,6 +7,8 @@
 #                                  and (Linux) the same test under
 #                                  `cant lint`; the SBOMs as installed go to $RUNNER_TEMP/sbom/NAME
 #   ci/test-can.sh osv  NAME       the known advisories in those SBOMs, a Markdown table on stdout
+#   ci/test-can.sh omg  NAME       OMG Security's view of those SBOMs (report only), Markdown on
+#                                  stdout; needs OMG_API_KEY for the account's rate limit
 #   ci/test-can.sh scan NAME CAN   the recipe's scanners (ci/scanners.toml) on the can, then the
 #                                  gate: fails on a blocking finding accepted.toml doesn't name
 #   ci/test-can.sh canx NAME CAN   pushed to the registry on 127.0.0.1:5000 (started by the
@@ -62,6 +64,11 @@ test)
   ;;
 osv)
   python3 -I ci/osv.py "$sboms"/*.json
+  ;;
+omg)
+  for s in "$sboms"/*.json; do
+    python3 -I ci/omg.py sbom "$s"
+  done
   ;;
 scan)
   # The scanners run by `cant scan` on the can as built (the bytes the reports job attests
@@ -145,7 +152,7 @@ rights)
   exit "$status"
   ;;
 *)
-  echo "test-can.sh: unknown step $step (test, osv, scan, canx or rights)" >&2
+  echo "test-can.sh: unknown step $step (test, osv, omg, scan, canx or rights)" >&2
   exit 2
   ;;
 esac
