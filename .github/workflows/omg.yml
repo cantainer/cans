@@ -25,7 +25,7 @@ on:
 permissions: {}
 
 env:
-  CANT_VERSION: 0.0.68
+  CANT_VERSION: 0.0.69
 
 concurrency:
   group: omg-${{ github.ref }}
@@ -67,7 +67,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Every published can (report only)

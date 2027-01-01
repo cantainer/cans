@@ -43,7 +43,7 @@ on:
     inputs:
       cant_version:
         description: released cant to build with (a version, without the v)
-        default: 0.0.68
+        default: 0.0.69
       cantainer_ref:
         description: or a cantainer commit, branch or tag to build cant from (overrides cant_version)
         default: ""
@@ -56,7 +56,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.68' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.69' }}
   CANTAINER_REF: ${{ inputs.cantainer_ref || '' }}
 
 jobs:
@@ -166,7 +166,7 @@ jobs:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -227,7 +227,7 @@ jobs:
           python-version: "3.13"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -320,7 +320,7 @@ jobs:
           echo "tags=$(echo $tags)" >> "$GITHUB_OUTPUT"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: github.event_name != 'pull_request' && env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -422,7 +422,7 @@ jobs:
           persist-credentials: false
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)
@@ -481,7 +481,7 @@ jobs:
           python-version: "3.13"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
         if: env.CANTAINER_REF == ''
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Get cant (built from CANTAINER_REF)

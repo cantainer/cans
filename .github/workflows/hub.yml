@@ -49,7 +49,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CANT_VERSION: ${{ inputs.cant_version || '0.0.68' }}
+  CANT_VERSION: ${{ inputs.cant_version || '0.0.69' }}
 
 jobs:
   fixtures:
@@ -122,7 +122,7 @@ jobs:
           echo "this run: $CANT_VERSION, main: $main -> $newer"
           echo "version=$newer" >> "$GITHUB_OUTPUT"
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ steps.cant.outputs.version }}
       - name: Pull and inspect every published can (no token, as anyone would)
