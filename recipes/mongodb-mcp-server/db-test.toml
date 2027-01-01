@@ -1,0 +1,23 @@
+# The can against MongoDB (ci/db-test.py): by name through its TCP endpoint, the login in
+# MDB_MCP_CONNECTION_STRING never printed. admin.system.version is in every deployment; `find`
+# turns its document into JSON through hadron-document (the SSPL part).
+image = "mongo:8@sha256:34be06c7f5c32c92e765027e9a06b6dd7765906e724a809e3e988155695bf236"
+env = { MONGO_INITDB_ROOT_USERNAME = "ci", MONGO_INITDB_ROOT_PASSWORD = "cans-ci-mongodb-pw-0123456789" }
+ready = ["mongosh", "--quiet", "-u", "ci", "-p", "cans-ci-mongodb-pw-0123456789", "--eval", "db.runCommand({ ping: 1 }).ok"]
+secret = "cans-ci-mongodb-pw-0123456789"
+explain = "db.test:27017 (MDB_MCP_CONNECTION_STRING)"
+
+[test]
+mcp = true
+env = { MDB_MCP_CONNECTION_STRING = "mongodb://ci:cans-ci-mongodb-pw-0123456789@db.test:27017/?authSource=admin" }
+
+[[test.call]]
+tool = "list-databases"
+arguments = { connectionId = "preconfigured" }
+expect = "admin"
+
+[[test.call]]
+tool = "find"
+arguments = { connectionId = "preconfigured", database = "admin", collection = "system.version", filter = { _id = "featureCompatibilityVersion" } }
+expect = "featureCompatibilityVersion"
+
