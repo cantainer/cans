@@ -68,6 +68,143 @@
         "severe_unfixed": 0
       },
       "quarantined": 0
+    },
+    {
+      "date": "2026-12-31",
+      "items": 688,
+      "published": 25,
+      "states": {
+        "discovered": 114,
+        "published": 16,
+        "queued": 542,
+        "review_required": 12,
+        "testing": 4
+      },
+      "levels": {
+        "built": 3,
+        "qualified": 1
+      },
+      "ecosystems": {
+        "github": 5,
+        "npm": 541,
+        "other": 114,
+        "pypi": 28
+      },
+      "reasons": {
+        "github": {
+          "DISTRIBUTION_UNSUPPORTED": 1,
+          "MUTABLE_RELEASE": 3,
+          "PLATFORM_UNSUPPORTED": 1
+        },
+        "npm": {
+          "DEPENDENCY_INSTALL_SCRIPT": 3,
+          "INSTALL_SCRIPTS_REQUIRED": 1,
+          "LICENSE_UNKNOWN": 2,
+          "RIGHTS_NEED_REVIEW": 12
+        },
+        "pypi": {
+          "LICENSE_UNKNOWN": 3
+        }
+      },
+      "pulls": {
+        "open": 0,
+        "merged": 7,
+        "closed": 6
+      },
+      "waiting": {
+        "review_required": {
+          "count": 12,
+          "median": 1,
+          "max": 1
+        }
+      },
+      "updates_open": {
+        "npm://@modelcontextprotocol/server-filesystem": "2026-12-30",
+        "npm://@modelcontextprotocol/server-memory": "2026-12-30",
+        "npm://@modelcontextprotocol/server-sequential-thinking": "2026-12-30",
+        "npm://@supabase/mcp-server-supabase": "2026-12-30",
+        "npm://@upstash/context7-mcp": "2026-12-30",
+        "npm://mcp-searxng": "2026-12-30",
+        "pypi://excel-mcp-server": "2026-12-30",
+        "pypi://mcp-server-fetch": "2026-12-30",
+        "pypi://mcp-server-time": "2026-12-30"
+      },
+      "advisories": {
+        "cans": 25,
+        "total": 463,
+        "fixable": 0,
+        "severe_unfixed": 0
+      },
+      "quarantined": 0
+    },
+    {
+      "date": "2027-01-01",
+      "items": 698,
+      "published": 29,
+      "states": {
+        "discovered": 103,
+        "published": 20,
+        "queued": 545,
+        "review_required": 14,
+        "stale": 11,
+        "testing": 5
+      },
+      "levels": {
+        "built": 3,
+        "qualified": 1
+      },
+      "ecosystems": {
+        "github": 5,
+        "npm": 548,
+        "other": 114,
+        "pypi": 31
+      },
+      "reasons": {
+        "github": {
+          "DISTRIBUTION_UNSUPPORTED": 1,
+          "MUTABLE_RELEASE": 3,
+          "PLATFORM_UNSUPPORTED": 1
+        },
+        "npm": {
+          "DEPENDENCY_INSTALL_SCRIPT": 3,
+          "INSTALL_SCRIPTS_REQUIRED": 1,
+          "LICENSE_UNKNOWN": 2,
+          "RIGHTS_NEED_REVIEW": 12
+        },
+        "pypi": {
+          "LICENSE_UNKNOWN": 3
+        }
+      },
+      "pulls": {
+        "open": 0,
+        "merged": 8,
+        "closed": 6
+      },
+      "waiting": {
+        "review_required": {
+          "count": 14,
+          "median": 2,
+          "max": 2
+        }
+      },
+      "updates_open": {
+        "npm://@modelcontextprotocol/server-filesystem": "2026-12-30",
+        "npm://@modelcontextprotocol/server-memory": "2026-12-30",
+        "npm://@modelcontextprotocol/server-sequential-thinking": "2026-12-30",
+        "npm://@supabase/mcp-server-supabase": "2026-12-30",
+        "npm://@upstash/context7-mcp": "2026-12-30",
+        "npm://mcp-searxng": "2026-12-30",
+        "pypi://excel-mcp-server": "2026-12-30",
+        "pypi://mcp-server-fetch": "2026-12-30",
+        "pypi://mcp-server-time": "2026-12-30"
+      },
+      "advisories": {
+        "cans": 29,
+        "total": 535,
+        "fixable": 0,
+        "severe_unfixed": 0
+      },
+      "quarantined": 0
     }
   ]
 }
