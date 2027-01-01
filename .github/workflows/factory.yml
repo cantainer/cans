@@ -53,7 +53,7 @@ concurrency:
 env:
   # The released cant (cant factory draft and sync are in 0.0.61 and later; updates, `hold` and
   # the label in pull requests since 0.0.62; `advise`, `metrics` and `--quarantine` since 0.0.63).
-  CANT_VERSION: 0.0.68
+  CANT_VERSION: 0.0.69
 
 jobs:
   queue:
@@ -75,7 +75,7 @@ jobs:
           python3 -I factory/check.py --self-test
           python3 -I factory/check.py .github/workflows/factory.yml .github/workflows/factory-check.yml
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - name: Start from the open queue pull request's queue
@@ -189,7 +189,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Get cant (the release, signature and hosts checked by setup-cant)
-        uses: cantainer/setup-cant@eeb4b59f76ce6f18a706e72463b2e37531346d72 # v0.0.68
+        uses: cantainer/setup-cant@7271735423ef203c6532358e891f6ebe9008c4ab # v0.0.69
         with:
           version: ${{ env.CANT_VERSION }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
