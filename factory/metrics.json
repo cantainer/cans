@@ -140,14 +140,14 @@
     {
       "date": "2027-01-01",
       "items": 698,
-      "published": 29,
+      "published": 30,
       "states": {
         "discovered": 103,
-        "published": 20,
+        "published": 22,
         "queued": 545,
-        "review_required": 14,
+        "review_required": 13,
         "stale": 11,
-        "testing": 5
+        "testing": 4
       },
       "levels": {
         "built": 3,
@@ -177,12 +177,12 @@
       },
       "pulls": {
         "open": 0,
-        "merged": 8,
+        "merged": 9,
         "closed": 6
       },
       "waiting": {
         "review_required": {
-          "count": 14,
+          "count": 13,
           "median": 2,
           "max": 2
         }
@@ -193,14 +193,19 @@
         "npm://@modelcontextprotocol/server-sequential-thinking": "2026-12-30",
         "npm://@supabase/mcp-server-supabase": "2026-12-30",
         "npm://@upstash/context7-mcp": "2026-12-30",
-        "npm://mcp-searxng": "2026-12-30",
         "pypi://excel-mcp-server": "2026-12-30",
         "pypi://mcp-server-fetch": "2026-12-30",
         "pypi://mcp-server-time": "2026-12-30"
       },
+      "updates_done": [
+        {
+          "id": "npm://mcp-searxng",
+          "days": 2
+        }
+      ],
       "advisories": {
-        "cans": 29,
-        "total": 535,
+        "cans": 30,
+        "total": 553,
         "fixable": 0,
         "severe_unfixed": 0
       },

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "checkpoints": {
     "mcp-registry": {
-      "updated_since": "2027-01-01T12:38:24Z"
+      "updated_since": "2027-01-01T13:20:19Z"
     }
   },
   "sources": {
@@ -12,7 +12,7 @@
     "mcp-registry": {
       "candidates": 30578,
       "held": {
-        "next_full_read": 595,
+        "next_full_read": 36,
         "over_cap": 24854,
         "unverified_namespace": 4999
       },
@@ -10589,7 +10589,7 @@
       "priority": "P0",
       "rank": 10,
       "state": "review_required",
-      "fingerprint": "sha256:3597d8f46bff975366b805840cd0ecb75d8a96d9eaf94053bc3b543f030c2d0a",
+      "fingerprint": "sha256:e234f29ccd9ffe8dbb42ece628a8bd0cf6dc045f24e445290875995a6a82790f",
       "reason_codes": [
         "DEPENDENCY_INSTALL_SCRIPT"
       ],
@@ -11562,9 +11562,9 @@
     },
     {
       "candidate_id": "npm://agent-device",
-      "version": "0.22.22",
+      "version": "0.22.23",
       "source_refs": [
-        "mcp-registry:io.github.callstack/agent-device@0.22.22"
+        "mcp-registry:io.github.callstack/agent-device@0.22.23"
       ],
       "priority": "P5",
       "state": "queued",
@@ -11814,7 +11814,7 @@
       ],
       "priority": "P0",
       "rank": 28,
-      "state": "testing",
+      "state": "published",
       "fingerprint": "sha256:b8638ad7ff335ba32fc35b7151558b31eff017596ec2891678a8349a121a8e20",
       "reason_codes": [
         "RIGHTS_NEED_REVIEW"
@@ -11826,14 +11826,17 @@
         "SEARXNG_URL"
       ],
       "recipe": "recipes/mcp-searxng/Canfile",
-      "published_version": "2.15.0",
+      "published_version": "2.16.0",
       "draft": "mcp-searxng",
+      "pr": {
+        "number": 188,
+        "state": "merged"
+      },
       "upkeep": {
         "since": {
-          "state": "testing",
+          "state": "published",
           "date": "2027-01-01"
         },
-        "update_since": "2026-12-30",
         "checked": "2027-01-01",
         "advisories": {
           "total": 18,
@@ -11851,7 +11854,7 @@
       "priority": "P0",
       "rank": 6,
       "state": "review_required",
-      "fingerprint": "sha256:96f15f97cb323cf7b7000604f8b9a4c3a59840df3c92d243961f07c62c92eb13",
+      "fingerprint": "sha256:703f302e703bf1ccb8fd9c68d5913f73aad4f9e1919ed9fb864ded8034b1c1aa",
       "reason_codes": [
         "DEPENDENCY_INSTALL_SCRIPT"
       ],
@@ -11863,7 +11866,7 @@
           "state": "review_required",
           "date": "2026-12-30"
         },
-        "checked": "2026-12-31"
+        "checked": "2027-01-01"
       }
     },
     {
@@ -11875,7 +11878,7 @@
       ],
       "priority": "P0",
       "rank": 3,
-      "state": "review_required",
+      "state": "published",
       "fingerprint": "sha256:97140aeba5e416d23a04ba96ff43e4db92fcce58dea293ac4ad93e924a23540a",
       "reason_codes": [
         "RIGHTS_NEED_REVIEW"
@@ -11939,12 +11942,18 @@
         "MDB_MCP_VOYAGE_API_KEY",
         "MDB_MCP_WRITE_CONCERN"
       ],
+      "recipe": "recipes/mongodb-mcp-server/Canfile",
+      "published_version": "3.6.0",
       "upkeep": {
         "since": {
-          "state": "review_required",
-          "date": "2026-12-30"
+          "state": "published",
+          "date": "2027-01-01"
         },
-        "checked": "2026-12-31"
+        "checked": "2026-12-31",
+        "advisories": {
+          "total": 18,
+          "fixable": 0
+        }
       }
     },
     {
@@ -12219,6 +12228,8 @@
       "priority": "P0",
       "rank": 15,
       "state": "published",
+      "fingerprint": "sha256:82d280d1836a6919d50b74302ef942df1177f6589751708143a52babb4dd86cf",
+      "planned_version": "1.2.8",
       "recipe": "recipes/aws-documentation-mcp-server/Canfile",
       "published_version": "1.2.8",
       "upkeep": {
@@ -12226,6 +12237,7 @@
           "state": "published",
           "date": "2027-01-01"
         },
+        "checked": "2027-01-01",
         "advisories": {
           "total": 18,
           "fixable": 0
@@ -12275,7 +12287,7 @@
       "priority": "P1",
       "rank": 53,
       "state": "published",
-      "fingerprint": "sha256:21fa800c368efd3dbbb90367b7ca969c45a5f6a0c9c542aa0461364f266ce865",
+      "fingerprint": "sha256:2770659c30371eef73cf7176f62127b3b2fdd81a620565f0738655cbdcd6209f",
       "planned_version": "0.8.0",
       "recipe": "recipes/duckduckgo-mcp-server/Canfile",
       "published_version": "0.8.0",
@@ -12290,6 +12302,7 @@
           "state": "published",
           "date": "2026-12-30"
         },
+        "checked": "2027-01-01",
         "advisories": {
           "total": 18,
           "fixable": 0
@@ -12397,7 +12410,7 @@
       "priority": "P0",
       "rank": 8,
       "state": "review_required",
-      "fingerprint": "sha256:bb0322e2aaefe6ac9bb7b207a293eedef384cdfd922464b8d62aa5333d90bc57",
+      "fingerprint": "sha256:2f8a7a9e687cc8f454a3af4d35b00edaeae0edbb15b5b3f9ec14bc1e77148124",
       "reason_codes": [
         "LICENSE_UNKNOWN"
       ],
