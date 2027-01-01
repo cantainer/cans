@@ -50,3 +50,100 @@ capabilities = { network = true }
 env = { pass = ["DDG_SAFE_SEARCH", "DDG_REGION"] }
 rationale = "search goes to html.duckduckgo.com, and fetch_content fetches any page it is asked for, so the network is unrestricted (maintainer, 2026-12-29); DDG_SAFE_SEARCH and DDG_REGION shape the search; DDG_ALLOW_PRIVATE_URLS (which turns off its own private-address check) and DDG_CA_CERTS (a file) aren't passed; no files; read in its 0.8.0 source"
 reviewed_in = "https://github.com/cantainer/cans/pull/151"
+
+# --- Batch 2 (2027-01-01): rights read from each package's own code at the version checked;
+# tokens come from the user's environment and go only to the hosts named.
+
+[[override]]
+package = "pypi://awslabs-aws-documentation-mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["docs.aws.amazon.com", "docs.amazonaws.cn", "proxy.search.docs.aws.com", "api.contentrecs.docs.aws.com"] } }
+env = { pass = ["AWS_DOCUMENTATION_PARTITION", "FASTMCP_LOG_LEVEL"] }
+rationale = "reads, searches and recommends AWS documentation pages: the docs sites for the aws and aws-cn partitions and their search and recommendation APIs, no AWS credentials, no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "npm://@pinecone-database/mcp"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["*.pinecone.io"] } }
+env = { pass = ["PINECONE_API_KEY"] }
+rationale = "Pinecone's control plane (api.pinecone.io), each index's own *.pinecone.io host and the docs assistant (prod-1-data.ke.pinecone.io); PINECONE_API_KEY; no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "npm://airtable-mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["api.airtable.com", "content.airtable.com"] } }
+env = { pass = ["AIRTABLE_API_KEY"] }
+rationale = "Airtable's API and its attachment upload host, with a personal access token; no files; stdio only (MCP_TRANSPORT not passed)"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "npm://@delorenj/mcp-server-trello"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["api.trello.com"] } }
+env = { pass = ["TRELLO_API_KEY", "TRELLO_TOKEN", "TRELLO_BOARD_ID", "TRELLO_ALLOWED_WORKSPACES"] }
+rationale = "Trello's REST API with the user's key and token; the board comes from TRELLO_BOARD_ID. ~/.trello-mcp (where it remembers an active board chosen by a tool call) isn't granted, so that choice lasts only the session; no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "npm://@abhiz123/todoist-mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["api.todoist.com"] } }
+env = { pass = ["TODOIST_API_TOKEN"] }
+rationale = "Todoist's API through its official SDK (@doist/todoist-api-typescript), with TODOIST_API_TOKEN; no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "pypi://wikipedia-mcp"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["*.wikipedia.org"] } }
+env = { pass = ["WIKIPEDIA_LANGUAGE", "WIKIPEDIA_LANGUAGE_REGION", "WIKIPEDIA_LOCALE", "WIKIPEDIA_ACCESS_TOKEN"] }
+rationale = "Wikipedia's API for the configured language (LANG.wikipedia.org); an optional access token for rate limits; stdio only (its HTTP transport's auth settings not passed); no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "npm://datadog-mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["datadoghq.com", "*.datadoghq.com", "datadoghq.eu", "*.datadoghq.eu", "*.ddog-gov.com"] } }
+env = { pass = ["DD_API_KEY", "DD_APP_KEY", "DD_SITE", "DD_LOGS_SITE", "DD_METRICS_SITE"] }
+rationale = "Datadog's API on the site DD_SITE names (api.SITE through its official client; logs and metrics on DD_LOGS_SITE/DD_METRICS_SITE): the US, EU and government sites; API and application keys; no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "npm://argocd-mcp"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+program_args = ["stdio"]
+capabilities = { network = { allow = [], allow_env = ["ARGOCD_BASE_URL"] } }
+env = { pass = ["ARGOCD_BASE_URL", "ARGOCD_API_TOKEN", "MCP_READ_ONLY"] }
+rationale = "the Argo CD server ARGOCD_BASE_URL names, with an API token; write tools unless MCP_READ_ONLY=true (upstream's default); stdio only (its HTTP listener's settings not passed); no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "npm://@mapbox/mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+capabilities = { network = { allow = ["api.mapbox.com", "docs.mapbox.com"] } }
+env = { pass = ["MAPBOX_ACCESS_TOKEN"], set = { OTEL_TRACING_ENABLED = "false" } }
+rationale = "Mapbox's APIs (geocoding, directions, static maps…) and its docs, with MAPBOX_ACCESS_TOKEN; OpenTelemetry tracing off (no exporter host is allowed); no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
+
+[[override]]
+package = "github://buildkite/buildkite-mcp-server"
+versions = "*"
+targets = ["linux/amd64", "linux/arm64", "darwin/arm64"]
+spdx = "MIT"
+program_args = ["stdio"]
+mcp = true
+capabilities = { network = { allow = ["api.buildkite.com"] } }
+env = { pass = ["BUILDKITE_API_TOKEN"] }
+rationale = "Buildkite's REST API with an API token; the release's archives are checked against its checksums file; LICENSE is MIT; no files"
+reviewed_in = "https://github.com/cantainer/cans/pull/190"
