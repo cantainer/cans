@@ -1,0 +1,16 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "write"
+value = "~/.cache/buildkite-mcp-server"
+reason = "Its job-log cache and temporary files (TMPDIR points there); nothing else of the user's."
+
+[[accepted]]
+right = "env"
+value = "BUILDKITE_API_TOKEN"
+reason = "The user's Buildkite API token; sent only to api.buildkite.com."
+
+[[accepted]]
+right = "network.hosts"
+value = "api.buildkite.com:443"
+reason = "Buildkite's REST API, the one host it talks to."

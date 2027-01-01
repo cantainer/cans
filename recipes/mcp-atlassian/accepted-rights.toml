@@ -1,0 +1,96 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "read"
+value = "/etc/mime.types"
+reason = "fastmcp reads the MIME types table at start-up and exits when it's denied."
+
+[[accepted]]
+right = "write"
+value = "~/.cache/mcp-atlassian"
+reason = "Python's temporary files (TMPDIR points there): tempfile needs a directory it can write."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The node and python presets pass HOME: os.homedir()/Path.home() read it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "env"
+value = "JIRA_URL"
+reason = "The Jira site; its host is allowed."
+
+[[accepted]]
+right = "env"
+value = "JIRA_USERNAME"
+reason = "The account's email, for Cloud's basic login."
+
+[[accepted]]
+right = "env"
+value = "JIRA_API_TOKEN"
+reason = "A Jira Cloud API token; sent only to JIRA_URL's host."
+
+[[accepted]]
+right = "env"
+value = "JIRA_PERSONAL_TOKEN"
+reason = "A Server/Data Center personal token; sent only to JIRA_URL's host."
+
+[[accepted]]
+right = "env"
+value = "JIRA_PROJECTS_FILTER"
+reason = "Which projects searches cover."
+
+[[accepted]]
+right = "env"
+value = "JIRA_TIMEOUT"
+reason = "Its request timeout."
+
+[[accepted]]
+right = "env"
+value = "CONFLUENCE_URL"
+reason = "The Confluence site; its host is allowed."
+
+[[accepted]]
+right = "env"
+value = "CONFLUENCE_USERNAME"
+reason = "The account's email, for Cloud's basic login."
+
+[[accepted]]
+right = "env"
+value = "CONFLUENCE_API_TOKEN"
+reason = "A Confluence Cloud API token; sent only to CONFLUENCE_URL's host."
+
+[[accepted]]
+right = "env"
+value = "CONFLUENCE_PERSONAL_TOKEN"
+reason = "A Server/Data Center personal token; sent only to CONFLUENCE_URL's host."
+
+[[accepted]]
+right = "env"
+value = "CONFLUENCE_SPACES_FILTER"
+reason = "Which spaces searches cover."
+
+[[accepted]]
+right = "env"
+value = "CONFLUENCE_TIMEOUT"
+reason = "Its request timeout."
+
+[[accepted]]
+right = "env"
+value = "ENABLED_TOOLS"
+reason = "Which tools it registers (fewer, never more than read-only allows)."
+
+[[accepted]]
+right = "env"
+value = "TOOLSETS"
+reason = "Which groups of tools it registers."
+
+[[accepted]]
+right = "network.from_env"
+value = "JIRA_URL"
+reason = "The user's own Jira site."
+
+[[accepted]]
+right = "network.from_env"
+value = "CONFLUENCE_URL"
+reason = "The user's own Confluence site."

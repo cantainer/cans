@@ -1,0 +1,16 @@
+# Packages whose license ci/licenses.py can't read or hasn't reviewed, accepted after a review of
+# each package's own files at the version the lock pins (ci/licenses.py; the format is
+# ci/license-exceptions.toml's, without `recipe`).
+
+
+[[exception]]
+package = "gomod github.com/korotovsky/slack-mcp-server"
+license = ""
+reason = "MIT: the program's own module, built from its checkout (v1.3.0+dirty); its LICENSE at v1.3.0 is the MIT text (the Canfile's license and spdx)."
+reviewed = "2027-01-01"
+
+[[exception]]
+package = "gomod github.com/rusq/slackdump/v3"
+license = "GPL-3.0 AND BSD-3-Clause"
+reason = "GPL-3.0-only as deps.dev writes it: slackdump's LICENSE at v3.1.13 is the GNU GPL version 3 text (its main branch has since moved to AGPL-3.0; this version is GPL). Copyleft: compiled into the program, so the can as a whole is under GPL-3.0; the lock pins this module's source (proxy.golang.org) and the program's, and the SBOM points to both."
+reviewed = "2027-01-01"
