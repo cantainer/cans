@@ -1,0 +1,31 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "The node and python presets pass HOME: os.homedir()/Path.home() read it instead of /etc/passwd, which is denied."
+
+[[accepted]]
+right = "env"
+value = "LOG_LEVEL"
+reason = "Its log level (stderr)."
+
+[[accepted]]
+right = "env"
+value = "PERSONAL_ACCESS_TOKEN"
+reason = "The user's Azure DevOps personal access token; sent only to Azure DevOps."
+
+[[accepted]]
+right = "network.hosts"
+value = "dev.azure.com:443"
+reason = "Azure DevOps's API for the organization."
+
+[[accepted]]
+right = "network.hosts"
+value = "*.dev.azure.com:443"
+reason = "Its other services: search (almsearch), identities (vssps), the organization's own hosts."
+
+[[accepted]]
+right = "network.hosts"
+value = "*.visualstudio.com:443"
+reason = "The older ORG.visualstudio.com name of an organization, which its API may still return."

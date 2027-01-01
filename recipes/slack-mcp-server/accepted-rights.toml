@@ -1,0 +1,56 @@
+# Rights this new recipe asks for (ci/rights.py), each with why; reviewed with the recipe.
+
+[[accepted]]
+right = "write"
+value = "~/.cache/slack-mcp-server"
+reason = "Its users and channels caches (SLACK_MCP_USERS_CACHE, SLACK_MCP_CHANNELS_CACHE point there)."
+
+[[accepted]]
+right = "env"
+value = "HOME"
+reason = "slackdump's browser-login package looks up the home directory at start-up and panics without it; nothing is written there."
+
+[[accepted]]
+right = "env"
+value = "SLACK_MCP_XOXP_TOKEN"
+reason = "A user OAuth token; sent only to Slack."
+
+[[accepted]]
+right = "env"
+value = "SLACK_MCP_XOXB_TOKEN"
+reason = "A bot token; sent only to Slack."
+
+[[accepted]]
+right = "env"
+value = "SLACK_MCP_ADD_MESSAGE_TOOL"
+reason = "Turns posting on, for all or named channels; off when unset, as upstream."
+
+[[accepted]]
+right = "env"
+value = "SLACK_MCP_ADD_MESSAGE_MARK"
+reason = "Marks posted messages read (only with posting on)."
+
+[[accepted]]
+right = "env"
+value = "SLACK_MCP_ADD_MESSAGE_UNFURLING"
+reason = "Which domains posted links may unfurl (only with posting on)."
+
+[[accepted]]
+right = "env"
+value = "SLACK_MCP_CACHE_TTL"
+reason = "How long its caches last."
+
+[[accepted]]
+right = "env"
+value = "SLACK_MCP_LOG_LEVEL"
+reason = "Its log level (stderr)."
+
+[[accepted]]
+right = "network.hosts"
+value = "slack.com:443"
+reason = "Slack's Web API (slack.com/api)."
+
+[[accepted]]
+right = "network.hosts"
+value = "*.slack.com:443"
+reason = "Slack's other hosts: a workspace's own domain, files and edge APIs."
