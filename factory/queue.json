@@ -2,7 +2,7 @@
   "schema_version": 1,
   "checkpoints": {
     "mcp-registry": {
-      "updated_since": "2027-01-01T13:20:19Z"
+      "updated_since": "2027-01-02T12:14:11Z"
     }
   },
   "sources": {
@@ -12,7 +12,7 @@
     "mcp-registry": {
       "candidates": 30578,
       "held": {
-        "next_full_read": 36,
+        "next_full_read": 750,
         "over_cap": 24854,
         "unverified_namespace": 4999
       },
@@ -1911,16 +1911,19 @@
       ],
       "priority": "P0",
       "rank": 14,
-      "state": "queued",
+      "state": "retry_scheduled",
+      "attempts": 1,
+      "next_attempt": "2027-01-03",
       "fingerprint": "sha256:91f032c2251b4895987254f9d561452bed601947c01f5a50eb4bd88ee99b5c80",
       "reason_codes": [
         "MUTABLE_RELEASE"
       ],
       "planned_version": "v1.3.0",
+      "note": "can't import github://korotovsky/slack-mcp-server: https://api.github.com/repos/korotovsky/slack-mcp-server/releases/latest: HTTP 403 Forbidden",
       "upkeep": {
         "since": {
-          "state": "queued",
-          "date": "2026-12-30"
+          "state": "retry_scheduled",
+          "date": "2027-01-01"
         }
       }
     },
@@ -1931,7 +1934,9 @@
       ],
       "priority": "P1",
       "rank": 37,
-      "state": "queued",
+      "state": "retry_scheduled",
+      "attempts": 1,
+      "next_attempt": "2027-01-03",
       "fingerprint": "sha256:f5f9d9be8b868b55f0c22270b16a93fd3a3772f7f5f91b7321970e70effbeab1",
       "reason_codes": [
         "DISTRIBUTION_UNSUPPORTED",
@@ -1939,24 +1944,22 @@
         "PLATFORM_UNSUPPORTED"
       ],
       "planned_version": "v2.0.1",
+      "note": "can't import github://rohit-kaundal/digitalocean-mcp-server: https://api.github.com/repos/rohit-kaundal/digitalocean-mcp-server/releases/latest: HTTP 403 Forbidden",
       "upkeep": {
         "since": {
-          "state": "queued",
-          "date": "2026-12-30"
+          "state": "retry_scheduled",
+          "date": "2027-01-01"
         }
       }
     },
     {
       "candidate_id": "npm://0nmcp",
-      "version": "5.0.6",
+      "version": "5.1.0",
       "source_refs": [
-        "mcp-registry:io.github.0nork/0nMCP@5.0.6"
+        "mcp-registry:io.github.0nork/0nMCP@5.1.0"
       ],
       "priority": "P5",
       "state": "queued",
-      "declared_env": [
-        "ON3_TOKEN"
-      ],
       "upkeep": {
         "since": {
           "state": "queued",
@@ -2157,9 +2160,9 @@
     },
     {
       "candidate_id": "npm://402scrape-mcp",
-      "version": "0.4.5",
+      "version": "0.4.6",
       "source_refs": [
-        "mcp-registry:io.github.redsoukas/402scrape@0.4.5"
+        "mcp-registry:io.github.redsoukas/402scrape@0.4.6"
       ],
       "priority": "P5",
       "state": "queued",
@@ -2532,9 +2535,9 @@
     },
     {
       "candidate_id": "npm://@2sheep/mcp",
-      "version": "2.6.0",
+      "version": "2.7.0",
       "source_refs": [
-        "mcp-registry:io.github.twosheep-io/mcp@2.6.0"
+        "mcp-registry:io.github.twosheep-io/mcp@2.7.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -3808,9 +3811,9 @@
     },
     {
       "candidate_id": "npm://@aetherwave-studio/mcp",
-      "version": "0.7.1",
+      "version": "0.7.4",
       "source_refs": [
-        "mcp-registry:io.github.AetherWave-Studio/aetherwave-mcp@0.7.1"
+        "mcp-registry:io.github.AetherWave-Studio/aetherwave-mcp@0.7.4"
       ],
       "priority": "P5",
       "state": "queued",
@@ -4145,9 +4148,9 @@
     },
     {
       "candidate_id": "npm://@agenteca/mcp",
-      "version": "0.19.2",
+      "version": "0.20.2",
       "source_refs": [
-        "mcp-registry:io.github.Agenteca/agenteca-mcp@0.19.2"
+        "mcp-registry:io.github.Agenteca/agenteca-mcp@0.20.2"
       ],
       "priority": "P5",
       "state": "queued",
@@ -6136,9 +6139,9 @@
     },
     {
       "candidate_id": "npm://@alexar76/argus3",
-      "version": "0.7.1",
+      "version": "0.7.2",
       "source_refs": [
-        "mcp-registry:io.github.alexar76/argus3@0.7.1"
+        "mcp-registry:io.github.alexar76/argus3@0.7.2"
       ],
       "priority": "P5",
       "state": "queued",
@@ -6184,9 +6187,9 @@
     },
     {
       "candidate_id": "npm://@alexlaway/casemanager",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "source_refs": [
-        "mcp-registry:io.github.laway/casemanager@0.8.0"
+        "mcp-registry:io.github.laway/casemanager@0.9.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -6345,9 +6348,9 @@
     },
     {
       "candidate_id": "npm://@aligndottech/cli",
-      "version": "0.99.0",
+      "version": "0.101.0",
       "source_refs": [
-        "mcp-registry:io.github.aligndottech/cli@0.99.0"
+        "mcp-registry:io.github.aligndottech/cli@0.101.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -9699,9 +9702,9 @@
     },
     {
       "candidate_id": "npm://@ateam-ai/mcp",
-      "version": "0.4.144",
+      "version": "0.4.145",
       "source_refs": [
-        "mcp-registry:io.github.ariekogan/ateam-mcp@0.4.144"
+        "mcp-registry:io.github.ariekogan/ateam-mcp@0.4.145"
       ],
       "priority": "P5",
       "state": "queued",
@@ -9891,9 +9894,9 @@
     },
     {
       "candidate_id": "npm://@attested-intelligence/aga-mcp-server",
-      "version": "4.0.0",
+      "version": "4.1.0",
       "source_refs": [
-        "mcp-registry:io.github.attestedintelligence/aga-mcp-server@4.0.0"
+        "mcp-registry:io.github.attestedintelligence/aga-mcp-server@4.1.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -9910,9 +9913,9 @@
     },
     {
       "candidate_id": "npm://@attocash/marketplace-mcp",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "source_refs": [
-        "mcp-registry:io.github.attocash/marketplace-mcp@1.8.0"
+        "mcp-registry:io.github.attocash/marketplace-mcp@1.9.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -9925,9 +9928,9 @@
     },
     {
       "candidate_id": "npm://@attocash/mcp",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "source_refs": [
-        "mcp-registry:io.github.attocash/wallet-mcp@1.8.0"
+        "mcp-registry:io.github.attocash/wallet-mcp@1.9.0"
       ],
       "priority": "P5",
       "state": "queued",
@@ -10948,9 +10951,9 @@
     },
     {
       "candidate_id": "npm://@basedloans/mcp",
-      "version": "0.1.3",
+      "version": "0.1.6",
       "source_refs": [
-        "mcp-registry:io.github.0xVarius/basedloans@0.1.4"
+        "mcp-registry:io.github.0xVarius/basedloans@0.1.6"
       ],
       "priority": "P5",
       "state": "queued",
@@ -10990,16 +10993,16 @@
         },
         "checked": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
     },
     {
       "candidate_id": "npm://@businesskit/agent",
-      "version": "1.0.12",
+      "version": "1.0.17",
       "source_refs": [
-        "mcp-registry:io.github.businesskitai/agent@1.0.12"
+        "mcp-registry:io.github.businesskitai/agent@1.0.17"
       ],
       "priority": "P5",
       "state": "queued",
@@ -11053,7 +11056,7 @@
         },
         "checked": "2027-01-01",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11100,12 +11103,12 @@
     },
     {
       "candidate_id": "npm://@modelcontextprotocol/server-filesystem",
-      "version": "2.6.0",
+      "version": "3.0.0",
       "source_refs": [
-        "mcp-registry:io.github.modelcontextprotocol/server-filesystem@2.6.0"
+        "mcp-registry:io.github.modelcontextprotocol/server-filesystem@3.0.0"
       ],
       "priority": "P5",
-      "state": "review_required",
+      "state": "queued",
       "fingerprint": "sha256:dc1dd4d31eba24636441d4f470d72c72cd192ff3ef7f9bd2e55e02f702da26df",
       "reason_codes": [
         "LICENSE_UNKNOWN"
@@ -11115,28 +11118,28 @@
       "published_version": "2.4.1",
       "upkeep": {
         "since": {
-          "state": "review_required",
-          "date": "2026-12-30"
+          "state": "queued",
+          "date": "2027-01-02"
         },
         "update_since": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
     },
     {
       "candidate_id": "npm://@modelcontextprotocol/server-memory",
-      "version": "2.2.4",
+      "version": "2.2.5",
       "source_refs": [
-        "mcp-registry:io.github.modelcontextprotocol/server-memory@2.2.4"
+        "mcp-registry:io.github.modelcontextprotocol/server-memory@2.2.5"
       ],
       "priority": "P5",
       "state": "testing",
       "fingerprint": "sha256:157733ebb76d44981ec3a7656fcb8023bbfb484b3b3f913e478c76efcf295818",
       "planned_version": "2.2.4",
       "recipe": "recipes/server-memory/Canfile",
-      "published_version": "2.2.3",
+      "published_version": "2.2.4",
       "draft": "server-memory",
       "pr": {
         "number": 170,
@@ -11149,7 +11152,7 @@
         },
         "update_since": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11176,16 +11179,16 @@
         },
         "update_since": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
     },
     {
       "candidate_id": "npm://@n24q02m/workspace",
-      "version": "0.15.3",
+      "version": "0.15.4",
       "source_refs": [
-        "mcp-registry:io.github.n24q02m/workspace@0.15.3"
+        "mcp-registry:io.github.n24q02m/workspace@0.15.4"
       ],
       "priority": "P5",
       "state": "queued",
@@ -11241,7 +11244,7 @@
         },
         "checked": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11253,12 +11256,16 @@
       ],
       "priority": "P1",
       "rank": 42,
-      "state": "queued",
+      "state": "testing",
+      "fingerprint": "sha256:9e8129d2c008e31469a29afb0580aa11fb248d8f7f9fe2f0dcfcccf11eafdca7",
+      "planned_version": "0.4.0",
+      "draft": "pinecone-database-mcp",
       "upkeep": {
         "since": {
-          "state": "queued",
-          "date": "2027-01-01"
-        }
+          "state": "testing",
+          "date": "2027-01-02"
+        },
+        "checked": "2027-01-02"
       }
     },
     {
@@ -11320,16 +11327,16 @@
         },
         "checked": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
     },
     {
       "candidate_id": "npm://@sandbaseai/cli",
-      "version": "0.3.47",
+      "version": "0.3.52",
       "source_refs": [
-        "mcp-registry:io.github.sandbaseai/cli@0.3.47"
+        "mcp-registry:io.github.sandbaseai/cli@0.3.52"
       ],
       "priority": "P5",
       "state": "queued",
@@ -11349,19 +11356,20 @@
       ],
       "priority": "P0",
       "rank": 17,
-      "state": "queued",
-      "fingerprint": "sha256:8c01740833c3589627bd80b50cedfb2f59995a5d9e53a1f7be1edf70479129de",
+      "state": "review_required",
+      "fingerprint": "sha256:c78d1d65942e72d520e77a27fb104bed7f3a9d2f765fa9e579a68b9309d014bf",
       "reason_codes": [
         "DEPENDENCY_INSTALL_SCRIPT"
       ],
-      "planned_version": "0.208.4",
+      "planned_version": "0.209.1",
       "note": "keytar@7.9.0 has an install script, which never runs in a can",
       "draft": "softeria-ms-365-mcp-server",
       "upkeep": {
         "since": {
-          "state": "queued",
-          "date": "2026-12-30"
-        }
+          "state": "review_required",
+          "date": "2027-01-01"
+        },
+        "checked": "2027-01-01"
       }
     },
     {
@@ -11389,7 +11397,7 @@
         },
         "update_since": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11488,7 +11496,7 @@
         "update_since": "2026-12-30",
         "checked": "2026-12-31",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11555,7 +11563,7 @@
         },
         "checked": "2027-01-01",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11736,7 +11744,7 @@
         },
         "checked": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11766,7 +11774,7 @@
         },
         "checked": "2026-12-31",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11839,7 +11847,7 @@
         },
         "checked": "2027-01-01",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -11951,7 +11959,7 @@
         },
         "checked": "2026-12-31",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12043,9 +12051,9 @@
     },
     {
       "candidate_id": "npm://ssoxy",
-      "version": "0.24.2",
+      "version": "0.25.1",
       "source_refs": [
-        "mcp-registry:io.github.felipecrs/ssoxy@0.24.2"
+        "mcp-registry:io.github.felipecrs/ssoxy@0.25.1"
       ],
       "priority": "P5",
       "state": "queued",
@@ -12099,7 +12107,7 @@
         },
         "checked": "2026-12-31",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12215,7 +12223,7 @@
         },
         "checked": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12239,7 +12247,7 @@
         },
         "checked": "2027-01-01",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12251,12 +12259,17 @@
       ],
       "priority": "P1",
       "rank": 41,
-      "state": "queued",
+      "state": "review_required",
+      "fingerprint": "sha256:d2255a06211c1f5dc22492ec4849d3b41216fa6559905c6d24c5a547f0a59cf0",
+      "planned_version": "0.2.6",
+      "note": "precheck_failed: licenses: licenses: chroma-mcp: pypi tqdm names no license / licenses: chroma-mcp: pypi uvloop names no license / licenses: 12 not reviewed; add the license to KNOWN in ci/licenses.py or an exception to recipes/NAME/license-exceptions.toml, with the reason",
+      "draft": "chroma-mcp",
       "upkeep": {
         "since": {
-          "state": "queued",
-          "date": "2027-01-01"
-        }
+          "state": "review_required",
+          "date": "2027-01-02"
+        },
+        "checked": "2027-01-02"
       }
     },
     {
@@ -12304,22 +12317,34 @@
         },
         "checked": "2027-01-01",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
     },
     {
       "candidate_id": "pypi://easy-searxng-mcp-server",
-      "version": "2027.1.1.1",
+      "version": "2027.1.2.0",
       "source_refs": [
-        "mcp-registry:io.github.sheldonrobinson/easy-searxng-mcp-server@2027.1.1.1"
+        "mcp-registry:io.github.sheldonrobinson/easy-searxng-mcp-server@2027.1.2.0"
       ],
       "priority": "P5",
       "state": "queued",
       "declared_env": [
+        "ASR_MODEL",
+        "ASR_PROVIDER",
+        "ELEVENLABS_API_KEY",
         "EMBEDDINGS_URL",
-        "SEARXNG_URL"
+        "INFERENCE_MODEL",
+        "JINA_API_KEY",
+        "OPENAI_API_KEY",
+        "OPENAI_BASE_URL",
+        "OPENAI_USER_AGENT",
+        "OPENROUTER_API_KEY",
+        "REWIND_API_KEY",
+        "SEARXNG_URL",
+        "STT_API_KEY",
+        "STT_TRANSCRIBE_URL"
       ],
       "upkeep": {
         "since": {
@@ -12330,10 +12355,10 @@
     },
     {
       "candidate_id": "pypi://excel-mcp-server",
-      "version": "2.6.6",
+      "version": "2.6.7",
       "source_refs": [
         "backlog:github:haris-musa/excel-mcp-server",
-        "mcp-registry:io.github.haris-musa/excel-mcp-server@2.6.6"
+        "mcp-registry:io.github.haris-musa/excel-mcp-server@2.6.7"
       ],
       "priority": "P0",
       "rank": 19,
@@ -12355,7 +12380,7 @@
         "update_since": "2026-12-30",
         "checked": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12367,16 +12392,24 @@
       ],
       "priority": "P0",
       "rank": 26,
-      "state": "published",
+      "state": "unsupported",
+      "fingerprint": "sha256:560bdd779fb1060a135e9a9b250f4842862e9356a3c483d1600227e3d703255d",
+      "reason_codes": [
+        "ENTRYPOINT_MISSING",
+        "LICENSE_UNKNOWN"
+      ],
+      "planned_version": "0.12.2",
       "recipe": "recipes/hass-mcp/Canfile",
       "published_version": "0.8.2",
       "upkeep": {
         "since": {
-          "state": "published",
-          "date": "2026-12-30"
+          "state": "unsupported",
+          "date": "2027-01-01"
         },
+        "update_since": "2027-01-01",
+        "checked": "2027-01-01",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12389,6 +12422,8 @@
       "priority": "P0",
       "rank": 12,
       "state": "published",
+      "fingerprint": "sha256:60a000d854edd91403597f1274cab40f400b1c5b8f08fa8d91488c5b832e6dc3",
+      "planned_version": "0.0.1a9",
       "recipe": "recipes/markitdown-mcp/Canfile",
       "published_version": "0.0.1a9",
       "upkeep": {
@@ -12396,8 +12431,9 @@
           "state": "published",
           "date": "2026-12-30"
         },
+        "checked": "2027-01-01",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12433,6 +12469,11 @@
       "priority": "P0",
       "rank": 30,
       "state": "published",
+      "fingerprint": "sha256:0f0d0f067a7c4a7b32ce746016ece9b1ac8a1f0d199ccca4f9e88cb8fdb29ba6",
+      "reason_codes": [
+        "RIGHTS_NEED_REVIEW"
+      ],
+      "planned_version": "0.10.0",
       "declared_env": [
         "CLICKHOUSE_ALLOW_DROP",
         "CLICKHOUSE_ALLOW_WRITE_ACCESS",
@@ -12459,8 +12500,9 @@
           "state": "published",
           "date": "2026-12-30"
         },
+        "checked": "2027-01-02",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12473,7 +12515,7 @@
       "priority": "P0",
       "rank": 25,
       "state": "published",
-      "fingerprint": "sha256:3ccc6ba6e39cfaddce30e0463328d11a0a99652b4567f898b445432aecefcbe1",
+      "fingerprint": "sha256:931d901e49a2bf3550ebe50e009453e8011b41e9b4924272bcaf70f13815f7c6",
       "reason_codes": [
         "LICENSE_UNKNOWN"
       ],
@@ -12485,8 +12527,9 @@
           "state": "published",
           "date": "2027-01-01"
         },
+        "checked": "2027-01-02",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12520,17 +12563,17 @@
     },
     {
       "candidate_id": "pypi://mcp-server-fetch",
-      "version": "2026.12.25",
+      "version": "2027.1.1",
       "source_refs": [
-        "mcp-registry:io.github.modelcontextprotocol/server-fetch@2026.12.25"
+        "mcp-registry:io.github.modelcontextprotocol/server-fetch@2027.1.1"
       ],
       "priority": "P5",
-      "state": "review_required",
+      "state": "queued",
       "fingerprint": "sha256:9c7b1db394159a5f4773ac1e6ad6b0e6300605955ea1f7f161f912ec3397199e",
       "planned_version": "2026.12.25",
       "note": "checks_failed: #167",
       "recipe": "recipes/mcp-server-fetch/Canfile",
-      "published_version": "2026.11.27",
+      "published_version": "2026.12.25",
       "draft": "mcp-server-fetch",
       "pr": {
         "number": 167,
@@ -12539,43 +12582,40 @@
       "level": "built",
       "upkeep": {
         "since": {
-          "state": "review_required",
-          "date": "2026-12-30"
+          "state": "queued",
+          "date": "2027-01-02"
         },
         "update_since": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
     },
     {
       "candidate_id": "pypi://mcp-server-git",
-      "version": "2026.12.25",
+      "version": "2027.1.1",
       "source_refs": [
         "backlog:github:modelcontextprotocol/servers#src/git",
-        "mcp-registry:io.github.modelcontextprotocol/server-git@2026.12.25"
+        "mcp-registry:io.github.modelcontextprotocol/server-git@2027.1.1"
       ],
       "priority": "P0",
       "rank": 5,
-      "state": "published",
-      "fingerprint": "sha256:fbeef5e6d0a4817072f4b282bfad83ac87fc51095b0a8f4b7af6a829f51760aa",
-      "planned_version": "2026.12.25",
+      "state": "testing",
+      "fingerprint": "sha256:54195fae2b1d917fac516956f7a573bbe7432290d75eea7bd322859c58f7ff11",
+      "planned_version": "2027.1.1",
       "recipe": "recipes/mcp-server-git/Canfile",
       "published_version": "2026.12.25",
       "draft": "mcp-server-git",
-      "pr": {
-        "number": 168,
-        "state": "merged"
-      },
       "upkeep": {
         "since": {
-          "state": "published",
-          "date": "2026-12-30"
+          "state": "testing",
+          "date": "2027-01-02"
         },
-        "checked": "2026-12-30",
+        "update_since": "2027-01-02",
+        "checked": "2027-01-02",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12596,7 +12636,7 @@
           "date": "2026-12-30"
         },
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12625,7 +12665,7 @@
         },
         "update_since": "2026-12-30",
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12661,16 +12701,16 @@
           "date": "2026-12-30"
         },
         "advisories": {
-          "total": 31,
+          "total": 32,
           "fixable": 0
         }
       }
     },
     {
       "candidate_id": "pypi://n24q02m-crg",
-      "version": "3.43.2",
+      "version": "3.43.3",
       "source_refs": [
-        "mcp-registry:io.github.n24q02m/crg@3.43.2"
+        "mcp-registry:io.github.n24q02m/crg@3.43.3"
       ],
       "priority": "P5",
       "state": "queued",
@@ -12727,7 +12767,7 @@
           "date": "2026-12-30"
         },
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
@@ -12763,7 +12803,7 @@
           "date": "2026-12-30"
         },
         "advisories": {
-          "total": 18,
+          "total": 19,
           "fixable": 0
         }
       }
